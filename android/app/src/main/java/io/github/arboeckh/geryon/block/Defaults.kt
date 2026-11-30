@@ -10,8 +10,9 @@ val GeryonJson = Json {
 }
 
 /**
- * First-run configuration: a base profile that blocks social media and video, plus two
- * preset tags (write them from the Write tab): unlock one app for 10 minutes, and restore the block.
+ * The configuration, which the app no longer lets anyone edit: a base profile that blocks social
+ * media and video, plus the two tags (written from the wards page): unlock one app for 10 minutes,
+ * and restore the block.
  */
 object Defaults {
     const val BASE_PROFILE_ID = "base"

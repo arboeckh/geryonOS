@@ -25,6 +25,8 @@ object Engraved {
     val Faded = Color(0xFF4A4238)
     val Red = Color(0xFF8C1710)
     val Bone = Color(0xFFF5EFE0)
+    /** The bottom of the pit. */
+    val Pitch = Color(0xFF070605)
 
     /** IM Fell English: type cut in the 1670s. */
     val Fell = FontFamily(
@@ -70,8 +72,9 @@ private val Colors = lightColorScheme(
 private fun fell(size: Int, line: Int = size + 6) =
     TextStyle(fontFamily = Engraved.Fell, fontSize = size.sp, lineHeight = line.sp)
 
+// Small capitals are letterspaced, as a printer would set them.
 private fun caps(size: Int, line: Int = size + 6) =
-    TextStyle(fontFamily = Engraved.SmallCaps, fontSize = size.sp, lineHeight = line.sp)
+    TextStyle(fontFamily = Engraved.SmallCaps, fontSize = size.sp, lineHeight = line.sp, letterSpacing = (size * 0.07f).sp)
 
 // Fell runs small, so everything sits a size or two above Material's defaults.
 private val Type = Typography(

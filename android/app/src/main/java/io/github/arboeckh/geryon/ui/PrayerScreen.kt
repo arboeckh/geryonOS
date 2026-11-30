@@ -20,13 +20,11 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,11 +35,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +53,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -84,8 +84,10 @@ import kotlinx.coroutines.flow.catch
 data class Unlocked(val error: String? = null)
 
 /**
- * The prayer, written faintly. Saying it aloud writes it in, word by word; when the last word
- * is heard [onPrayed] opens the target and the screen turns into the celebration.
+ * The prayer is the light, set against what it holds down: a bright page under the cross, the
+ * words written faintly on it. Saying them aloud inks them in, word by word, and the glory of
+ * the cross grows with each one. When the last word is heard [onPrayed] lets the target up for
+ * a time, and the cross that stood over the prayer stays where it is, over it.
  */
 @Composable
 fun PrayerScreen(
@@ -167,39 +169,60 @@ fun PrayerScreen(
     }
 
     val voice by animateFloatAsState(level, tween(140), label = "voice")
+    // How far the glory has spread: a little to begin with, all of it at the last word.
+    val glory by animateFloatAsState(
+        0.22f + 0.78f * progress / JesusPrayer.spoken.size,
+        tween(1_100, easing = FastOutSlowInEasing),
+        label = "glory",
+    )
+    val elapsed by rememberElapsed()
 
-    Box(modifier.fillMaxSize().background(Engraved.Paper)) {
+    Box(modifier.fillMaxSize().drawBehind { drawPaper(Engraved.Bone) }) {
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+        // Everything hangs from the cross, so a short screen draws it all in.
+        val unit = (maxHeight / 860.dp).coerceIn(0.72f, 1f)
+        val crossAt = 150.dp * unit
+        val drop = 162.dp * unit
+        val medal = 150.dp * unit
+
+        // The cross: over the prayer while it is said, and afterwards over what is let up.
+        Canvas(Modifier.fillMaxSize()) {
+            drawCross(
+                at = Offset(center.x, crossAt.toPx()),
+                glory = if (done) 1f else glory,
+                turn = elapsed / 1_000f * 0.8f,
+            )
+        }
+
         AnimatedContent(
             targetState = done,
-            transitionSpec = {
-                // The words sink back into the pit.
-                fadeIn(tween(700, delayMillis = 350)) togetherWith
-                    fadeOut(tween(800)) + scaleOut(tween(900, easing = FastOutSlowInEasing), targetScale = 0.35f)
-            },
+            transitionSpec = { fadeIn(tween(700)) togetherWith fadeOut(tween(500)) },
             label = "phase",
         ) { opened ->
             if (opened) {
-                RisenScreen(target, minutes, failure, onOpenTarget, onClose)
+                RisenScreen(target, minutes, failure, onOpenTarget, onClose, top = crossAt + drop, medal = medal)
             } else {
                 Column(
-                    Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 8.dp),
+                    Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = onClose) {
-                            Icon(GeryonIcons.Close, contentDescription = "Close", tint = Engraved.Ink)
+                            Icon(GeryonIcons.Close, contentDescription = "Close", tint = Engraved.Faded)
                         }
                         Spacer(Modifier.weight(1f))
-                        TargetIcon(target, 24.dp, dimmed = true)
-                        Spacer(Modifier.width(8.dp))
-                        Text("${target.name}, ${formatMinutes(minutes)}", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "${target.name} · ${formatMinutes(minutes)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Engraved.Faded,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        TargetIcon(target, 26.dp, dimmed = true)
                         Spacer(Modifier.width(12.dp))
                     }
-
-                    Box(
-                        Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp).border(2.dp, Engraved.Ink).padding(4.dp).border(1.dp, Engraved.Ink),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                    // Room for the cross and its light.
+                    Spacer(Modifier.height(crossAt + 96.dp * unit - 56.dp))
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         PrayerText(progress)
                     }
 
@@ -210,19 +233,19 @@ fun PrayerScreen(
                                 else "Waiting for the microphone…",
                             )
                             if (refused) {
-                                TextButton(onClick = {
+                                QuietButton("Open app settings", color = Engraved.Red, onClick = {
                                     context.startActivity(
                                         Intent(
                                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                             "package:${context.packageName}".toUri(),
                                         ),
                                     )
-                                }) { Text("Open app settings") }
+                                })
                             }
                         }
                         error != null -> {
                             Caption(error.orEmpty())
-                            TextButton(onClick = { attempt++ }) { Text("Try again") }
+                            QuietButton("Try again", color = Engraved.Red, onClick = { attempt++ })
                         }
                         else -> {
                             VoiceLight(voice, listening)
@@ -236,16 +259,30 @@ fun PrayerScreen(
                             )
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(20.dp))
                 }
             }
+        }
+
+        }
+
+        // Arriving out of the light that came down over the pit.
+        Canvas(Modifier.fillMaxSize()) {
+            val veil = 1f - easeInOut(phase(elapsed, 0f, 700f))
+            if (veil > 0f) drawRect(Engraved.Bone.copy(alpha = veil))
         }
     }
 }
 
 @Composable
 private fun Caption(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = Engraved.Faded, textAlign = TextAlign.Center)
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        fontStyle = FontStyle.Italic,
+        color = Engraved.Faded,
+        textAlign = TextAlign.Center,
+    )
 }
 
 private val PrayerStyle = TextStyle(fontFamily = Engraved.Fell, fontSize = 38.sp, lineHeight = 48.sp)
@@ -320,10 +357,17 @@ private fun Word(word: String, said: Boolean, delayMs: Int, faint: Float) {
 /** A drop of red ink that answers the voice, so it's clear the phone is listening. */
 @Composable
 private fun VoiceLight(level: Float, listening: Boolean) {
-    Canvas(Modifier.size(96.dp)) {
-        val core = 8.dp.toPx()
-        val halo = core + 6.dp.toPx() + level * 30.dp.toPx()
-        if (listening) drawCircle(Engraved.Red, halo, style = Stroke(1.dp.toPx()))
-        drawCircle(if (listening) Engraved.Red else Engraved.Faded.copy(alpha = 0.4f), core + level * 5.dp.toPx())
+    val elapsed by rememberElapsed()
+    Canvas(Modifier.size(104.dp)) {
+        val core = 6.dp.toPx() + level * 5.dp.toPx()
+        if (listening) {
+            // Rings going out from it, further the louder the voice.
+            repeat(3) { i ->
+                val p = (elapsed / 2_200f + i / 3f) % 1f
+                val reach = core + (14.dp.toPx() + level * 30.dp.toPx()) * p
+                drawCircle(Engraved.Red.copy(alpha = (1f - p) * (0.3f + 0.6f * level)), reach, style = Stroke(1.dp.toPx()))
+            }
+        }
+        drawCircle(if (listening) Engraved.Red else Engraved.Faded.copy(alpha = 0.4f), core)
     }
 }

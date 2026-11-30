@@ -92,15 +92,16 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
 
     /**
      * Called on a binder thread for every tag tapped while the app is in the foreground.
-     * While the scan screen is open, a tag without a geryon id gets one written (the tag is
-     * only connected during this callback, so the write has to happen here).
+     * While the write screen is open the tag is given that screen's id, whatever it held before
+     * (the tag is only connected during this callback, so the write has to happen here).
      */
     override fun onTagDiscovered(tag: Tag) {
-        val scan = readTag(tag)
-        if (model.capturing != null && scan.geryonId == null) {
-            val result = writeGeryonTag(tag, packageName)
-            runOnUiThread { model.onTagWritten(result, geryon.blocks) }
+        val id = model.writing
+        if (id != null) {
+            val result = writeGeryonTag(tag, packageName, id)
+            runOnUiThread { model.onTagWritten(result) }
         } else {
+            val scan = readTag(tag)
             runOnUiThread { model.onTagRead(scan, geryon.blocks) }
         }
     }
