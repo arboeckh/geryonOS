@@ -20,6 +20,7 @@ import io.github.arboeckh.geryon.ui.AppModel
 import io.github.arboeckh.geryon.ui.GeryonRoot
 import io.github.arboeckh.geryon.ui.GeryonTheme
 import io.github.arboeckh.geryon.ui.NfcStatus
+import io.github.arboeckh.geryon.ui.PrayerPrefs
 
 class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
 
@@ -31,7 +32,10 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
         enableEdgeToEdge()
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)
         // Only on a fresh launch: after rotation the same intent would run the tag action twice.
-        if (savedInstanceState == null) handleTagIntent(intent)
+        if (savedInstanceState == null) {
+            handleTagIntent(intent)
+            handlePrayIntent(intent)
+        }
 
         setContent {
             GeryonTheme { GeryonRoot(model) }
@@ -60,6 +64,14 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleTagIntent(intent)
+        handlePrayIntent(intent)
+    }
+
+    /** "Pray to unlock" on the block screen. */
+    private fun handlePrayIntent(intent: Intent?) {
+        if (intent?.action != ACTION_PRAY) return
+        val target = intent.getStringExtra(EXTRA_TARGET) ?: return
+        model.pray(target, PrayerPrefs(this).minutes)
     }
 
     /** The app was launched (or brought forward) by tapping a geryon tag. */
@@ -93,8 +105,11 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
         }
     }
 
-    private companion object {
-        const val READER_FLAGS = NfcAdapter.FLAG_READER_NFC_A or
+    companion object {
+        const val ACTION_PRAY = "io.github.arboeckh.geryon.action.PRAY"
+        const val EXTRA_TARGET = "target"
+
+        private const val READER_FLAGS = NfcAdapter.FLAG_READER_NFC_A or
             NfcAdapter.FLAG_READER_NFC_B or
             NfcAdapter.FLAG_READER_NFC_F or
             NfcAdapter.FLAG_READER_NFC_V

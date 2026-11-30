@@ -29,9 +29,9 @@ class BlockOverlay(private val context: Context) {
     var shownFor: String? = null
         private set
 
-    fun show(pkg: String, name: String, decision: Decision) {
+    fun show(pkg: String, name: String, decision: Decision, onPray: (() -> Unit)? = null) {
         hide()
-        val v = build(name, reason(decision))
+        val v = build(name, reason(decision), onPray)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -50,7 +50,7 @@ class BlockOverlay(private val context: Context) {
         shownFor = null
     }
 
-    private fun build(name: String, reason: String?): View {
+    private fun build(name: String, reason: String?, onPray: (() -> Unit)?): View {
         val themed = ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault)
         val dp = { v: Int -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), context.resources.displayMetrics).toInt() }
 
@@ -82,6 +82,12 @@ class BlockOverlay(private val context: Context) {
                     setPadding(0, dp(16), 0, dp(32))
                 })
             }
+            if (onPray != null) {
+                addView(Button(themed).apply {
+                    text = "Pray to unlock"
+                    setOnClickListener { onPray() }
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            }
             addView(Button(themed).apply {
                 text = "OK"
                 setOnClickListener { hide() }
@@ -91,7 +97,7 @@ class BlockOverlay(private val context: Context) {
 
     private fun reason(decision: Decision): String? = when (decision.layer) {
         Layer.Hard -> "${decision.sourceName ?: "This category"} is always blocked."
-        Layer.Profile, Layer.Base -> "Blocked by the ${decision.sourceName ?: "active"} profile. Scan a grant tag to unlock it for a while."
+        Layer.Profile, Layer.Base -> "Blocked by the ${decision.sourceName ?: "active"} profile. Say the prayer to unlock it for a while."
         else -> null
     }
 }

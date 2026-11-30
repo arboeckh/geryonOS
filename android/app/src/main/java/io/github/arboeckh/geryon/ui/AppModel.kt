@@ -12,8 +12,14 @@ import io.github.arboeckh.geryon.nfc.TagScan
 
 enum class NfcStatus { Unavailable, Off, Ready }
 
-/** Everywhere the app can be. The four tabs are roots; the rest are pushed on top. */
+/** Everywhere the app can be. The tabs are roots; the rest are pushed on top. */
 sealed interface Screen {
+    /** The grid of lockable apps; where the app opens. */
+    data object Unlock : Screen
+
+    /** Say the prayer to open [targetId] for [minutes]. */
+    data class Pray(val targetId: String, val minutes: Int) : Screen
+
     data object Home : Screen
     data object Tags : Screen
     data object Profiles : Screen
@@ -33,10 +39,10 @@ sealed interface ScanPurpose {
     data class Rebind(val fromTagId: String) : ScanPurpose
 }
 
-val TabScreens = listOf(Screen.Home, Screen.Tags, Screen.Profiles, Screen.Catalog)
+val TabScreens = listOf(Screen.Unlock, Screen.Home, Screen.Tags, Screen.Profiles, Screen.Catalog)
 
 class Navigator {
-    val stack = mutableStateListOf<Screen>(Screen.Home)
+    val stack = mutableStateListOf<Screen>(Screen.Unlock)
     val top: Screen get() = stack.last()
 
     fun push(screen: Screen) {
@@ -58,8 +64,8 @@ class Navigator {
             stack.removeAt(stack.lastIndex)
             true
         }
-        top != Screen.Home -> {
-            selectTab(Screen.Home)
+        top != Screen.Unlock -> {
+            selectTab(Screen.Unlock)
             true
         }
         else -> false
@@ -105,6 +111,13 @@ class AppModel : ViewModel() {
 
     fun report(text: String) {
         lastOutcome = OutcomeMessage(text)
+    }
+
+    /** Opens the prayer for a target, replacing one that is already up. */
+    fun pray(targetId: String, minutes: Int) {
+        pendingGrant = null
+        val screen = Screen.Pray(targetId, minutes)
+        if (nav.top is Screen.Pray) nav.replaceTop(screen) else nav.push(screen)
     }
 
     fun startScan(purpose: ScanPurpose) {

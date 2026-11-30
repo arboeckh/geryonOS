@@ -139,7 +139,7 @@ fun HomeScreen(
 
             item(key = "grants-header") { SectionHeader("Unlocked") }
             if (grants.isEmpty()) {
-                item(key = "grants-empty") { Hint("Nothing unlocked. Tap an unlock tag to open one app or site for a while.") }
+                item(key = "grants-empty") { Hint("Nothing unlocked. Pick one on the Unlock tab, or tap an unlock tag.") }
             }
             items(grants, key = { "grant-${it.targetId}" }) { g ->
                 CountdownRow(

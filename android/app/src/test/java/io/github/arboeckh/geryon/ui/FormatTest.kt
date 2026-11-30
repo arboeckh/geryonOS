@@ -95,7 +95,7 @@ class FormatTest {
         assertTrue(newProfileId("!!!", emptySet()).startsWith("profile-"))
     }
 
-    @Test fun `navigator goes back through pushed screens, then to home`() {
+    @Test fun `navigator goes back through pushed screens, then to the unlock grid`() {
         val nav = Navigator()
         nav.selectTab(Screen.Tags)
         nav.push(Screen.ScanTag(ScanPurpose.NewBinding))
@@ -104,7 +104,7 @@ class FormatTest {
         assertTrue(nav.back())
         assertEquals(Screen.Tags, nav.top)
         assertTrue(nav.back())
-        assertEquals(Screen.Home, nav.top)
+        assertEquals(Screen.Unlock, nav.top)
         assertFalse(nav.back())
     }
 }
