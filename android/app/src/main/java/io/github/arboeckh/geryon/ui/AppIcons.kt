@@ -54,6 +54,18 @@ private val GeryonArt = mapOf(
     "netflix" to R.drawable.app_netflix,
 )
 
+/** Black and white, weighted towards red so a dark red mark on black (Netflix) doesn't vanish. */
+private val PrintedInInk = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            0.55f, 0.35f, 0.10f, 0f, 12f,
+            0.55f, 0.35f, 0.10f, 0f, 12f,
+            0.55f, 0.35f, 0.10f, 0f, 12f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
+
 /**
  * geryon's drawing of the target; for targets it has none for, the installed app's launcher icon,
  * else a lettered disc. [dimmed] prints it in black and white, for things that are held.
@@ -69,7 +81,7 @@ fun TargetIcon(target: Target, size: Dp, modifier: Modifier = Modifier, dimmed: 
             runCatching { context.packageManager.getApplicationIcon(pkg).toBitmap(px, px).asImageBitmap() }.getOrNull()
         }
     }
-    val filter = if (dimmed) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null
+    val filter = if (dimmed) PrintedInInk else null
 
     when {
         art != null -> Image(painterResource(art), contentDescription = null, colorFilter = filter, modifier = modifier.size(size))

@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.tooling.preview.Preview
@@ -238,7 +239,7 @@ private fun RuleRow(rule: Rule, catalog: Catalog, onEffect: (Effect) -> Unit, on
                     SegmentedButton(
                         selected = rule.effect == e,
                         onClick = { onEffect(e) },
-                        shape = SegmentedButtonDefaults.itemShape(index = i, count = Effect.entries.size),
+                        shape = SegmentedButtonDefaults.itemShape(index = i, count = Effect.entries.size, RoundedCornerShape(0.dp)),
                         icon = {},
                     ) { Text(e.name) }
                 }
@@ -266,12 +267,12 @@ private fun RulePicker(
                 SegmentedButton(
                     selected = !showTargets,
                     onClick = { showTargets = false },
-                    shape = SegmentedButtonDefaults.itemShape(0, 2),
+                    shape = SegmentedButtonDefaults.itemShape(0, 2, RoundedCornerShape(0.dp)),
                 ) { Text("Categories") }
                 SegmentedButton(
                     selected = showTargets,
                     onClick = { showTargets = true },
-                    shape = SegmentedButtonDefaults.itemShape(1, 2),
+                    shape = SegmentedButtonDefaults.itemShape(1, 2, RoundedCornerShape(0.dp)),
                 ) { Text("Apps & sites") }
             }
             SearchField(query, { query = it }, "Search")

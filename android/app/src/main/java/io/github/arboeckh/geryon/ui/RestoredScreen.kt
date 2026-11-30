@@ -146,7 +146,7 @@ fun RestoredScreen(targets: List<Target>, onDone: () -> Unit, modifier: Modifier
                             .padding(5.dp)
                             .border(1.dp, Engraved.Ink),
                     ) {
-                        // The upper part of the plate, where he stands; it draws back as he appears.
+                        // Close on where he stands, drawing back a little as he appears.
                         Box(Modifier.aspectRatio(0.88f).clipToBounds()) {
                             Image(
                                 painterResource(R.drawable.dore_transfiguration),
@@ -155,7 +155,7 @@ fun RestoredScreen(targets: List<Target>, onDone: () -> Unit, modifier: Modifier
                                 alignment = Alignment.TopCenter,
                                 modifier = Modifier.fillMaxSize().graphicsLayer {
                                     transformOrigin = TransformOrigin(0.5f, 0.14f)
-                                    val s = 1.45f - 0.45f * ease(phase(t, 0.5f, 1f))
+                                    val s = 1.8f - 0.45f * ease(phase(t, 0.5f, 1f))
                                     scaleX = s
                                     scaleY = s
                                 },

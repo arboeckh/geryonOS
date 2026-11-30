@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,12 +61,12 @@ fun CatalogScreen(catalog: Catalog, modifier: Modifier = Modifier) {
                         SegmentedButton(
                             selected = !showTargets,
                             onClick = { showTargets = false },
-                            shape = SegmentedButtonDefaults.itemShape(0, 2),
+                            shape = SegmentedButtonDefaults.itemShape(0, 2, RoundedCornerShape(0.dp)),
                         ) { Text("Categories (${catalog.categories.size})") }
                         SegmentedButton(
                             selected = showTargets,
                             onClick = { showTargets = true },
-                            shape = SegmentedButtonDefaults.itemShape(1, 2),
+                            shape = SegmentedButtonDefaults.itemShape(1, 2, RoundedCornerShape(0.dp)),
                         ) { Text("Apps & sites (${catalog.targets.size})") }
                     }
                     SearchField(query, { query = it }, "Search names, apps, domains")
