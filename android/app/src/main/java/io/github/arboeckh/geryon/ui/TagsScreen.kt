@@ -106,7 +106,7 @@ fun TagsScreen(
 private enum class ActionKind(val title: String, val description: String) {
     Start("Turn on a profile for a while", "Starts a profile with a timer. Scanning again restarts the timer."),
     Toggle("Turn a profile on or off", "Each scan flips it. On the base profile this pauses or resumes the block."),
-    Grant("Unlock one app or site", "Asks which one to unlock, then opens it for a while."),
+    Grant("Unlock one app or site", "Shows the apps to choose from, then unlocks one for a while."),
     Lockdown("Restore the block", "Ends every unlock and resumes the base profile."),
 }
 

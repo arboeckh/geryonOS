@@ -87,7 +87,10 @@ fun GeryonRoot(model: AppModel) {
                     Tabs.forEach { tab ->
                         NavigationBarItem(
                             selected = top == tab.screen,
-                            onClick = { nav.selectTab(tab.screen) },
+                            onClick = {
+                                model.tagGrant = null
+                                nav.selectTab(tab.screen)
+                            },
                             icon = { Icon(tab.icon, contentDescription = null) },
                             label = { Text(tab.label) },
                         )
@@ -197,21 +200,6 @@ fun GeryonRoot(model: AppModel) {
             dismissButton = { TextButton(onClick = { model.pendingSetup = null }) { Text("Not now") } },
         )
     }
-
-    model.pendingGrant?.let { request ->
-        key(request) {
-            val policy by blocks.policy.collectAsState()
-            GrantPicker(
-                tagName = request.binding.name,
-                options = request.options.map { GrantOption(it, targetDecision(policy, it, now)) },
-                defaultMinutes = request.minutes,
-                now = now,
-                // A tag chooses what may be opened and for how long; the prayer still opens it.
-                onPick = { target, minutes -> model.pray(target.id, minutes) },
-                onDismiss = { model.pendingGrant = null },
-            )
-        }
-    }
 }
 
 @Composable
@@ -242,10 +230,12 @@ private fun UnlockTab(model: AppModel, now: Long) {
     val prefs = remember { PrayerPrefs(context) }
     var minutes by remember { mutableIntStateOf(prefs.minutes) }
 
+    val tag = model.tagGrant
     val installed = remember(policy.index, model.resumeCount) {
         policy.index.catalog.targets.filter { installedPackage(context, it) != null }.mapTo(HashSet()) { it.id }
     }
-    val tiles = policy.index.grantableTargets().map { target ->
+    val offered = tag?.options?.mapTo(HashSet()) { it.id }
+    val tiles = policy.index.grantableTargets().filter { offered == null || it.id in offered }.map { target ->
         LockTile(
             target = target,
             decision = targetDecision(policy, target, now),
@@ -256,19 +246,25 @@ private fun UnlockTab(model: AppModel, now: Long) {
     // Without the app blocker the locks are only drawn on: say so.
     val blockerOff = remember(model.resumeCount) { AppBlocker.status(context) != EnforcerStatus.Running }
 
+    val chosen = tag?.minutes ?: minutes
     UnlockScreen(
         tiles = tiles,
-        minutes = minutes,
+        minutes = chosen,
         now = now,
         onMinutes = {
-            minutes = it
-            prefs.minutes = it
+            if (tag != null) {
+                model.tagGrant = tag.copy(minutes = it)
+            } else {
+                minutes = it
+                prefs.minutes = it
+            }
         },
-        onPray = { model.pray(it.id, minutes) },
-        onOpen = { openTarget(context, it) },
+        onPray = { model.pray(it.id, chosen) },
         onLockAgain = { blocks.endGrant(it.id) },
         warning = if (blockerOff) "Apps aren't being locked yet. Tap to turn on the app blocker." else null,
         onWarning = { setUp(context, AppBlocker) },
+        tagName = tag?.binding?.name,
+        onShowAll = { model.tagGrant = null },
     )
 }
 
@@ -287,10 +283,10 @@ private fun PrayerRoute(model: AppModel, request: Screen.Pray) {
             target = target,
             minutes = request.minutes,
             onPrayed = {
-                val rope = PrayerPrefs(context).countPrayer()
+                model.tagGrant = null
                 blocks.grant(target.id, request.minutes).fold(
-                    onSuccess = { Unlocked(rope) },
-                    onFailure = { Unlocked(rope, it.message ?: "Couldn't unlock ${target.name}") },
+                    onSuccess = { Unlocked() },
+                    onFailure = { Unlocked(it.message ?: "Couldn't unlock ${target.name}") },
                 )
             },
             onOpenTarget = {

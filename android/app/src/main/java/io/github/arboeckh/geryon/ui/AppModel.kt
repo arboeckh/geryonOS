@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import io.github.arboeckh.geryon.block.BlockRepository
 import io.github.arboeckh.geryon.block.ScanOutcome
+import io.github.arboeckh.geryon.block.TagAction
 import io.github.arboeckh.geryon.nfc.TagScan
 
 enum class NfcStatus { Unavailable, Off, Ready }
@@ -91,7 +92,8 @@ class AppModel : ViewModel() {
     var lastOutcome by mutableStateOf<OutcomeMessage?>(null)
         private set
 
-    var pendingGrant by mutableStateOf<ScanOutcome.PickGrant?>(null)
+    /** The grant tag that brought up the unlock grid: it limits what is offered and for how long. */
+    var tagGrant by mutableStateOf<ScanOutcome.PickGrant?>(null)
 
     /** An unbound tag was scanned: offer to set it up. */
     var pendingSetup by mutableStateOf<String?>(null)
@@ -115,7 +117,6 @@ class AppModel : ViewModel() {
 
     /** Opens the prayer for a target, replacing one that is already up. */
     fun pray(targetId: String, minutes: Int) {
-        pendingGrant = null
         val screen = Screen.Pray(targetId, minutes)
         if (nav.top is Screen.Pray) nav.replaceTop(screen) else nav.push(screen)
     }
@@ -141,8 +142,15 @@ class AppModel : ViewModel() {
         }
         when (val outcome = blocks.onTagScanned(id)) {
             is ScanOutcome.Unbound -> pendingSetup = id
-            is ScanOutcome.Applied -> report(outcome.message)
-            is ScanOutcome.PickGrant -> pendingGrant = outcome
+            is ScanOutcome.Applied -> {
+                // Restoring the block also puts away a grant tag's offer.
+                if (outcome.binding.action is TagAction.Lockdown) tagGrant = null
+                report(outcome.message)
+            }
+            is ScanOutcome.PickGrant -> {
+                tagGrant = outcome
+                nav.selectTab(Screen.Unlock)
+            }
         }
     }
 

@@ -6,11 +6,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,7 +69,7 @@ val UnlockChoices = listOf(5, 10, 20, 30)
 
 /**
  * The front door: everything that can be locked, as icons. Tapping a locked one starts the
- * prayer; no tag needed.
+ * prayer; tapping an unlocked one locks it again. Nothing is opened from here.
  */
 @Composable
 fun UnlockScreen(
@@ -79,11 +78,13 @@ fun UnlockScreen(
     now: Long,
     onMinutes: (Int) -> Unit,
     onPray: (Target) -> Unit,
-    onOpen: (Target) -> Unit,
     onLockAgain: (Target) -> Unit,
     modifier: Modifier = Modifier,
     warning: String? = null,
     onWarning: () -> Unit = {},
+    /** Set when a grant tag opened this screen. */
+    tagName: String? = null,
+    onShowAll: () -> Unit = {},
 ) {
     val (installed, web) = tiles.partition { it.installed }
 
@@ -111,6 +112,12 @@ fun UnlockScreen(
                 Column {
                     Text("Unlock", color = Sanctuary.Ivory, fontFamily = FontFamily.Serif, fontSize = 40.sp)
                     Text("Choose one, then say the prayer.", color = Sanctuary.Muted, fontSize = 15.sp)
+                    if (tagName != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Tag: $tagName", color = Sanctuary.Gold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            TextButton(onClick = onShowAll) { Text("Show all", color = Sanctuary.Muted) }
+                        }
+                    }
                     Spacer(Modifier.height(18.dp))
                     MinutesChoice(minutes, onMinutes)
                 }
@@ -140,14 +147,14 @@ fun UnlockScreen(
                 val first = index
                 index += group.size
                 itemsIndexed(group, key = { _, tile -> tile.target.id }) { i, tile ->
-                    Tile(tile, now, first + i, onPray, onOpen, onLockAgain)
+                    Tile(tile, now, first + i, onPray, onLockAgain)
                 }
             }
 
             if (tiles.any { it.decision.layer == Layer.Grant }) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "hint") {
                     Text(
-                        "Hold an open one to lock it again.",
+                        "Tap an unlocked one to lock it again.",
                         color = Sanctuary.Muted,
                         fontSize = 13.sp,
                         textAlign = TextAlign.Center,
@@ -164,7 +171,8 @@ private fun MinutesChoice(selected: Int, onSelect: (Int) -> Unit) {
         Modifier.clip(CircleShape).background(Sanctuary.Dusk).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        UnlockChoices.forEach { choice ->
+        // A tag may ask for a length that is not one of the usual ones.
+        (UnlockChoices + selected).distinct().sorted().forEach { choice ->
             val on = choice == selected
             Text(
                 "$choice min",
@@ -180,14 +188,12 @@ private fun MinutesChoice(selected: Int, onSelect: (Int) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Tile(
     tile: LockTile,
     now: Long,
     index: Int,
     onPray: (Target) -> Unit,
-    onOpen: (Target) -> Unit,
     onLockAgain: (Target) -> Unit,
 ) {
     val unlocked = tile.decision.layer == Layer.Grant
@@ -216,14 +222,13 @@ private fun Tile(
                 scaleX = press
                 scaleY = press
             }
-            .combinedClickable(
+            .clickable(
                 interactionSource = interaction,
                 indication = null,
-                enabled = !hard,
-                onClickLabel = if (locked) "Pray to unlock ${tile.target.name}" else "Open ${tile.target.name}",
-                onClick = { if (locked) onPray(tile.target) else onOpen(tile.target) },
-                onLongClickLabel = if (unlocked) "Lock ${tile.target.name} again" else null,
-                onLongClick = if (unlocked) ({ onLockAgain(tile.target) }) else null,
+                // Something no rule covers has nothing to unlock and nothing to lock again.
+                enabled = !hard && (locked || unlocked),
+                onClickLabel = if (locked) "Pray to unlock ${tile.target.name}" else "Lock ${tile.target.name} again",
+                onClick = { if (locked) onPray(tile.target) else onLockAgain(tile.target) },
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -273,7 +278,7 @@ private fun Tile(
                 unlocked -> formatRemaining((tile.decision.until ?: now) - now)
                 hard -> "Always locked"
                 locked -> "Locked"
-                else -> "Open"
+                else -> "Not blocked"
             },
             color = if (unlocked) Sanctuary.Gold else Sanctuary.Muted,
             fontSize = 11.sp,
@@ -298,7 +303,6 @@ private fun UnlockScreenPreview() {
             now = SampleData.NOW,
             onMinutes = {},
             onPray = {},
-            onOpen = {},
             onLockAgain = {},
         )
     }

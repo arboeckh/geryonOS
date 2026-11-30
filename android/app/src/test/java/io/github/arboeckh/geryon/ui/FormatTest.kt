@@ -2,7 +2,6 @@ package io.github.arboeckh.geryon.ui
 
 import io.github.arboeckh.geryon.block.BlockState
 import io.github.arboeckh.geryon.block.CatalogIndex
-import io.github.arboeckh.geryon.block.Decision
 import io.github.arboeckh.geryon.block.Grant
 import io.github.arboeckh.geryon.block.Layer
 import io.github.arboeckh.geryon.block.Policy
@@ -68,17 +67,6 @@ class FormatTest {
         assertEquals(Layer.Hard, hard.layer)
 
         assertEquals("Not blocked", describeDecision(targetDecision(policy(BlockState(basePaused = true)), target("reddit"), now), now))
-    }
-
-    @Test fun `grant options put blocked targets first`() {
-        val sorted = sortGrantOptions(
-            listOf(
-                GrantOption(target("reddit"), Decision.Allowed),
-                GrantOption(target("youtube"), Decision(true, Layer.Base)),
-                GrantOption(target("instagram"), Decision(true, Layer.Base)),
-            ),
-        )
-        assertEquals(listOf("instagram", "youtube", "reddit"), sorted.map { it.target.id })
     }
 
     @Test fun `profile run state covers base pause and timers`() {

@@ -31,6 +31,6 @@ Tag actions: start a profile on a timer, toggle a profile, grant (pick one targe
 
 ## Unlocking with the prayer
 
-The app opens on **Unlock**: every app and site that can be locked, as icons. Tap a locked one (or **Pray to unlock** on the block screen), say the Jesus Prayer aloud, and it opens for the chosen time. No tag needed. A grant tag leads to the same prayer.
+The app opens on **Unlock**: every app and site that can be locked, as icons. Tap a locked one (or **Pray to unlock** on the block screen), say the Jesus Prayer aloud, and it opens for the chosen time. No tag needed. Tapping an unlocked icon locks it again. A grant tag opens this screen with the tag's apps and time.
 
 Speech is recognised on the phone by [Vosk](https://alphacephei.com/vosk/) (`prayer/`), so it works offline, also on GrapheneOS without Google services. The first build downloads the model (`vosk-model-small-en-us-0.15`, 41 MB, Apache 2.0, checksum-pinned in `app/build.gradle.kts`) and bundles it in the APK.

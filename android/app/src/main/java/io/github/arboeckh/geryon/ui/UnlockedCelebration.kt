@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,23 +43,19 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** A prayer rope of this many knots; the traditional short one. */
-private const val KNOTS = 33
-
 /** How long the whole sequence takes. */
 private const val DURATION_MS = 4_200
 
 private class Ember(val x: Float, val offset: Float, val radius: Float, val drift: Float)
 
 /**
- * After the prayer: light bursts, the cross is drawn, a prayer rope ties itself around it knot
- * by knot (one lit knot per prayer said), and the cross gives way to what has been opened.
+ * After the prayer: light bursts, the cross is drawn, and the cross gives way to what has been
+ * opened.
  */
 @Composable
 fun UnlockedCelebration(
     target: Target,
     minutes: Int,
-    rope: Int,
     error: String?,
     onOpen: () -> Unit,
     onDone: () -> Unit,
@@ -78,11 +73,8 @@ fun UnlockedCelebration(
         List(38) { Ember(r.nextFloat(), r.nextFloat(), 1f + r.nextFloat() * 2.2f, r.nextFloat() - 0.5f) }
     }
 
-    val lit = (rope - 1).mod(KNOTS) + 1
     val burst = phase(t, 0f, 0.35f)
     val cross = ease(phase(t, 0.05f, 0.34f))
-    val knots = ease(phase(t, 0.2f, 0.62f))
-    val flare = phase(t, 0.6f, 0.78f)
     val reveal = ease(phase(t, 0.66f, 0.82f))
     val words = ease(phase(t, 0.76f, 0.95f))
 
@@ -109,7 +101,6 @@ fun UnlockedCelebration(
                 Canvas(Modifier.fillMaxSize()) {
                     drawLight(burst)
                     drawRays(turn, ease(phase(t, 0.04f, 0.4f)))
-                    drawRope(knots, lit, flare)
                     drawCross(cross, 1f - reveal)
                 }
                 Box(
@@ -141,12 +132,6 @@ fun UnlockedCelebration(
                 if (error == null) {
                     Text("for ${formatMinutes(minutes)}", color = Sanctuary.Gold, fontSize = 16.sp)
                 }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    if (rope == 1) "Your first prayer on the rope" else "$rope prayers on your rope",
-                    color = Sanctuary.Muted,
-                    fontSize = 13.sp,
-                )
             }
             Spacer(Modifier.weight(1f))
             // Usable as soon as they show; nobody has to sit through the whole animation.
@@ -210,52 +195,6 @@ private fun DrawScope.drawRays(turn: Float, strength: Float) {
     }
 }
 
-/**
- * Knots appear one by one from the bottom, clockwise. The first [lit] are gold; the newest of
- * them (this prayer) flares. A small tassel closes the rope.
- */
-private fun DrawScope.drawRope(drawn: Float, lit: Int, flare: Float) {
-    val radius = size.minDimension / 2 * 0.75f
-    val knot = 5.2.dp.toPx()
-    val shown = drawn * KNOTS
-    repeat(KNOTS) { i ->
-        val grow = (shown - i).coerceIn(0f, 1f)
-        if (grow == 0f) return@repeat
-        // Leave a gap at the bottom for the tassel.
-        val a = (90f + (i + 1) * 360f / (KNOTS + 1)) * PI.toFloat() / 180f
-        val at = center + Offset(cos(a), sin(a)) * radius
-        val gold = i < lit
-        val newest = i == lit - 1
-        if (newest && flare > 0f) {
-            val r = knot * (2f + 3.5f * ease(flare))
-            drawCircle(
-                Brush.radialGradient(listOf(Sanctuary.GoldBright.copy(alpha = 0.9f * (1f - 0.55f * flare)), Color.Transparent), at, r),
-                r,
-                at,
-            )
-        }
-        drawCircle(
-            if (gold) lerp(Sanctuary.Gold, Sanctuary.GoldBright, if (newest) flare else 0f) else Color(0xFF75634E),
-            knot * grow * if (newest) 1f + 0.45f * flare else 1f,
-            at,
-        )
-    }
-    if (drawn >= 1f) {
-        val top = center + Offset(0f, radius)
-        repeat(5) { i ->
-            val x = (i - 2) * 3.dp.toPx()
-            drawLine(
-                Sanctuary.Ember,
-                top + Offset(0f, 2.dp.toPx()),
-                top + Offset(x, 22.dp.toPx()),
-                strokeWidth = 2.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
-        }
-        drawCircle(Sanctuary.Gold, knot * 1.25f, top)
-    }
-}
-
 /** The three-bar cross, drawn stroke by stroke. */
 private fun DrawScope.drawCross(drawn: Float, alpha: Float) {
     if (drawn == 0f || alpha == 0f) return
@@ -280,6 +219,6 @@ private fun DrawScope.drawCross(drawn: Float, alpha: Float) {
 @Composable
 private fun UnlockedPreview() {
     SanctuaryTheme {
-        UnlockedCelebration(SampleData.catalog.targets[0], 10, 7, null, {}, {})
+        UnlockedCelebration(SampleData.catalog.targets[0], 10, null, {}, {})
     }
 }

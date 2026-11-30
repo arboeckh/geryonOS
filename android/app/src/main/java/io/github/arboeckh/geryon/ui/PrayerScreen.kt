@@ -82,8 +82,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 
-/** What came of the finished prayer. [rope] counts the prayers said so far, this one included. */
-data class Unlocked(val rope: Int, val error: String? = null)
+/** What came of the finished prayer: [error] is set when the target could not be unlocked. */
+data class Unlocked(val error: String? = null)
 
 /**
  * The prayer, written faintly. Saying it aloud writes it in, word by word; when the last word
@@ -108,9 +108,8 @@ fun PrayerScreen(
     var attempt by remember { mutableIntStateOf(0) }
 
     // Saved, so a rotation after the prayer doesn't ask for it again or unlock twice.
-    var rope by rememberSaveable(target.id) { mutableIntStateOf(0) }
+    var done by rememberSaveable(target.id) { mutableStateOf(false) }
     var failure by rememberSaveable(target.id) { mutableStateOf<String?>(null) }
-    val done = rope > 0
 
     fun micGranted() =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -166,7 +165,7 @@ fun PrayerScreen(
         delay(1_300)
         val result = prayed()
         failure = result.error
-        rope = result.rope.coerceAtLeast(1)
+        done = true
     }
 
     val glow by animateFloatAsState(progress.toFloat() / JesusPrayer.spoken.size, tween(700), label = "glow")
@@ -198,7 +197,7 @@ fun PrayerScreen(
             label = "phase",
         ) { opened ->
             if (opened) {
-                UnlockedCelebration(target, minutes, rope, failure, onOpenTarget, onClose)
+                UnlockedCelebration(target, minutes, failure, onOpenTarget, onClose)
             } else {
                 Column(
                     Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 8.dp),
