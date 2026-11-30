@@ -8,12 +8,19 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import io.github.arboeckh.geryon.block.BlockRepository
 import io.github.arboeckh.geryon.block.ScanOutcome
+import io.github.arboeckh.geryon.block.TagAction
 import io.github.arboeckh.geryon.nfc.TagScan
 
 enum class NfcStatus { Unavailable, Off, Ready }
 
-/** Everywhere the app can be. The four tabs are roots; the rest are pushed on top. */
+/** Everywhere the app can be. The tabs are roots; the rest are pushed on top. */
 sealed interface Screen {
+    /** The grid of lockable apps; where the app opens. */
+    data object Unlock : Screen
+
+    /** Say the prayer to open [targetId] for [minutes]. */
+    data class Pray(val targetId: String, val minutes: Int) : Screen
+
     data object Home : Screen
     data object Tags : Screen
     data object Profiles : Screen
@@ -33,10 +40,10 @@ sealed interface ScanPurpose {
     data class Rebind(val fromTagId: String) : ScanPurpose
 }
 
-val TabScreens = listOf(Screen.Home, Screen.Tags, Screen.Profiles, Screen.Catalog)
+val TabScreens = listOf(Screen.Unlock, Screen.Home, Screen.Tags, Screen.Profiles, Screen.Catalog)
 
 class Navigator {
-    val stack = mutableStateListOf<Screen>(Screen.Home)
+    val stack = mutableStateListOf<Screen>(Screen.Unlock)
     val top: Screen get() = stack.last()
 
     fun push(screen: Screen) {
@@ -58,8 +65,8 @@ class Navigator {
             stack.removeAt(stack.lastIndex)
             true
         }
-        top != Screen.Home -> {
-            selectTab(Screen.Home)
+        top != Screen.Unlock -> {
+            selectTab(Screen.Unlock)
             true
         }
         else -> false
@@ -85,7 +92,11 @@ class AppModel : ViewModel() {
     var lastOutcome by mutableStateOf<OutcomeMessage?>(null)
         private set
 
-    var pendingGrant by mutableStateOf<ScanOutcome.PickGrant?>(null)
+    /** The grant tag that brought up the unlock grid: it limits what is offered and for how long. */
+    var tagGrant by mutableStateOf<ScanOutcome.PickGrant?>(null)
+
+    /** A restore tag was just tapped: show the circle breaking until this is dismissed. */
+    var restored by mutableStateOf(false)
 
     /** An unbound tag was scanned: offer to set it up. */
     var pendingSetup by mutableStateOf<String?>(null)
@@ -105,6 +116,12 @@ class AppModel : ViewModel() {
 
     fun report(text: String) {
         lastOutcome = OutcomeMessage(text)
+    }
+
+    /** Opens the prayer for a target, replacing one that is already up. */
+    fun pray(targetId: String, minutes: Int) {
+        val screen = Screen.Pray(targetId, minutes)
+        if (nav.top is Screen.Pray) nav.replaceTop(screen) else nav.push(screen)
     }
 
     fun startScan(purpose: ScanPurpose) {
@@ -128,8 +145,19 @@ class AppModel : ViewModel() {
         }
         when (val outcome = blocks.onTagScanned(id)) {
             is ScanOutcome.Unbound -> pendingSetup = id
-            is ScanOutcome.Applied -> report(outcome.message)
-            is ScanOutcome.PickGrant -> pendingGrant = outcome
+            is ScanOutcome.Applied -> {
+                // Restoring the block also puts away a grant tag's offer.
+                if (outcome.binding.action is TagAction.Lockdown) {
+                    tagGrant = null
+                    nav.selectTab(Screen.Unlock)
+                    restored = true
+                }
+                report(outcome.message)
+            }
+            is ScanOutcome.PickGrant -> {
+                tagGrant = outcome
+                nav.selectTab(Screen.Unlock)
+            }
         }
     }
 

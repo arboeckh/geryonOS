@@ -2,7 +2,6 @@ package io.github.arboeckh.geryon.ui
 
 import io.github.arboeckh.geryon.block.BlockState
 import io.github.arboeckh.geryon.block.CatalogIndex
-import io.github.arboeckh.geryon.block.Decision
 import io.github.arboeckh.geryon.block.Grant
 import io.github.arboeckh.geryon.block.Layer
 import io.github.arboeckh.geryon.block.Policy
@@ -70,17 +69,6 @@ class FormatTest {
         assertEquals("Not blocked", describeDecision(targetDecision(policy(BlockState(basePaused = true)), target("reddit"), now), now))
     }
 
-    @Test fun `grant options put blocked targets first`() {
-        val sorted = sortGrantOptions(
-            listOf(
-                GrantOption(target("reddit"), Decision.Allowed),
-                GrantOption(target("youtube"), Decision(true, Layer.Base)),
-                GrantOption(target("instagram"), Decision(true, Layer.Base)),
-            ),
-        )
-        assertEquals(listOf("instagram", "youtube", "reddit"), sorted.map { it.target.id })
-    }
-
     @Test fun `profile run state covers base pause and timers`() {
         assertEquals(ProfileRunState(true, null), profileRunState("base", config, BlockState(), now))
         assertEquals(ProfileRunState(false, null), profileRunState("base", config, BlockState(basePaused = true), now))
@@ -95,7 +83,7 @@ class FormatTest {
         assertTrue(newProfileId("!!!", emptySet()).startsWith("profile-"))
     }
 
-    @Test fun `navigator goes back through pushed screens, then to home`() {
+    @Test fun `navigator goes back through pushed screens, then to the unlock grid`() {
         val nav = Navigator()
         nav.selectTab(Screen.Tags)
         nav.push(Screen.ScanTag(ScanPurpose.NewBinding))
@@ -104,7 +92,17 @@ class FormatTest {
         assertTrue(nav.back())
         assertEquals(Screen.Tags, nav.top)
         assertTrue(nav.back())
-        assertEquals(Screen.Home, nav.top)
+        assertEquals(Screen.Unlock, nav.top)
         assertFalse(nav.back())
+    }
+
+    @Test fun `the pit puts the first twelve on the rim and the rest deeper`() {
+        assertEquals(0, pitSlots(0).size)
+        val slots = pitSlots(15)
+        assertEquals(15, slots.size)
+        assertEquals(12, slots.count { it.radius == slots.first().radius })
+        assertTrue(slots.drop(12).all { it.radius < slots.first().radius })
+        // The first stands at the top of the circle.
+        assertEquals(-Math.PI.toFloat() / 2, slots.first().angle, 0.001f)
     }
 }

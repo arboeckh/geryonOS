@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/icons/x.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="58dp"
+    android:height="58dp"
+    android:viewportWidth="58"
+    android:viewportHeight="58">
+    <group android:translateX="-3" android:translateY="-7">
+        <path
+            android:pathData="M20,11h24a14,14 0 0,1 14,14v22a14,14 0 0,1 -14,14h-24a14,14 0 0,1 -14,-14v-22a14,14 0 0,1 14,-14z"
+            android:fillColor="#0A0808"
+            android:strokeColor="#6B5A55"
+            android:strokeWidth="1.5" />
+        <path
+            android:pathData="M49 20C38 27 22 42 13 55c13-9 28-23 36-35z"
+            android:fillColor="#C2231A" />
+        <path
+            android:pathData="M15 19c7 1 8 2 11 6C36 38 44 46 50 53c-8 0-9-1-12-5C30 38 22 29 15 19z"
+            android:fillColor="#F6E7D0" />
+    </group>
+</vector>

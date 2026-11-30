@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/icons/threads.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="58dp"
+    android:height="58dp"
+    android:viewportWidth="58"
+    android:viewportHeight="58">
+    <group android:translateX="-3" android:translateY="-7">
+        <path
+            android:pathData="M20,11h24a14,14 0 0,1 14,14v22a14,14 0 0,1 -14,14h-24a14,14 0 0,1 -14,-14v-22a14,14 0 0,1 14,-14z"
+            android:fillColor="#0C0B09"
+            android:strokeColor="#625E50"
+            android:strokeWidth="1.5" />
+        <path
+            android:pathData="M40 52c-14 8-27-1-27-16 0-13 9-18 19-18 11 0 17 8 17 17 0 12-14 13-14 3v-8c0-8-14-8-14 3s14 10 14 1"
+            android:strokeColor="#F6E7D0"
+            android:strokeWidth="5"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M36 47c3-1 12 0 15 4-2 5-10 7-15 4z"
+            android:fillColor="#F6E7D0" />
+        <path
+            android:pathData="M41.2,51a1.8,1.8 0 1,0 3.6,0a1.8,1.8 0 1,0 -3.6,0z"
+            android:fillColor="#C2160C" />
+        <path
+            android:pathData="M50 52l6 0M56 52l3-3M56 52l3 3"
+            android:strokeColor="#E0182D"
+            android:strokeWidth="1.8"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

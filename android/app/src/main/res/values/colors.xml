@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#16161D</color>
+    <!-- The engraved page; ui/Theme.kt holds the same values for Compose. -->
+    <color name="paper">#DDD6C6</color>
+    <color name="ink">#17130F</color>
+    <color name="rubric">#8C1710</color>
+    <color name="bone">#F5EFE0</color>
+    <color name="ic_launcher_background">#DDD6C6</color>
 </resources>

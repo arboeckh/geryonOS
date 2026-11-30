@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/icons/facebook.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="58dp"
+    android:height="58dp"
+    android:viewportWidth="58"
+    android:viewportHeight="58">
+    <group android:translateX="-3" android:translateY="-7">
+        <path
+            android:pathData="M5,35a27,27 0 1,0 54,0a27,27 0 1,0 -54,0z"
+            android:fillColor="#17418F" />
+        <path
+            android:pathData="M28 57V40h-7v-8h7v-4c0-8 5-12 13-11h4v7h-4c-3 0-5 1-5 4v4h8l-1.500 8H36v15c1 5 9 5 11-2l-4-1 8-9 3 12-3-1c-3 12-22 11-22-1z"
+            android:fillColor="#F6E7D0" />
+    </group>
+</vector>

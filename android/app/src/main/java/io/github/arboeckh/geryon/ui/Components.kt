@@ -1,5 +1,6 @@
 package io.github.arboeckh.geryon.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,9 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,7 +19,6 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -44,25 +42,18 @@ fun rememberNow(periodMs: Long = 1_000): Long {
     return now
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackTopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}) {
-    TopAppBar(
-        title = { Text(title) },
-        navigationIcon = {
-            IconButton(onClick = onBack) { Icon(GeryonIcons.Back, contentDescription = "Back") }
-        },
-        actions = { actions() },
-    )
+    EngravedHeader(title, onBack = onBack, actions = { actions() })
 }
 
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(top = 8.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.titleLarge,
+        color = Engraved.Red,
+        modifier = modifier.padding(top = 10.dp, bottom = 2.dp),
     )
 }
 
@@ -114,8 +105,8 @@ fun ListDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = Engraved.Paper,
+            border = BorderStroke(2.dp, Engraved.Ink),
             modifier = Modifier.fillMaxWidth().heightIn(max = 640.dp),
         ) {
             Column(Modifier.padding(top = 24.dp, bottom = 12.dp)) {

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/icons/reddit.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="58dp"
+    android:height="58dp"
+    android:viewportWidth="58"
+    android:viewportHeight="58">
+    <group android:translateX="-3" android:translateY="-7">
+        <path
+            android:pathData="M4,35a28,28 0 1,0 56,0a28,28 0 1,0 -56,0z"
+            android:fillColor="#C93A06" />
+        <path
+            android:pathData="M32 29l4-12 10 3"
+            android:strokeColor="#F6E7D0"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M43,20a4,4 0 1,0 8,0a4,4 0 1,0 -8,0z"
+            android:fillColor="#F6E7D0" />
+        <path
+            android:pathData="M8,38a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z"
+            android:fillColor="#F6E7D0" />
+        <path
+            android:pathData="M44,38a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z"
+            android:fillColor="#F6E7D0" />
+        <path
+            android:pathData="M13,42a19,14 0 1,0 38,0a19,14 0 1,0 -38,0z"
+            android:fillColor="#F6E7D0" />
+        <path
+            android:pathData="M20 35l10 4c-1 5-8 5-10-4zM44 35l-10 4c1 5 8 5 10-4z"
+            android:fillColor="#C4160C" />
+        <path
+            android:pathData="M23 47c5 6 13 6 18 0z"
+            android:fillColor="#3A0A02" />
+        <path
+            android:pathData="M26 47.5l2 4 2.500-3.500zM38 47.500l-2 4-2.500-3.500z"
+            android:fillColor="#fff" />
+    </group>
+</vector>

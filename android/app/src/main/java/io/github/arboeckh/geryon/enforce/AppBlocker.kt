@@ -7,6 +7,8 @@ import android.content.Intent
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
+import io.github.arboeckh.geryon.MainActivity
+import io.github.arboeckh.geryon.block.Layer
 import io.github.arboeckh.geryon.block.Policy
 import io.github.arboeckh.geryon.block.Subject
 import io.github.arboeckh.geryon.geryon
@@ -84,10 +86,22 @@ class AppBlockerService : AccessibilityService() {
             return
         }
 
-        val name = policy.index.match(subject).targets.firstNotNullOfOrNull { policy.index.targets[it]?.name } ?: pkg
+        val targets = policy.index.match(subject).targets
+        val name = targets.firstNotNullOfOrNull { policy.index.targets[it]?.name } ?: pkg
+        val unlockable = targets.firstOrNull { policy.index.isGrantable(it) }.takeIf { decision.layer != Layer.Hard }
         // Cover the app first so it's never visible, then send it to the background.
-        overlay?.show(pkg, name, decision)
+        overlay?.show(pkg, name, decision, onPray = unlockable?.let { id -> { pray(id) } })
         performGlobalAction(GLOBAL_ACTION_HOME)
+    }
+
+    private fun pray(targetId: String) {
+        overlay?.hide()
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .setAction(MainActivity.ACTION_PRAY)
+                .putExtra(MainActivity.EXTRA_TARGET, targetId)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
     }
 
     override fun onInterrupt() = Unit

@@ -3,6 +3,15 @@ package io.github.arboeckh.geryon.ui
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import io.github.arboeckh.geryon.enforce.AppBlocker
+import io.github.arboeckh.geryon.enforce.EnforcerStatus
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,9 +19,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -25,19 +31,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import io.github.arboeckh.geryon.block.CatalogIndex
 import io.github.arboeckh.geryon.enforce.Enforcer
 import io.github.arboeckh.geryon.geryon
 
-private data class Tab(val screen: Screen, val label: String, val icon: ImageVector)
-
-private val Tabs = listOf(
-    Tab(Screen.Home, "Home", GeryonIcons.Home),
-    Tab(Screen.Tags, "Tags", GeryonIcons.Nfc),
-    Tab(Screen.Profiles, "Profiles", GeryonIcons.Tune),
-    Tab(Screen.Catalog, "Catalogue", GeryonIcons.Catalog),
+private val Tabs = listOf<Pair<Screen, String>>(
+    Screen.Unlock to "Unlock",
+    Screen.Home to "Home",
+    Screen.Tags to "Tags",
+    Screen.Profiles to "Profiles",
+    Screen.Catalog to "Catalogue",
 )
 
 /** The whole app: bottom tabs, pushed screens, and the dialogs a scanned tag can open. */
@@ -53,7 +57,7 @@ fun GeryonRoot(model: AppModel) {
     val top = nav.top
     val openNfcSettings = { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }
 
-    BackHandler(enabled = nav.stack.size > 1 || top != Screen.Home) { nav.back() }
+    BackHandler(enabled = nav.stack.size > 1 || top != Screen.Unlock) { nav.back() }
 
     // Scan results show up on Home already; elsewhere, flash them.
     val snackbar = remember { SnackbarHostState() }
@@ -62,20 +66,16 @@ fun GeryonRoot(model: AppModel) {
         if (outcome != null && nav.top != Screen.Home) snackbar.showSnackbar(outcome.text)
     }
 
+    SystemBarIcons()
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (top in TabScreens) {
-                NavigationBar {
-                    Tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = top == tab.screen,
-                            onClick = { nav.selectTab(tab.screen) },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) },
-                        )
-                    }
-                }
+                EngravedTabs(Tabs, top, onSelect = {
+                    model.tagGrant = null
+                    nav.selectTab(it)
+                })
             }
         },
         // Each screen has its own Scaffold and top bar; only reserve room for the bottom bar here.
@@ -84,6 +84,8 @@ fun GeryonRoot(model: AppModel) {
         val screenModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
         Box(screenModifier) {
             when (top) {
+                Screen.Unlock -> UnlockTab(model, now)
+                is Screen.Pray -> PrayerRoute(model, top)
                 Screen.Home -> {
                     val enforcers = context.geryon.enforcers
                     val rows = remember(model.resumeCount, enforcers) {
@@ -168,6 +170,13 @@ fun GeryonRoot(model: AppModel) {
         }
     }
 
+    if (model.restored) {
+        RestoredScreen(
+            targets = remember(catalog) { CatalogIndex(catalog).grantableTargets() },
+            onDone = { model.restored = false },
+        )
+    }
+
     model.pendingSetup?.let { tagId ->
         AlertDialog(
             onDismissRequest = { model.pendingSetup = null },
@@ -177,27 +186,90 @@ fun GeryonRoot(model: AppModel) {
             dismissButton = { TextButton(onClick = { model.pendingSetup = null }) { Text("Not now") } },
         )
     }
+}
 
-    model.pendingGrant?.let { request ->
-        key(request) {
-            val policy by blocks.policy.collectAsState()
-            GrantPicker(
-                tagName = request.binding.name,
-                options = request.options.map { GrantOption(it, targetDecision(policy, it, now)) },
-                defaultMinutes = request.minutes,
-                now = now,
-                onPick = { target, minutes ->
-                    model.pendingGrant = null
-                    model.report(
-                        blocks.grant(target.id, minutes).fold(
-                            onSuccess = { "${target.name} unlocked for ${formatMinutes(minutes)}" },
-                            onFailure = { it.message ?: "Couldn't unlock ${target.name}" },
-                        ),
-                    )
-                },
-                onDismiss = { model.pendingGrant = null },
-            )
-        }
+/** The page is light whatever the system theme, so the status and navigation icons are dark. */
+@Composable
+private fun SystemBarIcons() {
+    val view = LocalView.current
+    val window = LocalActivity.current?.window ?: return
+    SideEffect {
+        val bars = WindowCompat.getInsetsController(window, view)
+        bars.isAppearanceLightStatusBars = true
+        bars.isAppearanceLightNavigationBars = true
+    }
+}
+
+@Composable
+private fun UnlockTab(model: AppModel, now: Long) {
+    val context = LocalContext.current
+    val blocks = context.geryon.blocks
+    val policy by blocks.policy.collectAsState()
+    val state by blocks.state.collectAsState()
+    val prefs = remember { PrayerPrefs(context) }
+    var minutes by remember { mutableIntStateOf(prefs.minutes) }
+
+    val tag = model.tagGrant
+    val offered = tag?.options?.mapTo(HashSet()) { it.id }
+    val tiles = policy.index.grantableTargets().filter { offered == null || it.id in offered }.map { target ->
+        LockTile(
+            target = target,
+            decision = targetDecision(policy, target, now),
+            grantStarted = state.grants.firstOrNull { it.targetId == target.id }?.startedAt,
+        )
+    }
+    // Without the app blocker the locks are only drawn on: say so.
+    val blockerOff = remember(model.resumeCount) { AppBlocker.status(context) != EnforcerStatus.Running }
+
+    val chosen = tag?.minutes ?: minutes
+    UnlockScreen(
+        tiles = tiles,
+        minutes = chosen,
+        now = now,
+        onMinutes = {
+            if (tag != null) {
+                model.tagGrant = tag.copy(minutes = it)
+            } else {
+                minutes = it
+                prefs.minutes = it
+            }
+        },
+        onPray = { model.pray(it.id, chosen) },
+        onLockAgain = { blocks.endGrant(it.id) },
+        warning = if (blockerOff) "Apps aren't being locked yet. Tap to turn on the app blocker." else null,
+        onWarning = { setUp(context, AppBlocker) },
+        tagName = tag?.binding?.name,
+        onShowAll = { model.tagGrant = null },
+    )
+}
+
+@Composable
+private fun PrayerRoute(model: AppModel, request: Screen.Pray) {
+    val context = LocalContext.current
+    val blocks = context.geryon.blocks
+    val catalog by blocks.catalog.collectAsState()
+    val target = catalog.targets.firstOrNull { it.id == request.targetId }
+    if (target == null) {
+        LaunchedEffect(request) { model.nav.back() }
+        return
+    }
+    key(request) {
+        PrayerScreen(
+            target = target,
+            minutes = request.minutes,
+            onPrayed = {
+                model.tagGrant = null
+                blocks.grant(target.id, request.minutes).fold(
+                    onSuccess = { Unlocked() },
+                    onFailure = { Unlocked(it.message ?: "Couldn't unlock ${target.name}") },
+                )
+            },
+            onOpenTarget = {
+                model.nav.back()
+                openTarget(context, target)
+            },
+            onClose = { model.nav.back() },
+        )
     }
 }
 

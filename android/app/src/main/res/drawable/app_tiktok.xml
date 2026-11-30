@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/icons/tiktok.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="58dp"
+    android:height="58dp"
+    android:viewportWidth="58"
+    android:viewportHeight="58">
+    <group android:translateX="-3" android:translateY="-7">
+        <path
+            android:pathData="M20,11h24a14,14 0 0,1 14,14v22a14,14 0 0,1 -14,14h-24a14,14 0 0,1 -14,-14v-22a14,14 0 0,1 14,-14z"
+            android:fillColor="#0B0809"
+            android:strokeColor="#6B5560"
+            android:strokeWidth="1.5" />
+        <group android:translateX="-2" android:translateY="-1">
+            <path
+                android:pathData="M33 20v24a7.5 7.5 0 1 1-7.500-7.500M33 22c1 7 7 11 13 9"
+                android:strokeColor="#1FC8C8"
+                android:strokeWidth="5.5"
+                android:strokeLineCap="round" />
+        </group>
+        <group android:translateX="2" android:translateY="1">
+            <path
+                android:pathData="M33 20v24a7.500 7.500 0 1 1-7.500-7.500M33 22c1 7 7 11 13 9"
+                android:strokeColor="#E0182D"
+                android:strokeWidth="5.5"
+                android:strokeLineCap="round" />
+        </group>
+        <path
+            android:pathData="M33 20v24a7.500 7.500 0 1 1-7.500-7.500M33 22c1 7 7 11 13 9"
+            android:strokeColor="#F6E7D0"
+            android:strokeWidth="5.5"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M43 25l12 4-9 8z"
+            android:fillColor="#E0182D"
+            android:strokeColor="#F6E7D0"
+            android:strokeWidth="1.5"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
