@@ -70,7 +70,7 @@ private const val WHITE = 2_750f
 private const val CLEAR = 4_000f
 
 /** Where Christ stands in Doré's plate, as a share of its width and height. */
-private val Figure = Offset(0.5f, 0.2f)
+private val Figure = Offset(0.515f, 0.16f)
 
 /** How much taller than wide the arch the plate is shown in is. */
 private const val ARCH_ASPECT = 0.64f
@@ -246,7 +246,7 @@ private fun DrawScope.drawPlate(plate: ImageBitmap, arch: Rect, elapsed: Float) 
     val frame = phase(since, 500f, 1_500f)
 
     // Drawing back from the figure, and after that only breathing.
-    val zoom = mix(1.42f, 1f, easeOut(phase(since, 0f, 5_200f), 3f)) + 0.012f * sin(since / 4_200f)
+    val zoom = mix(1.75f, 1f, easeOut(phase(since, 0f, 5_600f), 3f)) + 0.012f * sin(since / 4_200f)
     val height = arch.height * zoom
     val width = height * plate.width / plate.height
     // The figure stays where it is in the arch; the plate's top never comes below the arch's.
