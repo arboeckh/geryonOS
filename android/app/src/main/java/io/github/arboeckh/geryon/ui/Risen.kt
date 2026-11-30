@@ -30,10 +30,10 @@ import io.github.arboeckh.geryon.block.Target
 import kotlinx.coroutines.delay
 
 /**
- * After the prayer: what was asked for is let up out of the pit, but only as far as the foot of
- * the cross, which has let its shaft down to meet it. There it stays for its time, the orb under
- * the cross. The cross itself is drawn by the prayer page, which this lies over; [top] is where
- * its shaft ends. With [error] nothing is let up; the page gives the reason.
+ * After the prayer: what was asked for is let up out of the pit, but only so far. It stops under
+ * the cross, which stays over it for its time. The cross itself is drawn by the prayer page,
+ * which this lies over; [top] is where the medallion comes to rest beneath it. With [error]
+ * nothing is let up; the page gives the reason.
  */
 @Composable
 fun RisenScreen(
@@ -43,14 +43,14 @@ fun RisenScreen(
     onOpen: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    top: Dp = 328.dp,
+    top: Dp = 312.dp,
     medal: Dp = 150.dp,
 ) {
     val view = LocalView.current
     val elapsed by rememberElapsed()
     LaunchedEffect(Unit) {
         if (error != null) return@LaunchedEffect
-        // Felt at the moment it comes up against the cross.
+        // Felt at the moment it comes to rest under the cross.
         delay(1_350)
         view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
     }
@@ -67,7 +67,7 @@ fun RisenScreen(
             modifier = Modifier
                 .size(medal)
                 .graphicsLayer {
-                    // Up from below, slowing, until the foot of the cross stops it.
+                    // Up from below, slowing, and no higher than under the cross.
                     val rise = easeOut(phase(elapsed, 450f, 1_450f), 3f)
                     translationY = (1f - rise) * 260.dp.toPx()
                     alpha = phase(elapsed, 450f, 800f)
@@ -114,7 +114,7 @@ private fun RisenPreview() {
     GeryonTheme {
         Box(
             Modifier.paper(Engraved.Bone).drawBehind {
-                drawCross(Offset(center.x, 150.dp.toPx()), glory = 1f, staff = (178.dp - CrossFoot - 5.5.dp).toPx())
+                drawCross(Offset(center.x, 150.dp.toPx()), glory = 1f)
             },
         ) { RisenScreen(SampleData.catalog.targets[0], 10, null, {}, {}) }
     }

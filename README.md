@@ -21,7 +21,7 @@ cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew :app:installDebug
 One screen, and nothing to configure: what is blocked, and what the two tags do, is fixed in `block/Defaults.kt`.
 
 - **The pit** (`ui/UnlockScreen.kt`, drawn by `ui/PitArt.kt`): every lockable app stands round it. Tap one and say the Jesus Prayer to let it up for 5 to 30 minutes; tap a risen one to cast it down again. An unlock tag turns the circle in from far off.
-- **The prayer** (`ui/PrayerScreen.kt`, `ui/Risen.kt`): light comes down over the pit and the prayer is said under the cross, whose glory grows with each word. The app that is let up rises only to the foot of that cross and hangs there for its time.
+- **The prayer** (`ui/PrayerScreen.kt`, `ui/Risen.kt`): light comes down over the pit and the prayer is said under the cross, whose glory grows with each word. The app that is let up rises only so far, and stays under that cross for its time.
 - **Restore** (`ui/RestoredScreen.kt`): a restore tag spins the circle up, casts everything down and breaks it with light, leaving Doré's Transfiguration.
 - **Wards** (`ui/WardsScreen.kt`): whether the app blocker, website blocker and tag reader are on, and where the unlock and restore tags are written.
 

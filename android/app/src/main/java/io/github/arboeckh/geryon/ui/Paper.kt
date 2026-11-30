@@ -143,15 +143,11 @@ fun DrawScope.drawRays(
     }
 }
 
-/** From the middle of the cross down to its foot, before any [drawCross] staff. */
-val CrossFoot = 19.dp
-
 /**
- * The cross, in the light that comes off it. [glory] (0..1) is how far its rays have spread,
- * [turn] their slow turning in degrees, and [staff] how far its shaft has been let down below
- * its foot, towards what it holds in place.
+ * The cross, in the light that comes off it. [glory] (0..1) is how far its rays have spread and
+ * [turn] their slow turning, in degrees.
  */
-fun DrawScope.drawCross(at: Offset, glory: Float, turn: Float = 0f, staff: Float = 0f) {
+fun DrawScope.drawCross(at: Offset, glory: Float, turn: Float = 0f) {
     val glow = 170.dp.toPx()
     drawCircle(
         Brush.radialGradient(0f to Color.White.copy(alpha = 0.85f), 1f to Color.White.copy(alpha = 0f), center = at, radius = glow),
@@ -167,10 +163,8 @@ fun DrawScope.drawCross(at: Offset, glory: Float, turn: Float = 0f, staff: Float
         turn = turn,
         reach = glory,
     )
-    val foot = at + Offset(0f, CrossFoot.toPx())
-    drawLine(Engraved.Ink, at + Offset(0f, -15.dp.toPx()), foot, 2.dp.toPx())
+    drawLine(Engraved.Ink, at + Offset(0f, -15.dp.toPx()), at + Offset(0f, 19.dp.toPx()), 2.dp.toPx())
     drawLine(Engraved.Ink, at + Offset(-10.dp.toPx(), -5.dp.toPx()), at + Offset(10.dp.toPx(), -5.dp.toPx()), 2.dp.toPx())
-    if (staff > 0f) drawLine(Engraved.Ink, foot, foot + Offset(0f, staff), 1.5.dp.toPx())
 }
 
 /** An arch-topped window: straight sides, a half-circle above. */

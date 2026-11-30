@@ -87,7 +87,7 @@ data class Unlocked(val error: String? = null)
  * The prayer is the light, set against what it holds down: a bright page under the cross, the
  * words written faintly on it. Saying them aloud inks them in, word by word, and the glory of
  * the cross grows with each one. When the last word is heard [onPrayed] lets the target up for
- * a time, and the cross that stood over the prayer stands over it.
+ * a time, and the cross that stood over the prayer stays where it is, over it.
  */
 @Composable
 fun PrayerScreen(
@@ -177,19 +177,12 @@ fun PrayerScreen(
     )
     val elapsed by rememberElapsed()
 
-    // The cross lets its shaft down to what the prayer has let up, and holds it there.
-    val staff by animateFloatAsState(
-        if (done && failure == null) 1f else 0f,
-        tween(1_100, delayMillis = 350, easing = FastOutSlowInEasing),
-        label = "staff",
-    )
-
     Box(modifier.fillMaxSize().drawBehind { drawPaper(Engraved.Bone) }) {
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         // Everything hangs from the cross, so a short screen draws it all in.
         val unit = (maxHeight / 860.dp).coerceIn(0.72f, 1f)
         val crossAt = 150.dp * unit
-        val drop = 178.dp * unit
+        val drop = 162.dp * unit
         val medal = 150.dp * unit
 
         // The cross: over the prayer while it is said, and afterwards over what is let up.
@@ -198,8 +191,6 @@ fun PrayerScreen(
                 at = Offset(center.x, crossAt.toPx()),
                 glory = if (done) 1f else glory,
                 turn = elapsed / 1_000f * 0.8f,
-                // Down to the ring round the medallion, and no further.
-                staff = (drop - CrossFoot - 5.5.dp).toPx() * staff,
             )
         }
 
