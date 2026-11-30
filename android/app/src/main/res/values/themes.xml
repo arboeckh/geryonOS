@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Geryon" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.Geryon" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 
     <!-- For screens that only show system dialogs, e.g. VPN consent. -->
     <style name="Theme.Geryon.Translucent" parent="android:Theme.Translucent.NoTitleBar">

@@ -4,12 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -22,9 +19,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -37,20 +31,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import io.github.arboeckh.geryon.block.CatalogIndex
 import io.github.arboeckh.geryon.enforce.Enforcer
 import io.github.arboeckh.geryon.geryon
 
-private data class Tab(val screen: Screen, val label: String, val icon: ImageVector)
-
-private val Tabs = listOf(
-    Tab(Screen.Unlock, "Unlock", GeryonIcons.Lock),
-    Tab(Screen.Home, "Home", GeryonIcons.Home),
-    Tab(Screen.Tags, "Tags", GeryonIcons.Nfc),
-    Tab(Screen.Profiles, "Profiles", GeryonIcons.Tune),
-    Tab(Screen.Catalog, "Catalogue", GeryonIcons.Catalog),
+private val Tabs = listOf<Pair<Screen, String>>(
+    Screen.Unlock to "Unlock",
+    Screen.Home to "Home",
+    Screen.Tags to "Tags",
+    Screen.Profiles to "Profiles",
+    Screen.Catalog to "Catalogue",
 )
 
 /** The whole app: bottom tabs, pushed screens, and the dialogs a scanned tag can open. */
@@ -75,27 +66,16 @@ fun GeryonRoot(model: AppModel) {
         if (outcome != null && nav.top != Screen.Home) snackbar.showSnackbar(outcome.text)
     }
 
-    val sanctuary = top == Screen.Unlock || top is Screen.Pray
-    SystemBarIcons(light = sanctuary || isSystemInDarkTheme())
+    SystemBarIcons()
 
-    ThemeFor(sanctuary) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (top in TabScreens) {
-                NavigationBar {
-                    Tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = top == tab.screen,
-                            onClick = {
-                                model.tagGrant = null
-                                nav.selectTab(tab.screen)
-                            },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) },
-                        )
-                    }
-                }
+                EngravedTabs(Tabs, top, onSelect = {
+                    model.tagGrant = null
+                    nav.selectTab(it)
+                })
             }
         },
         // Each screen has its own Scaffold and top bar; only reserve room for the bottom bar here.
@@ -189,6 +169,12 @@ fun GeryonRoot(model: AppModel) {
             }
         }
     }
+
+    if (model.restored) {
+        RestoredScreen(
+            targets = remember(catalog) { CatalogIndex(catalog).grantableTargets() },
+            onDone = { model.restored = false },
+        )
     }
 
     model.pendingSetup?.let { tagId ->
@@ -202,22 +188,15 @@ fun GeryonRoot(model: AppModel) {
     }
 }
 
+/** The page is light whatever the system theme, so the status and navigation icons are dark. */
 @Composable
-private fun ThemeFor(sanctuary: Boolean, content: @Composable () -> Unit) {
-    // movableContent keeps the screens' state when the theme wrapper changes.
-    val body = rememberUpdatedState(content)
-    val movable = remember { movableContentOf { body.value() } }
-    if (sanctuary) SanctuaryTheme { movable() } else movable()
-}
-
-@Composable
-private fun SystemBarIcons(light: Boolean) {
+private fun SystemBarIcons() {
     val view = LocalView.current
     val window = LocalActivity.current?.window ?: return
     SideEffect {
         val bars = WindowCompat.getInsetsController(window, view)
-        bars.isAppearanceLightStatusBars = !light
-        bars.isAppearanceLightNavigationBars = !light
+        bars.isAppearanceLightStatusBars = true
+        bars.isAppearanceLightNavigationBars = true
     }
 }
 
@@ -231,15 +210,11 @@ private fun UnlockTab(model: AppModel, now: Long) {
     var minutes by remember { mutableIntStateOf(prefs.minutes) }
 
     val tag = model.tagGrant
-    val installed = remember(policy.index, model.resumeCount) {
-        policy.index.catalog.targets.filter { installedPackage(context, it) != null }.mapTo(HashSet()) { it.id }
-    }
     val offered = tag?.options?.mapTo(HashSet()) { it.id }
     val tiles = policy.index.grantableTargets().filter { offered == null || it.id in offered }.map { target ->
         LockTile(
             target = target,
             decision = targetDecision(policy, target, now),
-            installed = target.id in installed,
             grantStarted = state.grants.firstOrNull { it.targetId == target.id }?.startedAt,
         )
     }

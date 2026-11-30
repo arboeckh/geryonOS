@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/icons/youtube.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="58dp"
+    android:height="58dp"
+    android:viewportWidth="58"
+    android:viewportHeight="58">
+    <group android:translateX="-3" android:translateY="-7">
+        <path
+            android:pathData="M19,13h26a14,14 0 0,1 14,14v18a14,14 0 0,1 -14,14h-26a14,14 0 0,1 -14,-14v-18a14,14 0 0,1 14,-14z"
+            android:fillColor="#B8140F" />
+        <path
+            android:pathData="M24 24L46 36L24 48Z"
+            android:fillColor="#F6E7D0"
+            android:strokeColor="#F6E7D0"
+            android:strokeWidth="3"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M28.6,36a2.4,7.5 0 1,0 4.8,0a2.4,7.5 0 1,0 -4.8,0z"
+            android:fillColor="#2A0403" />
+    </group>
+</vector>

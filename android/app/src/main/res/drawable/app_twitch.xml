@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/icons/twitch.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="58dp"
+    android:height="58dp"
+    android:viewportWidth="58"
+    android:viewportHeight="58">
+    <group android:translateX="-3" android:translateY="-7">
+        <path
+            android:pathData="M20,11h24a14,14 0 0,1 14,14v22a14,14 0 0,1 -14,14h-24a14,14 0 0,1 -14,-14v-22a14,14 0 0,1 14,-14z"
+            android:fillColor="#5B27BE" />
+        <path
+            android:pathData="M17 18h32v23l-9 9h-7l-8 8v-8h-8z"
+            android:fillColor="#F6E7D0"
+            android:strokeColor="#1B0840"
+            android:strokeWidth="2.5"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M24 25l7 5v10l-5-2zM44 25l-7 5v10l5-2z"
+            android:fillColor="#B3121B" />
+    </group>
+</vector>

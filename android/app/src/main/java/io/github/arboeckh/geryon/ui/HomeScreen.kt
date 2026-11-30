@@ -1,5 +1,17 @@
 package io.github.arboeckh.geryon.ui
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,17 +21,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +45,6 @@ data class EnforcerRow(
     val problems: List<EnforcerProblem> = emptyList(),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     config: BlockConfig,
@@ -64,10 +67,10 @@ fun HomeScreen(
     val grants = state.grants.filter { it.until > now }.sortedBy { it.until }
     val targetName = { id: String -> catalog.targets.firstOrNull { it.id == id }?.name ?: id }
 
-    Scaffold(modifier = modifier, topBar = { TopAppBar(title = { Text("geryon") }) }) { padding ->
+    Scaffold(modifier = modifier, topBar = { EngravedHeader("Geryon") }) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "status") {
@@ -110,15 +113,13 @@ fun HomeScreen(
 
             if (lastOutcome != null) {
                 item(key = "outcome") {
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                "Last scan · ${formatAgo(now - lastOutcome.at)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(lastOutcome.text, style = MaterialTheme.typography.bodyLarge)
-                        }
+                    Column {
+                        Text(
+                            "Last tag, ${formatAgo(now - lastOutcome.at)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Engraved.Faded,
+                        )
+                        Text(lastOutcome.text, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
@@ -133,18 +134,20 @@ fun HomeScreen(
                 CountdownRow(
                     title = name,
                     subtitle = if (until == null) "On until turned off" else "${formatRemaining(until - now)} left",
+                    endLabel = "End",
                     onEnd = { onEndProfile(active.profileId) },
                 )
             }
 
-            item(key = "grants-header") { SectionHeader("Unlocked") }
+            item(key = "grants-header") { SectionHeader("Risen") }
             if (grants.isEmpty()) {
-                item(key = "grants-empty") { Hint("Nothing unlocked. Pick one on the Unlock tab, or tap an unlock tag.") }
+                item(key = "grants-empty") { Hint("All are held below. Choose one on the Unlock tab, or tap an unlock tag.") }
             }
             items(grants, key = { "grant-${it.targetId}" }) { g ->
                 CountdownRow(
                     title = targetName(g.targetId),
                     subtitle = "${formatRemaining(g.until - now)} left",
+                    endLabel = "Cast down",
                     onEnd = { onEndGrant(g.targetId) },
                 )
             }
@@ -152,23 +155,66 @@ fun HomeScreen(
     }
 }
 
+/** The gate: barred while the base block is on, standing open while it is paused. */
 @Composable
 private fun BlockStatusCard(paused: Boolean, summary: String, onToggle: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (paused) colors.surfaceContainerHighest else colors.primaryContainer,
-            contentColor = if (paused) colors.onSurface else colors.onPrimaryContainer,
-        ),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (paused) "Block paused" else "Block is on", style = MaterialTheme.typography.headlineSmall)
-            Text(summary, style = MaterialTheme.typography.bodyMedium)
-            if (paused) {
-                Button(onClick = onToggle) { Text("Resume block") }
-            } else {
-                OutlinedButton(onClick = onToggle) { Text("Pause block") }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Gate(open = paused, Modifier.fillMaxWidth().height(220.dp))
+        Spacer(Modifier.height(14.dp))
+        Text(
+            if (paused) "The gate stands open." else "The gate is barred.",
+            style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            if (paused) "The block is paused." else summary,
+            style = MaterialTheme.typography.bodyMedium,
+            fontStyle = FontStyle.Italic,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(10.dp))
+        if (paused) InkButton("Resume block", onToggle, color = Engraved.Red) else LineButton("Pause block", onToggle)
+    }
+}
+
+/** A stone arch with its portcullis, cut in line. */
+@Composable
+private fun Gate(open: Boolean, modifier: Modifier = Modifier) {
+    Canvas(modifier.border(2.dp, Engraved.Ink)) {
+        // Hatched sky behind the stone.
+        clipRect {
+            var x = -size.height
+            while (x < size.width) {
+                drawLine(Engraved.Ink.copy(alpha = 0.35f), Offset(x, size.height), Offset(x + size.height, 0f), 1.dp.toPx())
+                x += 5.dp.toPx()
+            }
+        }
+        fun arch(width: Float, top: Float) = Path().apply {
+            val left = center.x - width / 2
+            moveTo(left, size.height)
+            lineTo(left, top + width / 2)
+            arcTo(Rect(left, top, left + width, top + width), 180f, 180f, false)
+            lineTo(left + width, size.height)
+            close()
+        }
+        val outer = size.height * 0.82f
+        drawPath(arch(outer, size.height * 0.07f), Engraved.Ink)
+        val inner = outer * 0.8f
+        val mouth = arch(inner, size.height * 0.07f + (outer - inner) / 2)
+        drawPath(mouth, if (open) Engraved.Paper else Engraved.Ink)
+        drawPath(mouth, Engraved.Paper, style = Stroke(2.dp.toPx()))
+        // The portcullis: down when barred, drawn up into the arch when open.
+        clipPath(mouth) {
+            val bottom = if (open) size.height * 0.36f else size.height
+            val line = if (open) Engraved.Ink else Engraved.Paper
+            repeat(5) {
+                val x = center.x - inner / 2 + inner * (it + 1) / 6
+                drawLine(line, Offset(x, 0f), Offset(x, bottom), 3.dp.toPx())
+            }
+            var y = bottom - 6.dp.toPx()
+            while (y > size.height * 0.1f) {
+                drawLine(line, Offset(0f, y), Offset(size.width, y), 3.dp.toPx())
+                y -= size.height * 0.2f
             }
         }
     }
@@ -176,28 +222,22 @@ private fun BlockStatusCard(paused: Boolean, summary: String, onToggle: () -> Un
 
 @Composable
 private fun WarningCard(title: String, body: String, action: String?, onAction: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        ),
-    ) {
+    Plate(color = Engraved.Red) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Engraved.Red)
             Text(body, style = MaterialTheme.typography.bodyMedium)
-            if (action != null) FilledTonalButton(onClick = onAction) { Text(action) }
+            if (action != null) InkButton(action, onAction, color = Engraved.Red)
         }
     }
 }
 
 @Composable
-private fun CountdownRow(title: String, subtitle: String, onEnd: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+private fun CountdownRow(title: String, subtitle: String, endLabel: String, onEnd: () -> Unit) {
+    Plate {
         ListRow(
             headlineContent = { Text(title) },
             supportingContent = { Text(subtitle) },
-            trailingContent = { TextButton(onClick = onEnd) { Text("End") } },
+            trailingContent = { LineButton(endLabel, onEnd) },
         )
     }
 }

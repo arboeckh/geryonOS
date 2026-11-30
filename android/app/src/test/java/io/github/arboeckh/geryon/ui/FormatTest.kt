@@ -95,4 +95,14 @@ class FormatTest {
         assertEquals(Screen.Unlock, nav.top)
         assertFalse(nav.back())
     }
+
+    @Test fun `the pit puts the first twelve on the rim and the rest deeper`() {
+        assertEquals(0, pitSlots(0).size)
+        val slots = pitSlots(15)
+        assertEquals(15, slots.size)
+        assertEquals(12, slots.count { it.radius == slots.first().radius })
+        assertTrue(slots.drop(12).all { it.radius < slots.first().radius })
+        // The first stands at the top of the circle.
+        assertEquals(-Math.PI.toFloat() / 2, slots.first().angle, 0.001f)
+    }
 }

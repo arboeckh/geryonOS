@@ -1,5 +1,7 @@
 package io.github.arboeckh.geryon.ui
 
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,14 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -30,7 +27,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +49,6 @@ import io.github.arboeckh.geryon.block.TagAction
 
 // --- List -----------------------------------------------------------------------------------
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfilesScreen(
     config: BlockConfig,
@@ -67,19 +62,14 @@ fun ProfilesScreen(
     val ordered = config.profiles.sortedWith(compareBy({ it.id != config.baseProfileId }, { it.name.lowercase() }))
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text("Profiles") }) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onAdd,
-                icon = { Icon(GeryonIcons.Add, contentDescription = null) },
-                text = { Text("New profile") },
-            )
-        },
+        topBar = { EngravedHeader("Profiles") },
+        bottomBar = { InkButton("New profile", onAdd, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) },
+        contentWindowInsets = WindowInsets(0),
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
                 Hint("The base profile is always on unless paused. Other profiles stack on top of it while they run.")
@@ -89,21 +79,22 @@ fun ProfilesScreen(
                 val run = profileRunState(p.id, config, state, now)
                 val until = run.until
                 val status = when {
-                    run.on && until != null -> "On · ${formatRemaining(until - now)} left"
-                    run.on -> "On"
-                    isBase -> "Paused"
-                    else -> "Off"
+                    run.on && until != null -> "${formatRemaining(until - now)} left"
+                    run.on && isBase -> "always on"
+                    run.on -> "on"
+                    isBase -> "paused"
+                    else -> "off"
                 }
-                Card(Modifier.fillMaxWidth().clickable { onOpen(p.id) }) {
+                Plate(framed = isBase, onClick = { onOpen(p.id) }) {
                     ListRow(
-                        overlineContent = if (isBase) ({ Text("Base") }) else null,
                         headlineContent = { Text(p.name) },
                         supportingContent = { Text(ruleSummary(p, catalog)) },
                         trailingContent = {
                             Text(
                                 status,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (run.on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontStyle = FontStyle.Italic,
+                                color = if (run.on) Engraved.Red else Engraved.Faded,
                             )
                         },
                     )
@@ -185,9 +176,7 @@ fun ProfileEditorScreen(
             }
 
             Spacer(Modifier.height(8.dp))
-            Button(onClick = save, enabled = valid, modifier = Modifier.fillMaxWidth()) {
-                Text(if (profileId == null) "Create profile" else "Save changes")
-            }
+            InkButton(if (profileId == null) "Create profile" else "Save changes", save, Modifier.fillMaxWidth(), enabled = valid)
             if (existing != null && !isBase) {
                 TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
                     Text("Delete profile", color = MaterialTheme.colorScheme.error)
@@ -230,7 +219,7 @@ fun ProfileEditorScreen(
 @Composable
 private fun RuleRow(rule: Rule, catalog: Catalog, onEffect: (Effect) -> Unit, onRemove: () -> Unit) {
     val hard = (rule.selector as? Selector.OfCategory)?.let { s -> catalog.categories.firstOrNull { it.id == s.id }?.hard } == true
-    Card(Modifier.fillMaxWidth()) {
+    Plate {
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(selectorName(rule.selector, catalog), style = MaterialTheme.typography.titleSmall)

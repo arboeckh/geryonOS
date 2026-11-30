@@ -24,6 +24,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,10 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
@@ -65,7 +64,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -168,36 +166,20 @@ fun PrayerScreen(
         done = true
     }
 
-    val glow by animateFloatAsState(progress.toFloat() / JesusPrayer.spoken.size, tween(700), label = "glow")
     val voice by animateFloatAsState(level, tween(140), label = "voice")
 
-    Box(modifier.fillMaxSize().background(Sanctuary.Night)) {
-        // Candlelight that grows as the prayer goes on and flickers with the voice.
-        Canvas(Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2, size.height * 0.92f)
-            val radius = size.height * (0.38f + 0.5f * glow + 0.08f * voice)
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(Sanctuary.Ember.copy(alpha = 0.22f + 0.25f * glow + 0.15f * voice), Color.Transparent),
-                    center,
-                    radius,
-                ),
-                radius,
-                center,
-            )
-        }
-
+    Box(modifier.fillMaxSize().background(Engraved.Paper)) {
         AnimatedContent(
             targetState = done,
             transitionSpec = {
-                // The words draw together into the light.
+                // The words sink back into the pit.
                 fadeIn(tween(700, delayMillis = 350)) togetherWith
                     fadeOut(tween(800)) + scaleOut(tween(900, easing = FastOutSlowInEasing), targetScale = 0.35f)
             },
             label = "phase",
         ) { opened ->
             if (opened) {
-                UnlockedCelebration(target, minutes, failure, onOpenTarget, onClose)
+                RisenScreen(target, minutes, failure, onOpenTarget, onClose)
             } else {
                 Column(
                     Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 8.dp),
@@ -205,16 +187,19 @@ fun PrayerScreen(
                 ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = onClose) {
-                            Icon(GeryonIcons.Close, contentDescription = "Close", tint = Sanctuary.Muted)
+                            Icon(GeryonIcons.Close, contentDescription = "Close", tint = Engraved.Ink)
                         }
                         Spacer(Modifier.weight(1f))
                         TargetIcon(target, 24.dp, dimmed = true)
                         Spacer(Modifier.width(8.dp))
-                        Text("${target.name} · ${formatMinutes(minutes)}", color = Sanctuary.Muted, fontSize = 13.sp)
+                        Text("${target.name}, ${formatMinutes(minutes)}", style = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.width(12.dp))
                     }
 
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp).border(2.dp, Engraved.Ink).padding(4.dp).border(1.dp, Engraved.Ink),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         PrayerText(progress)
                     }
 
@@ -232,12 +217,12 @@ fun PrayerScreen(
                                             "package:${context.packageName}".toUri(),
                                         ),
                                     )
-                                }) { Text("Open app settings", color = Sanctuary.Gold) }
+                                }) { Text("Open app settings") }
                             }
                         }
                         error != null -> {
                             Caption(error.orEmpty())
-                            TextButton(onClick = { attempt++ }) { Text("Try again", color = Sanctuary.Gold) }
+                            TextButton(onClick = { attempt++ }) { Text("Try again") }
                         }
                         else -> {
                             VoiceLight(voice, listening)
@@ -260,12 +245,12 @@ fun PrayerScreen(
 
 @Composable
 private fun Caption(text: String) {
-    Text(text, color = Sanctuary.Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = Engraved.Faded, textAlign = TextAlign.Center)
 }
 
-private val PrayerStyle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 36.sp, lineHeight = 48.sp)
+private val PrayerStyle = TextStyle(fontFamily = Engraved.Fell, fontSize = 38.sp, lineHeight = 48.sp)
 
-/** The whole prayer, faint; each word is written over in ivory once it has been said. */
+/** The whole prayer, faint; each word is inked over once it has been said. */
 @Composable
 private fun PrayerText(progress: Int) {
     // Words that arrive together are written one after the other.
@@ -294,7 +279,7 @@ private fun PrayerText(progress: Int) {
                         word = word,
                         said = i < progress,
                         delayMs = (i - from).coerceAtLeast(0) * 140,
-                        faint = if (i == progress) 0.26f + 0.2f * breath else 0.17f,
+                        faint = if (i == progress) 0.34f + 0.2f * breath else 0.2f,
                     )
                 }
             }
@@ -305,23 +290,21 @@ private fun PrayerText(progress: Int) {
 @Composable
 private fun Word(word: String, said: Boolean, delayMs: Int, faint: Float) {
     val ink = remember { Animatable(0f) }
-    val warmth = remember { Animatable(1f) }
+    val wet = remember { Animatable(1f) }
     LaunchedEffect(said) {
         if (!said) return@LaunchedEffect
         delay(delayMs.toLong())
         ink.animateTo(1f, tween(380, easing = LinearEasing))
-        // Fresh ink glows gold, then settles to ivory.
-        warmth.animateTo(0f, tween(1_200))
+        // Written in red, drying to black.
+        wet.animateTo(0f, tween(1_200))
     }
     Box {
-        Text(word, style = PrayerStyle, color = Sanctuary.Ivory.copy(alpha = faint))
+        Text(word, style = PrayerStyle, color = Engraved.Ink.copy(alpha = faint))
         Text(
             word,
-            style = PrayerStyle.copy(
-                shadow = Shadow(Sanctuary.Gold.copy(alpha = 0.35f + 0.55f * warmth.value), blurRadius = 14f + 22f * warmth.value),
-            ),
-            color = lerp(Sanctuary.Ivory, Sanctuary.GoldBright, warmth.value),
-            // Revealed from left to right, as if being written. The margins leave room for the glow.
+            style = PrayerStyle,
+            color = lerp(Engraved.Ink, Engraved.Red, wet.value),
+            // Revealed from left to right, as if being written. The margins leave room for the flourishes.
             modifier = Modifier.drawWithContent {
                 if (ink.value > 0f) {
                     val bleed = 40f
@@ -334,18 +317,13 @@ private fun Word(word: String, said: Boolean, delayMs: Int, faint: Float) {
     }
 }
 
-/** A small flame of light that answers the voice, so it's clear the phone is listening. */
+/** A drop of red ink that answers the voice, so it's clear the phone is listening. */
 @Composable
 private fun VoiceLight(level: Float, listening: Boolean) {
-    Canvas(Modifier.size(120.dp)) {
+    Canvas(Modifier.size(96.dp)) {
         val core = 8.dp.toPx()
-        val halo = core + 6.dp.toPx() + level * 40.dp.toPx()
-        if (listening) {
-            drawCircle(
-                Brush.radialGradient(listOf(Sanctuary.Gold.copy(alpha = 0.55f), Color.Transparent), center, halo * 1.2f),
-                halo * 1.2f,
-            )
-        }
-        drawCircle(if (listening) Sanctuary.GoldBright else Sanctuary.Muted.copy(alpha = 0.4f), core + level * 5.dp.toPx())
+        val halo = core + 6.dp.toPx() + level * 30.dp.toPx()
+        if (listening) drawCircle(Engraved.Red, halo, style = Stroke(1.dp.toPx()))
+        drawCircle(if (listening) Engraved.Red else Engraved.Faded.copy(alpha = 0.4f), core + level * 5.dp.toPx())
     }
 }

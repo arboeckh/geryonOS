@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/icons/instagram.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="58dp"
+    android:height="58dp"
+    android:viewportWidth="58"
+    android:viewportHeight="58">
+    <group android:translateX="-3" android:translateY="-7">
+        <path
+            android:pathData="M21,11h22a15,15 0 0,1 15,15v20a15,15 0 0,1 -15,15h-22a15,15 0 0,1 -15,-15v-20a15,15 0 0,1 15,-15z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="6" android:startY="61" android:endX="58" android:endY="11">
+                    <item android:offset="0" android:color="#E2761B" />
+                    <item android:offset="0.5" android:color="#A3134F" />
+                    <item android:offset="1" android:color="#32186E" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M25,19h14a11,11 0 0,1 11,11v12a11,11 0 0,1 -11,11h-14a11,11 0 0,1 -11,-11v-12a11,11 0 0,1 11,-11z"
+            android:strokeColor="#F6E7D0"
+            android:strokeWidth="3.5" />
+        <path
+            android:pathData="M20 36q12-14 24 0q-12 14-24 0z"
+            android:fillColor="#F4C430"
+            android:strokeColor="#F6E7D0"
+            android:strokeWidth="2" />
+        <path
+            android:pathData="M29.4,36a2.6,6.5 0 1,0 5.2,0a2.6,6.5 0 1,0 -5.2,0z"
+            android:fillColor="#1D0510" />
+        <path
+            android:pathData="M39.5,26a3,3 0 1,0 6,0a3,3 0 1,0 -6,0z"
+            android:fillColor="#FF4A1F" />
+    </group>
+</vector>

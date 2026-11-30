@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/icons/netflix.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="58dp"
+    android:height="58dp"
+    android:viewportWidth="58"
+    android:viewportHeight="58">
+    <group android:translateX="-3" android:translateY="-7">
+        <path
+            android:pathData="M20,11h24a14,14 0 0,1 14,14v22a14,14 0 0,1 -14,14h-24a14,14 0 0,1 -14,-14v-22a14,14 0 0,1 14,-14z"
+            android:fillColor="#0A0606"
+            android:strokeColor="#6B4A48"
+            android:strokeWidth="1.5" />
+        <path
+            android:pathData="M19 18h8v32l-4 9-4-9z"
+            android:fillColor="#8F0710" />
+        <path
+            android:pathData="M37 18h8v32l-4 9-4-9z"
+            android:fillColor="#8F0710" />
+        <path
+            android:pathData="M19 18h9l17 34h-9z"
+            android:fillColor="#E50F1A" />
+        <path
+            android:pathData="M30 40c2 4 2 6 0 7s-2-3 0-7z"
+            android:fillColor="#E50F1A" />
+    </group>
+</vector>

@@ -95,6 +95,9 @@ class AppModel : ViewModel() {
     /** The grant tag that brought up the unlock grid: it limits what is offered and for how long. */
     var tagGrant by mutableStateOf<ScanOutcome.PickGrant?>(null)
 
+    /** A restore tag was just tapped: show the circle breaking until this is dismissed. */
+    var restored by mutableStateOf(false)
+
     /** An unbound tag was scanned: offer to set it up. */
     var pendingSetup by mutableStateOf<String?>(null)
 
@@ -144,7 +147,11 @@ class AppModel : ViewModel() {
             is ScanOutcome.Unbound -> pendingSetup = id
             is ScanOutcome.Applied -> {
                 // Restoring the block also puts away a grant tag's offer.
-                if (outcome.binding.action is TagAction.Lockdown) tagGrant = null
+                if (outcome.binding.action is TagAction.Lockdown) {
+                    tagGrant = null
+                    nav.selectTab(Screen.Unlock)
+                    restored = true
+                }
                 report(outcome.message)
             }
             is ScanOutcome.PickGrant -> {

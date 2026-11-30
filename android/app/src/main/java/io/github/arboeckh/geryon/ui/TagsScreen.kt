@@ -1,5 +1,8 @@
 package io.github.arboeckh.geryon.ui
 
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,22 +20,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +49,6 @@ import io.github.arboeckh.geryon.block.Target
 
 // --- List -----------------------------------------------------------------------------------
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TagsScreen(
     config: BlockConfig,
@@ -64,19 +59,13 @@ fun TagsScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text("Tags") }) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onAdd,
-                icon = { Icon(GeryonIcons.Add, contentDescription = null) },
-                text = { Text("Add tag") },
-            )
-        },
+        topBar = { EngravedHeader("Tags") },
+        bottomBar = { InkButton("Add tag", onAdd, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) },
+        contentWindowInsets = WindowInsets(0),
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         ) {
             if (config.bindings.isEmpty()) {
                 item {
@@ -87,14 +76,21 @@ fun TagsScreen(
                 }
             }
             items(config.bindings.sortedBy { it.name.lowercase() }, key = { it.tagId }) { b ->
-                Card(Modifier.fillMaxWidth().clickable { onOpen(b.tagId) }) {
-                    ListRow(
-                        headlineContent = { Text(b.name) },
-                        supportingContent = { Text(describeAction(b.action, config, catalog)) },
-                        trailingContent = {
-                            Text(b.tagId, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
-                        },
-                    )
+                Column(Modifier.fillMaxWidth().clickable { onOpen(b.tagId) }) {
+                    Column(Modifier.padding(vertical = 16.dp)) {
+                        Text(
+                            b.name,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = if (b.action is TagAction.Lockdown) Engraved.Red else Engraved.Ink,
+                        )
+                        Text(
+                            describeAction(b.action, config, catalog),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontStyle = FontStyle.Italic,
+                        )
+                        Text(b.tagId, style = MaterialTheme.typography.bodySmall, color = Engraved.Faded)
+                    }
+                    HorizontalDivider(color = Engraved.Ink)
                 }
             }
         }
@@ -216,7 +212,7 @@ fun TagEditorScreen(
             SectionHeader("When scanned")
             ActionKind.entries.forEach { kind ->
                 val selected = draft.kind == kind
-                Card(Modifier.fillMaxWidth()) {
+                Plate(framed = selected) {
                     Column(Modifier.padding(vertical = 4.dp)) {
                         Row(
                             Modifier.fillMaxWidth()
@@ -269,7 +265,7 @@ fun TagEditorScreen(
                                                 if (names.isEmpty()) "Nothing picked yet" else names.joinToString(", "),
                                                 style = MaterialTheme.typography.bodyMedium,
                                             )
-                                            OutlinedButton(onClick = { pickingTargets = true }) { Text("Choose apps and sites") }
+                                            LineButton("Choose apps and sites", { pickingTargets = true })
                                         } else {
                                             Text(
                                                 "Anything outside the always-blocked categories.",
@@ -292,13 +288,11 @@ fun TagEditorScreen(
             }
 
             if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
-            Button(onClick = save, enabled = error == null, modifier = Modifier.fillMaxWidth()) {
-                Text(if (isNew) "Save tag" else "Save changes")
-            }
+            InkButton(if (isNew) "Save tag" else "Save changes", save, Modifier.fillMaxWidth(), enabled = error == null)
 
             if (!isNew && existing != null) {
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = onMove, modifier = Modifier.fillMaxWidth()) { Text("Move to another tag") }
+                LineButton("Move to another tag", onMove, Modifier.fillMaxWidth())
                 TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
                     Text("Delete tag", color = MaterialTheme.colorScheme.error)
                 }

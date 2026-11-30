@@ -3,16 +3,12 @@ package io.github.arboeckh.geryon.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +56,7 @@ fun ScanTagScreen(
                 NfcStatus.Unavailable -> Text("This device has no NFC.", color = MaterialTheme.colorScheme.error)
                 NfcStatus.Off -> {
                     Text("NFC is turned off.", color = MaterialTheme.colorScheme.error)
-                    OutlinedButton(onClick = onOpenNfcSettings) { Text("Open NFC settings") }
+                    LineButton("Open NFC settings", onOpenNfcSettings)
                 }
                 NfcStatus.Ready -> Text(
                     "Hold a tag to the back of the phone",
@@ -90,10 +86,7 @@ fun ScanTagScreen(
 
 @Composable
 private fun LastScanCard(scan: TagScan) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
+    Plate {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 when (scan.source) {
