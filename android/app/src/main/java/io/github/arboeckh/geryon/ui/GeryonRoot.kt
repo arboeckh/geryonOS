@@ -3,170 +3,88 @@ package io.github.arboeckh.geryon.ui
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import androidx.activity.compose.LocalActivity
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
-import io.github.arboeckh.geryon.enforce.AppBlocker
-import io.github.arboeckh.geryon.enforce.EnforcerStatus
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import io.github.arboeckh.geryon.block.CatalogIndex
+import io.github.arboeckh.geryon.block.Defaults
+import io.github.arboeckh.geryon.enforce.AppBlocker
 import io.github.arboeckh.geryon.enforce.Enforcer
+import io.github.arboeckh.geryon.enforce.EnforcerStatus
 import io.github.arboeckh.geryon.geryon
+import kotlinx.coroutines.delay
 
-private val Tabs = listOf<Pair<Screen, String>>(
-    Screen.Unlock to "Unlock",
-    Screen.Home to "Home",
-    Screen.Tags to "Tags",
-    Screen.Profiles to "Profiles",
-    Screen.Catalog to "Catalogue",
-)
+/** How long what a tag did stays written under the pit. */
+private const val NOTICE_MS = 6_000L
 
-/** The whole app: bottom tabs, pushed screens, and the dialogs a scanned tag can open. */
+/** The whole app: the pit, the prayer said over it, the wards, and the scene a restore tag plays over them. */
 @Composable
 fun GeryonRoot(model: AppModel) {
     val context = LocalContext.current
     val blocks = context.geryon.blocks
-    val config by blocks.config.collectAsState()
-    val state by blocks.state.collectAsState()
     val catalog by blocks.catalog.collectAsState()
     val now = rememberNow()
     val nav = model.nav
-    val top = nav.top
-    val openNfcSettings = { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }
 
-    BackHandler(enabled = nav.stack.size > 1 || top != Screen.Unlock) { nav.back() }
-
-    // Scan results show up on Home already; elsewhere, flash them.
-    val snackbar = remember { SnackbarHostState() }
-    val outcome = model.lastOutcome
-    LaunchedEffect(outcome) {
-        if (outcome != null && nav.top != Screen.Home) snackbar.showSnackbar(outcome.text)
-    }
-
+    BackHandler(enabled = nav.stack.size > 1) { nav.back() }
     SystemBarIcons()
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = {
-            if (top in TabScreens) {
-                EngravedTabs(Tabs, top, onSelect = {
-                    model.tagGrant = null
-                    nav.selectTab(it)
-                })
-            }
+    val outcome = model.lastOutcome
+    var notice by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(outcome) {
+        val left = if (outcome == null) 0 else NOTICE_MS - (System.currentTimeMillis() - outcome.at)
+        if (outcome != null && left > 0) {
+            notice = outcome.text
+            delay(left)
+        }
+        notice = null
+    }
+
+    AnimatedContent(
+        targetState = nav.top,
+        modifier = Modifier.fillMaxSize().background(Engraved.Paper),
+        // The light has already covered the pit by the time the prayer comes: cut straight to it.
+        transitionSpec = {
+            if (targetState is Screen.Pray && initialState is Screen.Pit) EnterTransition.None togetherWith ExitTransition.None
+            else fadeIn(tween(320)) togetherWith fadeOut(tween(320))
         },
-        // Each screen has its own Scaffold and top bar; only reserve room for the bottom bar here.
-        contentWindowInsets = WindowInsets(0),
-    ) { padding ->
-        val screenModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-        Box(screenModifier) {
-            when (top) {
-                Screen.Unlock -> UnlockTab(model, now)
-                is Screen.Pray -> PrayerRoute(model, top)
-                Screen.Home -> {
-                    val enforcers = context.geryon.enforcers
-                    val rows = remember(model.resumeCount, enforcers) {
-                        enforcers.map { e ->
-                            EnforcerRow(e.id, e.label, e.description, e.status(context), e.setupIntent(context) != null, e.problems(context))
-                        }
-                    }
-                    HomeScreen(
-                        config = config,
-                        state = state,
-                        catalog = catalog,
-                        enforcers = rows,
-                        nfcStatus = model.nfcStatus,
-                        lastOutcome = model.lastOutcome,
-                        now = now,
-                        onToggleBase = { blocks.toggleProfile(config.baseProfileId) },
-                        onEndProfile = blocks::endProfile,
-                        onEndGrant = blocks::endGrant,
-                        onSetUpEnforcer = { id -> setUp(context, enforcers.firstOrNull { it.id == id }) },
-                        onOpenNfcSettings = openNfcSettings,
-                        onFixProblem = { p ->
-                            p.fix?.let { runCatching { context.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-                        },
-                    )
-                }
-                Screen.Tags -> TagsScreen(
-                    config = config,
-                    catalog = catalog,
-                    onOpen = { nav.push(Screen.TagEditor(it, isNew = false)) },
-                    onAdd = { model.startScan(ScanPurpose.NewBinding) },
-                )
-                Screen.Profiles -> ProfilesScreen(
-                    config = config,
-                    state = state,
-                    catalog = catalog,
-                    now = now,
-                    onOpen = { nav.push(Screen.ProfileEditor(it)) },
-                    onAdd = { nav.push(Screen.ProfileEditor(null)) },
-                )
-                Screen.Catalog -> CatalogScreen(catalog)
-                is Screen.TagEditor -> TagEditorScreen(
-                    tagId = top.tagId,
-                    isNew = top.isNew,
-                    config = config,
-                    catalog = catalog,
-                    grantable = remember(catalog) { CatalogIndex(catalog).grantableTargets() },
-                    onSave = {
-                        blocks.bindTag(it)
-                        nav.back()
-                    },
-                    onDelete = {
-                        blocks.unbindTag(top.tagId)
-                        nav.back()
-                    },
-                    onMove = { model.startScan(ScanPurpose.Rebind(top.tagId)) },
-                    onBack = { nav.back() },
-                )
-                is Screen.ProfileEditor -> ProfileEditorScreen(
-                    profileId = top.profileId,
-                    config = config,
-                    catalog = catalog,
-                    onSave = {
-                        blocks.upsertProfile(it)
-                        nav.back()
-                    },
-                    onDelete = {
-                        blocks.deleteProfile(it)
-                        nav.back()
-                    },
-                    onBack = { nav.back() },
-                )
-                is Screen.ScanTag -> ScanTagScreen(
-                    purpose = top.purpose,
-                    bindingName = (top.purpose as? ScanPurpose.Rebind)?.let { config.binding(it.fromTagId)?.name },
-                    nfcStatus = model.nfcStatus,
-                    message = model.scanMessage,
-                    lastScan = model.lastScan,
-                    onOpenNfcSettings = openNfcSettings,
-                    onBack = { nav.back() },
-                )
-            }
+        contentKey = { it::class },
+        label = "screen",
+    ) { top ->
+        when (top) {
+            Screen.Pit -> PitRoute(model, now, notice)
+            is Screen.Pray -> PrayerRoute(model, top)
+            Screen.Wards -> WardsRoute(model)
+            is Screen.WriteTag -> WriteTagScreen(
+                tagName = tagNames[top.tagId] ?: "tag",
+                nfcStatus = model.nfcStatus,
+                written = model.written,
+                error = model.writeError,
+                onOpenNfcSettings = { openNfcSettings(context) },
+                onBack = { nav.back() },
+            )
         }
     }
 
@@ -176,17 +94,13 @@ fun GeryonRoot(model: AppModel) {
             onDone = { model.restored = false },
         )
     }
-
-    model.pendingSetup?.let { tagId ->
-        AlertDialog(
-            onDismissRequest = { model.pendingSetup = null },
-            title = { Text("New tag") },
-            text = { Text("This tag ($tagId) doesn't do anything yet.") },
-            confirmButton = { TextButton(onClick = model::setUpPendingTag) { Text("Set up this tag") } },
-            dismissButton = { TextButton(onClick = { model.pendingSetup = null }) { Text("Not now") } },
-        )
-    }
 }
+
+/** What the two tags are called on the page. */
+private val tagNames = mapOf(
+    Defaults.GRANT_TAG_ID to "unlock tag",
+    Defaults.RESTORE_TAG_ID to "restore tag",
+)
 
 /** The page is light whatever the system theme, so the status and navigation icons are dark. */
 @Composable
@@ -201,7 +115,7 @@ private fun SystemBarIcons() {
 }
 
 @Composable
-private fun UnlockTab(model: AppModel, now: Long) {
+private fun PitRoute(model: AppModel, now: Long, notice: String?) {
     val context = LocalContext.current
     val blocks = context.geryon.blocks
     val policy by blocks.policy.collectAsState()
@@ -210,8 +124,9 @@ private fun UnlockTab(model: AppModel, now: Long) {
     var minutes by remember { mutableIntStateOf(prefs.minutes) }
 
     val tag = model.tagGrant
+    val all = policy.index.grantableTargets()
     val offered = tag?.options?.mapTo(HashSet()) { it.id }
-    val tiles = policy.index.grantableTargets().filter { offered == null || it.id in offered }.map { target ->
+    val tiles = all.filter { offered == null || it.id in offered }.map { target ->
         LockTile(
             target = target,
             decision = targetDecision(policy, target, now),
@@ -236,9 +151,12 @@ private fun UnlockTab(model: AppModel, now: Long) {
         },
         onPray = { model.pray(it.id, chosen) },
         onLockAgain = { blocks.endGrant(it.id) },
-        warning = if (blockerOff) "Apps aren't being locked yet. Tap to turn on the app blocker." else null,
-        onWarning = { setUp(context, AppBlocker) },
-        tagName = tag?.binding?.name,
+        onWards = { model.nav.push(Screen.Wards) },
+        summons = model.summons,
+        wardsDown = blockerOff,
+        notice = notice,
+        // Only worth saying when the tag holds some of them back.
+        tagName = tag?.binding?.name?.takeIf { tiles.size < all.size },
         onShowAll = { model.tagGrant = null },
     )
 }
@@ -271,6 +189,39 @@ private fun PrayerRoute(model: AppModel, request: Screen.Pray) {
             onClose = { model.nav.back() },
         )
     }
+}
+
+@Composable
+private fun WardsRoute(model: AppModel) {
+    val context = LocalContext.current
+    val blocks = context.geryon.blocks
+    val state by blocks.state.collectAsState()
+    val config by blocks.config.collectAsState()
+    val enforcers = context.geryon.enforcers
+    val wards = remember(model.resumeCount, enforcers) {
+        enforcers.map { e ->
+            Ward(e.id, e.label, e.description, e.status(context), e.setupIntent(context) != null, e.problems(context))
+        }
+    }
+    WardsScreen(
+        wards = wards,
+        nfcStatus = model.nfcStatus,
+        paused = state.basePaused,
+        onSetUp = { id -> setUp(context, enforcers.firstOrNull { it.id == id }) },
+        onFix = { p -> p.fix?.let { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } },
+        onOpenNfcSettings = { openNfcSettings(context) },
+        onResume = { if (state.basePaused) blocks.toggleProfile(config.baseProfileId) },
+        onWrite = { tagId ->
+            // The tag only holds an id; make sure that id means what the page says it does.
+            Defaults.presetBindings.firstOrNull { it.tagId == tagId }?.let(blocks::bindTag)
+            model.startWriting(tagId)
+        },
+        onBack = { model.nav.back() },
+    )
+}
+
+private fun openNfcSettings(context: Context) {
+    runCatching { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }
 }
 
 private fun setUp(context: Context, enforcer: Enforcer?) {
