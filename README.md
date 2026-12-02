@@ -43,6 +43,16 @@ Code lives in `android/app/src/main/java/io/github/arboeckh/geryon/`.
   - **Policy**: decides each app or domain. The stack, top layer wins: hard → grants → active profiles (newest first) → base → allow.
 - `enforce/`: carries out the policy. `AppBlocker` is an accessibility service that covers a blocked app with an overlay the moment it opens, then sends it home. Domain blocking is a DNS VPN (in progress).
 
+### Whole categories (adult, gambling)
+
+No hand-kept list could cover a category, so three layers do it:
+
+1. **Maintained lists.** `lists/BlocklistSync.kt` downloads HaGeZi's `nsfw`, `gambling` and `doh` lists daily into the hard categories. A domain also blocks all its subdomains.
+2. **A filtering resolver.** Allowed lookups go to Cloudflare for Families (`enforce/dns/DnsConfig.kt`), which refuses adult and malware sites by its own classification and answers Google, Bing and DuckDuckGo with their SafeSearch-only servers.
+3. **SafeSearch the resolver misses.** `DnsFilter.SAFE_SEARCH` answers `search.brave.com` with the addresses of `forcesafe.search.brave.com`, Brave's documented way to lock SafeSearch. Kagi has no such mechanism, so its results can't be locked.
+
+The `doh` category blocks the encrypted DNS servers that would let a browser go around all of this.
+
 Tag actions: start a profile on a timer, toggle a profile, grant (pick one target to unlock for N minutes), and lockdown (clear grants and resume the base profile). The app only writes two tags, a grant and a lockdown; the engine still understands the rest.
 
 ## Look

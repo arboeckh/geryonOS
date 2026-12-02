@@ -57,6 +57,9 @@ object DnsMessage {
         )
     }
 
+    /** One A or AAAA record's address and TTL (seconds). */
+    class Address(val bytes: ByteArray, val ttl: Int)
+
     /**
      * Answers [q] as blocked: 0.0.0.0 / :: for A / AAAA, NXDOMAIN for anything else.
      * [ttl] is in seconds.
@@ -69,14 +72,64 @@ object DnsMessage {
             else -> null
         }
         if (address == null) return response(q, RCODE_NXDOMAIN)
+        return addressResponse(q, listOf(Address(address, ttl)))
+    }
 
-        val out = ByteBuffer.allocate(HEADER + q.questionBytes.size + 12 + address.size)
-        header(out, q, RCODE_NOERROR, answers = 1)
+    /** Answers [q] with [addresses] (of the query's type), all owned by the queried name. */
+    fun addressResponse(q: DnsQuery, addresses: List<Address>): ByteArray {
+        val out = ByteBuffer.allocate(HEADER + q.questionBytes.size + addresses.sumOf { 12 + it.bytes.size })
+        header(out, q, RCODE_NOERROR, answers = addresses.size)
         out.put(q.questionBytes)
-        out.putShort(0xc00c.toShort()) // pointer to the question's name
-        out.putShort(q.type.toShort()).putShort(CLASS_IN.toShort()).putInt(ttl)
-        out.putShort(address.size.toShort()).put(address)
+        for (a in addresses) {
+            out.putShort(0xc00c.toShort()) // pointer to the question's name
+            out.putShort(q.type.toShort()).putShort(CLASS_IN.toShort()).putInt(a.ttl)
+            out.putShort(a.bytes.size.toShort()).put(a.bytes)
+        }
         return out.array()
+    }
+
+    /** A recursive IN query for [name], as a resolver would send it. */
+    fun query(id: Int, name: String, type: Int): ByteArray {
+        val labels = name.trimEnd('.').split('.').filter { it.isNotEmpty() }
+        val out = ByteBuffer.allocate(HEADER + labels.sumOf { it.length + 1 } + 1 + 4)
+        out.putShort(id.toShort()).putShort(FLAG_RD.toShort())
+        out.putShort(1).putShort(0).putShort(0).putShort(0)
+        for (label in labels) out.put(label.length.toByte()).put(label.toByteArray(Charsets.US_ASCII))
+        out.put(0)
+        out.putShort(type.toShort()).putShort(CLASS_IN.toShort())
+        return out.array()
+    }
+
+    /**
+     * The records of [type] (A or AAAA) in the answer section of response [msg], whatever
+     * name owns them, so the ends of CNAME chains count. Null if [msg] isn't a successful
+     * response or can't be walked; an empty list if it has no such records.
+     */
+    fun answerAddresses(msg: ByteArray, type: Int): List<Address>? {
+        if (msg.size < HEADER) return null
+        val flags = IpUdp.u16(msg, 2)
+        if (flags and FLAG_QR == 0 || flags and 0xf != RCODE_NOERROR) return null
+        val qd = IpUdp.u16(msg, 4)
+        val an = IpUdp.u16(msg, 6)
+        var pos = HEADER
+        repeat(qd) {
+            pos = skipName(msg, pos) ?: return null
+            pos += 4
+        }
+        val out = ArrayList<Address>()
+        repeat(an) {
+            pos = skipName(msg, pos) ?: return null
+            if (pos + 10 > msg.size) return null
+            val rType = IpUdp.u16(msg, pos)
+            val rClass = IpUdp.u16(msg, pos + 2)
+            val ttl = (ByteBuffer.wrap(msg, pos + 4, 4).int.toLong() and 0xffffffffL).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            val length = IpUdp.u16(msg, pos + 8)
+            val data = pos + 10
+            if (data + length > msg.size) return null
+            if (rType == type && rClass == CLASS_IN) out += Address(msg.copyOfRange(data, data + length), ttl)
+            pos = data + length
+        }
+        return out
     }
 
     /** An answerless response with [rcode], e.g. SERVFAIL when upstream is unreachable. */

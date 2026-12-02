@@ -43,7 +43,7 @@ enum AppChoices {
 enum Shields {
     private static let store = ManagedSettingsStore()
 
-    /// Safari's content filter takes at most this many domains.
+    /// Safari's content filter takes at most this many extra domains.
     static let maxWebDomains = 50
 
     static var authorized: Bool { AuthorizationCenter.shared.authorizationStatus == .approved }
@@ -65,11 +65,13 @@ enum Shields {
         store.shield.applicationCategories = categories.isEmpty ? nil : .specific(categories)
         store.shield.webDomainCategories = categories.isEmpty ? nil : .specific(categories)
 
+        // Apple's own adult-content filter (Screen Time's "Limit Adult Websites"), which follows
+        // the whole category, plus the catalogue's domains on top.
         let domains = blockedDomains(policy, now: now)
-        store.webContent.blockedByFilter = domains.isEmpty ? nil : .specific(Set(domains.map { WebDomain(domain: $0) }))
+        store.webContent.blockedByFilter = .auto(Set(domains.map { WebDomain(domain: $0) }))
     }
 
-    /// Domains to keep out of Safari: the always-blocked categories first, then the first two
+    /// Domains to add to Apple's filter: the always-blocked categories first, then the first two
     /// domains of each blocked target (the rest are mostly CDNs, which don't matter once the
     /// site itself is closed). Capped at what the filter accepts.
     static func blockedDomains(_ policy: Policy, now: Millis) -> [String] {

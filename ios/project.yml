@@ -50,6 +50,7 @@ targets:
       - target: GeryonMonitor
       - target: GeryonShield
       - target: GeryonShieldAction
+      - sdk: NetworkExtension.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.arboeckh.geryon
@@ -79,6 +80,7 @@ targets:
         com.apple.developer.family-controls: true
         com.apple.security.application-groups: [group.io.github.arboeckh.geryon]
         com.apple.developer.nfc.readersession.formats: [TAG]
+        com.apple.developer.networking.networkextension: [dns-settings]
 
   GeryonMonitor:
     templates: [ScreenTimeExtension]

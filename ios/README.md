@@ -61,9 +61,16 @@ iOS gives apps far less reach, so a few things work differently:
 - **Blocking** is Screen Time, not an accessibility service. iOS never tells an app which apps
   are installed: it hands out an opaque token for each app the user picks. So on the wards page,
   under *App blocker → Choose*, each catalogue target is pointed out once (YouTube is this app,
-  and so on). Blocked apps then show geryon's shield. Websites need no picking: the catalogue's
-  domains go to Safari's content filter (at most 50, always-blocked categories first; the
-  DNS-over-HTTPS hosts only matter to Android's DNS VPN and are left out).
+  and so on). Blocked apps then show geryon's shield.
+- **Websites** need no picking. Safari's content filter runs Apple's own adult-content filter
+  (Screen Time's "Limit Adult Websites"), plus the catalogue's domains (at most 50,
+  always-blocked categories first; the DNS-over-HTTPS hosts only matter to Android's DNS VPN and
+  are left out). There is no room for Android's downloaded lists.
+- **Filtered DNS** (`Geryon/FilteredDNS.swift`): geryon saves a system-wide encrypted DNS setting
+  for Cloudflare for Families, the resolver Android's DNS VPN uses, so every app's lookups are
+  filtered and Google, Bing and DuckDuckGo only give SafeSearch results. iOS only lets the user
+  switch it on (Settings › General › VPN & Device Management › DNS). Unlike Android, geryon
+  can't add its own answers here, so Brave Search isn't locked on the iPhone.
 - **Grants end while geryon is closed.** A Device Activity schedule wakes the monitor extension
   when each grant runs out, and it puts the shield back. Screen Time won't schedule anything under
   15 minutes, so shorter grants use the warning that comes before the end of a 15-minute interval.

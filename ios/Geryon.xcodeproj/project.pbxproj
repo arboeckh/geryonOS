@@ -26,6 +26,7 @@
 		79F9940304C296AF51AED817 /* ShieldButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23C42F5647C503001F31F447 /* ShieldButtons.swift */; };
 		7BE712F05B835041988D6F1C /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AC337A668A7053ED7D39BF66 /* DeviceActivity.framework */; };
 		7DAA0C14DF7DD9E643D420FF /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EEFE22C603F7E9206F21751 /* AppModel.swift */; };
+		7DCF85CBF571391028D6F79D /* FilteredDNS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057B5B64935EDDF474EE43A4 /* FilteredDNS.swift */; };
 		836C5F2BBA3E158E7D3E3A23 /* TagSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEB8BB206525270E019C63ED /* TagSession.swift */; };
 		857EFFF80D684724BEEEE725 /* GeryonShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2761E1C267ED117A43714C83 /* GeryonShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8B17734B466C7F339E687EB3 /* TargetIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01B2393A82B9140F4B9428A5 /* TargetIcon.swift */; };
@@ -40,6 +41,7 @@
 		C6880D952084E4788FB88580 /* PitArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06FD35F4409063A6D9C8C664 /* PitArt.swift */; };
 		CADA2ADBA92C7BF26657EA63 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FE7DD630D373754E5639F3BF /* ManagedSettings.framework */; };
 		CE1C160E0A4A29226A1211FC /* ScreenTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1588688E48017BE68D3BE716 /* ScreenTime.swift */; };
+		CE40591B3E6D49FA1F15ACF9 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8E0A19CA38AF0B66720DF9E3 /* NetworkExtension.framework */; };
 		D86D4855970E9B4E129533D9 /* GeryonCore in Frameworks */ = {isa = PBXBuildFile; productRef = ADB907BEDC5770C1451E3A36 /* GeryonCore */; };
 		DABA696A6C829F727B8A530D /* GeryonCore in Frameworks */ = {isa = PBXBuildFile; productRef = C8BEEE2EA9DF18A55D2FEB7B /* GeryonCore */; };
 		DBED284DA462628E8359A43A /* ScreenTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1588688E48017BE68D3BE716 /* ScreenTime.swift */; };
@@ -94,6 +96,7 @@
 /* Begin PBXFileReference section */
 		01B2393A82B9140F4B9428A5 /* TargetIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TargetIcon.swift; sourceTree = "<group>"; };
 		02CED3289AB1F668BC9E1840 /* Paper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Paper.swift; sourceTree = "<group>"; };
+		057B5B64935EDDF474EE43A4 /* FilteredDNS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilteredDNS.swift; sourceTree = "<group>"; };
 		06FD35F4409063A6D9C8C664 /* PitArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitArt.swift; sourceTree = "<group>"; };
 		1588688E48017BE68D3BE716 /* ScreenTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTime.swift; sourceTree = "<group>"; };
 		16649C67206210A9F9158D95 /* PrayerListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerListener.swift; sourceTree = "<group>"; };
@@ -114,6 +117,7 @@
 		7DEAA5FAD241E9984456396D /* WardsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WardsScreen.swift; sourceTree = "<group>"; };
 		850D8F91E934ABA61ACB60AF /* RestoredScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestoredScreen.swift; sourceTree = "<group>"; };
 		8DCDA68ECCB460302303D005 /* Geryon.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Geryon.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8E0A19CA38AF0B66720DF9E3 /* NetworkExtension.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = NetworkExtension.framework; path = System/Library/Frameworks/NetworkExtension.framework; sourceTree = SDKROOT; };
 		8EEFE22C603F7E9206F21751 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		91D9C1EF79B09C66657E9C6A /* ShieldLook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldLook.swift; sourceTree = "<group>"; };
 		99B213015A36FAE220E83867 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -161,6 +165,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B2FDA277D9393D4A2F59B810 /* GeryonCore in Frameworks */,
+				CE40591B3E6D49FA1F15ACF9 /* NetworkExtension.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -231,6 +236,7 @@
 				513459383F512C10A0FE2692 /* FamilyControls.framework */,
 				FE7DD630D373754E5639F3BF /* ManagedSettings.framework */,
 				21DF582EBEB8F8372A89B197 /* ManagedSettingsUI.framework */,
+				8E0A19CA38AF0B66720DF9E3 /* NetworkExtension.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -257,6 +263,7 @@
 			isa = PBXGroup;
 			children = (
 				8EEFE22C603F7E9206F21751 /* AppModel.swift */,
+				057B5B64935EDDF474EE43A4 /* FilteredDNS.swift */,
 				16C773F946E0DF77737413B3 /* Geryon.entitlements */,
 				2EE051259AAB46B92303ABF2 /* GeryonApp.swift */,
 				E914B5863BBA8EE5D9A4C466 /* Info.plist */,
@@ -487,6 +494,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7DAA0C14DF7DD9E643D420FF /* AppModel.swift in Sources */,
+				7DCF85CBF571391028D6F79D /* FilteredDNS.swift in Sources */,
 				3A507440DD4AEE6E9464E85B /* GeryonApp.swift in Sources */,
 				4B1E110DABB7BFB13AF1C2C1 /* Paper.swift in Sources */,
 				C6880D952084E4788FB88580 /* PitArt.swift in Sources */,
