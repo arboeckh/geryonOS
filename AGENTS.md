@@ -14,4 +14,13 @@ When you are done coding a feature or fix, **always commit it, push the branch a
 cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
+If the change touches `ios/`, also:
+
+```bash
+cd ios/GeryonCore && swift test
+cd ios && xcodebuild -project Geryon.xcodeproj -scheme Geryon -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build
+```
+
+After adding or moving files under `ios/`, run `xcodegen` there and commit the regenerated project.
+
 Build, layout and architecture notes are in [README.md](README.md).

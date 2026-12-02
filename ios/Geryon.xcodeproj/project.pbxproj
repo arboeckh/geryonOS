@@ -1,0 +1,882 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		01BD3E258ADF0B7FED2657F6 /* GeryonCore in Frameworks */ = {isa = PBXBuildFile; productRef = DC75227F5A165022152C39E0 /* GeryonCore */; };
+		05D56E5F95D1150237DA44E5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E812AE375BE9178B9DD101A7 /* Assets.xcassets */; };
+		1BEACBCA5DD59CFC132D5F0D /* PrayerScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEC695FEA8647A98E4FFC455 /* PrayerScreen.swift */; };
+		2187CA88E12D158B08218777 /* Plates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A5803987D2B31C525F51F84 /* Plates.swift */; };
+		2C36ACB819D03990D727403D /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 513459383F512C10A0FE2692 /* FamilyControls.framework */; };
+		3A507440DD4AEE6E9464E85B /* GeryonApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE051259AAB46B92303ABF2 /* GeryonApp.swift */; };
+		3C9CBCAFC077C99BF89EC0EE /* GrantMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FBE83707FA9965E02490440 /* GrantMonitor.swift */; };
+		46912D38809F72A4DD784193 /* fell_regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9DD4F09A65B4085E3E7278B4 /* fell_regular.ttf */; };
+		4B1E110DABB7BFB13AF1C2C1 /* Paper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02CED3289AB1F668BC9E1840 /* Paper.swift */; };
+		4BFA9F8D8BE5D19007A96B3A /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FE7DD630D373754E5639F3BF /* ManagedSettings.framework */; };
+		517465F6814DD66D812C6FF7 /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21DF582EBEB8F8372A89B197 /* ManagedSettingsUI.framework */; };
+		5C320566775518A88A95A013 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EEADE716BD2B092C9747BACF /* Assets.xcassets */; };
+		5D6FABF059ED170971D84AC5 /* fell_italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = ECBE81874F208D031011AC68 /* fell_italic.ttf */; };
+		5E992640CA7D4B56BD2D2A5C /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FE7DD630D373754E5639F3BF /* ManagedSettings.framework */; };
+		6BD943D31CB3EF53B8973B91 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F0FB7DB8EFCF091BA6D5F66 /* Theme.swift */; };
+		73B73E2C81344CC73BE62E3C /* GeryonShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 710805F2DAA97354A22BE267 /* GeryonShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		79F9940304C296AF51AED817 /* ShieldButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23C42F5647C503001F31F447 /* ShieldButtons.swift */; };
+		7BE712F05B835041988D6F1C /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AC337A668A7053ED7D39BF66 /* DeviceActivity.framework */; };
+		7DAA0C14DF7DD9E643D420FF /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EEFE22C603F7E9206F21751 /* AppModel.swift */; };
+		836C5F2BBA3E158E7D3E3A23 /* TagSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEB8BB206525270E019C63ED /* TagSession.swift */; };
+		857EFFF80D684724BEEEE725 /* GeryonShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2761E1C267ED117A43714C83 /* GeryonShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8B17734B466C7F339E687EB3 /* TargetIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01B2393A82B9140F4B9428A5 /* TargetIcon.swift */; };
+		9357632EA4F54A3479AF675E /* UnlockScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 466A3C0449E32BA656FFDA67 /* UnlockScreen.swift */; };
+		9C8DA13BEAAE2FA87172423C /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AC337A668A7053ED7D39BF66 /* DeviceActivity.framework */; };
+		9E613AB412D4906DE451C17F /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AC337A668A7053ED7D39BF66 /* DeviceActivity.framework */; };
+		A198A2052293C95F7E2F0212 /* ScreenTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1588688E48017BE68D3BE716 /* ScreenTime.swift */; };
+		A77ACE8A7C5076CAFC0C85F5 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 513459383F512C10A0FE2692 /* FamilyControls.framework */; };
+		A9F9D012A90DCD45AA871DB5 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 513459383F512C10A0FE2692 /* FamilyControls.framework */; };
+		B2FDA277D9393D4A2F59B810 /* GeryonCore in Frameworks */ = {isa = PBXBuildFile; productRef = 3A44E6BCA3171B8966A0B894 /* GeryonCore */; };
+		BAA67B98284CCE46204ED9FB /* fell_sc.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CA19E7D0084E98DF01899C42 /* fell_sc.ttf */; };
+		C6880D952084E4788FB88580 /* PitArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06FD35F4409063A6D9C8C664 /* PitArt.swift */; };
+		CADA2ADBA92C7BF26657EA63 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FE7DD630D373754E5639F3BF /* ManagedSettings.framework */; };
+		CE1C160E0A4A29226A1211FC /* ScreenTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1588688E48017BE68D3BE716 /* ScreenTime.swift */; };
+		D86D4855970E9B4E129533D9 /* GeryonCore in Frameworks */ = {isa = PBXBuildFile; productRef = ADB907BEDC5770C1451E3A36 /* GeryonCore */; };
+		DABA696A6C829F727B8A530D /* GeryonCore in Frameworks */ = {isa = PBXBuildFile; productRef = C8BEEE2EA9DF18A55D2FEB7B /* GeryonCore */; };
+		DBED284DA462628E8359A43A /* ScreenTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1588688E48017BE68D3BE716 /* ScreenTime.swift */; };
+		DFE143DCD2138E891FDC4AD8 /* PrayerListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16649C67206210A9F9158D95 /* PrayerListener.swift */; };
+		E0062FBA00ADC64EA3623D3A /* ScreenTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1588688E48017BE68D3BE716 /* ScreenTime.swift */; };
+		F4F25AF441C49AEB625568DD /* GeryonMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A08CF61073ADB12FEB48E30F /* GeryonMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F814174E2F8AB8EC44E81DB0 /* ShieldLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91D9C1EF79B09C66657E9C6A /* ShieldLook.swift */; };
+		FE8FFD3E637ED2275211DEE1 /* WardsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DEAA5FAD241E9984456396D /* WardsScreen.swift */; };
+		FF21833F550670B5DE0297ED /* RestoredScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 850D8F91E934ABA61ACB60AF /* RestoredScreen.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		0A7D35A11E871FD923D871BC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CCB7FB0A19A684BA19687C88 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 625BF5BB4D3B8580007D1327;
+			remoteInfo = GeryonShieldAction;
+		};
+		3AD0E2E06DAABFE5DA540EC4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CCB7FB0A19A684BA19687C88 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 16EEF5A7673820B984E23FA8;
+			remoteInfo = GeryonShield;
+		};
+		AC4294B217EB18956971ABB1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CCB7FB0A19A684BA19687C88 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 00BEFBEAF50A7CBB08D59FD3;
+			remoteInfo = GeryonMonitor;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A76C7DA4C19C289686689016 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F4F25AF441C49AEB625568DD /* GeryonMonitor.appex in Embed Foundation Extensions */,
+				73B73E2C81344CC73BE62E3C /* GeryonShield.appex in Embed Foundation Extensions */,
+				857EFFF80D684724BEEEE725 /* GeryonShieldAction.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		01B2393A82B9140F4B9428A5 /* TargetIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TargetIcon.swift; sourceTree = "<group>"; };
+		02CED3289AB1F668BC9E1840 /* Paper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Paper.swift; sourceTree = "<group>"; };
+		06FD35F4409063A6D9C8C664 /* PitArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitArt.swift; sourceTree = "<group>"; };
+		1588688E48017BE68D3BE716 /* ScreenTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTime.swift; sourceTree = "<group>"; };
+		16649C67206210A9F9158D95 /* PrayerListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerListener.swift; sourceTree = "<group>"; };
+		16C773F946E0DF77737413B3 /* Geryon.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Geryon.entitlements; sourceTree = "<group>"; };
+		21DF582EBEB8F8372A89B197 /* ManagedSettingsUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettingsUI.framework; path = System/Library/Frameworks/ManagedSettingsUI.framework; sourceTree = SDKROOT; };
+		23C42F5647C503001F31F447 /* ShieldButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldButtons.swift; sourceTree = "<group>"; };
+		2761E1C267ED117A43714C83 /* GeryonShieldAction.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = GeryonShieldAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		29C224DFB9831A6428E9B52A /* GeryonShield.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GeryonShield.entitlements; sourceTree = "<group>"; };
+		2A5803987D2B31C525F51F84 /* Plates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Plates.swift; sourceTree = "<group>"; };
+		2EE051259AAB46B92303ABF2 /* GeryonApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeryonApp.swift; sourceTree = "<group>"; };
+		2F0FB7DB8EFCF091BA6D5F66 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		32D69C5BAEDB78017E795DDD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		466A3C0449E32BA656FFDA67 /* UnlockScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnlockScreen.swift; sourceTree = "<group>"; };
+		513459383F512C10A0FE2692 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
+		5FBE83707FA9965E02490440 /* GrantMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrantMonitor.swift; sourceTree = "<group>"; };
+		6619EA3F946488243A1086CE /* GeryonCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = GeryonCore; path = GeryonCore; sourceTree = SOURCE_ROOT; };
+		710805F2DAA97354A22BE267 /* GeryonShield.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = GeryonShield.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7DEAA5FAD241E9984456396D /* WardsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WardsScreen.swift; sourceTree = "<group>"; };
+		850D8F91E934ABA61ACB60AF /* RestoredScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestoredScreen.swift; sourceTree = "<group>"; };
+		8DCDA68ECCB460302303D005 /* Geryon.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Geryon.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8EEFE22C603F7E9206F21751 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		91D9C1EF79B09C66657E9C6A /* ShieldLook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldLook.swift; sourceTree = "<group>"; };
+		99B213015A36FAE220E83867 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		9DD4F09A65B4085E3E7278B4 /* fell_regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = fell_regular.ttf; sourceTree = "<group>"; };
+		A08CF61073ADB12FEB48E30F /* GeryonMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = GeryonMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A4C3D1C9781BDC89A3FBD8FD /* GeryonMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GeryonMonitor.entitlements; sourceTree = "<group>"; };
+		AC337A668A7053ED7D39BF66 /* DeviceActivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = DeviceActivity.framework; path = System/Library/Frameworks/DeviceActivity.framework; sourceTree = SDKROOT; };
+		C2312E8825DE4D23D678C22A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		CA19E7D0084E98DF01899C42 /* fell_sc.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = fell_sc.ttf; sourceTree = "<group>"; };
+		E812AE375BE9178B9DD101A7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E914B5863BBA8EE5D9A4C466 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		ECBE81874F208D031011AC68 /* fell_italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = fell_italic.ttf; sourceTree = "<group>"; };
+		ED8192DE4E4F1D09D13CDC0E /* GeryonShieldAction.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GeryonShieldAction.entitlements; sourceTree = "<group>"; };
+		EEADE716BD2B092C9747BACF /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		FE7DD630D373754E5639F3BF /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettings.framework; path = System/Library/Frameworks/ManagedSettings.framework; sourceTree = SDKROOT; };
+		FEB8BB206525270E019C63ED /* TagSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagSession.swift; sourceTree = "<group>"; };
+		FEC695FEA8647A98E4FFC455 /* PrayerScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerScreen.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		423047C3D2335E2C13AA069F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D86D4855970E9B4E129533D9 /* GeryonCore in Frameworks */,
+				5E992640CA7D4B56BD2D2A5C /* ManagedSettings.framework in Frameworks */,
+				2C36ACB819D03990D727403D /* FamilyControls.framework in Frameworks */,
+				9E613AB412D4906DE451C17F /* DeviceActivity.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5523AF10CE1E58435D7656D7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DABA696A6C829F727B8A530D /* GeryonCore in Frameworks */,
+				4BFA9F8D8BE5D19007A96B3A /* ManagedSettings.framework in Frameworks */,
+				A77ACE8A7C5076CAFC0C85F5 /* FamilyControls.framework in Frameworks */,
+				7BE712F05B835041988D6F1C /* DeviceActivity.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5F3F359FAF846BEDA1B0F114 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B2FDA277D9393D4A2F59B810 /* GeryonCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D8C2B7A985B7297D9537E9AF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				01BD3E258ADF0B7FED2657F6 /* GeryonCore in Frameworks */,
+				CADA2ADBA92C7BF26657EA63 /* ManagedSettings.framework in Frameworks */,
+				A9F9D012A90DCD45AA871DB5 /* FamilyControls.framework in Frameworks */,
+				9C8DA13BEAAE2FA87172423C /* DeviceActivity.framework in Frameworks */,
+				517465F6814DD66D812C6FF7 /* ManagedSettingsUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4A6D8617FFA65A445637413F /* GeryonShield */ = {
+			isa = PBXGroup;
+			children = (
+				EEADE716BD2B092C9747BACF /* Assets.xcassets */,
+				29C224DFB9831A6428E9B52A /* GeryonShield.entitlements */,
+				99B213015A36FAE220E83867 /* Info.plist */,
+				91D9C1EF79B09C66657E9C6A /* ShieldLook.swift */,
+			);
+			path = GeryonShield;
+			sourceTree = "<group>";
+		};
+		6189F4B83148E3F5F1B7BC67 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				E812AE375BE9178B9DD101A7 /* Assets.xcassets */,
+				C98983478E1BE1BE26598770 /* Fonts */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		66E72901BC850D5F4C4F582B = {
+			isa = PBXGroup;
+			children = (
+				A3BE82E1A4BBA8D2E1AFBB4C /* Geryon */,
+				A00343650C2486F96E28039F /* GeryonMonitor */,
+				4A6D8617FFA65A445637413F /* GeryonShield */,
+				C058BCBE052442EA801EC445 /* GeryonShieldAction */,
+				A02E0A0E94393044EA88E687 /* Packages */,
+				A7515730E98DEADCE9458B77 /* Shared */,
+				80EA6E18D9A6C96CDE67B02C /* Frameworks */,
+				7AB0F86851247A45BA638699 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7AB0F86851247A45BA638699 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				8DCDA68ECCB460302303D005 /* Geryon.app */,
+				A08CF61073ADB12FEB48E30F /* GeryonMonitor.appex */,
+				710805F2DAA97354A22BE267 /* GeryonShield.appex */,
+				2761E1C267ED117A43714C83 /* GeryonShieldAction.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		80EA6E18D9A6C96CDE67B02C /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				AC337A668A7053ED7D39BF66 /* DeviceActivity.framework */,
+				513459383F512C10A0FE2692 /* FamilyControls.framework */,
+				FE7DD630D373754E5639F3BF /* ManagedSettings.framework */,
+				21DF582EBEB8F8372A89B197 /* ManagedSettingsUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		A00343650C2486F96E28039F /* GeryonMonitor */ = {
+			isa = PBXGroup;
+			children = (
+				A4C3D1C9781BDC89A3FBD8FD /* GeryonMonitor.entitlements */,
+				5FBE83707FA9965E02490440 /* GrantMonitor.swift */,
+				32D69C5BAEDB78017E795DDD /* Info.plist */,
+			);
+			path = GeryonMonitor;
+			sourceTree = "<group>";
+		};
+		A02E0A0E94393044EA88E687 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				6619EA3F946488243A1086CE /* GeryonCore */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		A3BE82E1A4BBA8D2E1AFBB4C /* Geryon */ = {
+			isa = PBXGroup;
+			children = (
+				8EEFE22C603F7E9206F21751 /* AppModel.swift */,
+				16C773F946E0DF77737413B3 /* Geryon.entitlements */,
+				2EE051259AAB46B92303ABF2 /* GeryonApp.swift */,
+				E914B5863BBA8EE5D9A4C466 /* Info.plist */,
+				02CED3289AB1F668BC9E1840 /* Paper.swift */,
+				06FD35F4409063A6D9C8C664 /* PitArt.swift */,
+				2A5803987D2B31C525F51F84 /* Plates.swift */,
+				16649C67206210A9F9158D95 /* PrayerListener.swift */,
+				FEC695FEA8647A98E4FFC455 /* PrayerScreen.swift */,
+				850D8F91E934ABA61ACB60AF /* RestoredScreen.swift */,
+				FEB8BB206525270E019C63ED /* TagSession.swift */,
+				01B2393A82B9140F4B9428A5 /* TargetIcon.swift */,
+				2F0FB7DB8EFCF091BA6D5F66 /* Theme.swift */,
+				466A3C0449E32BA656FFDA67 /* UnlockScreen.swift */,
+				7DEAA5FAD241E9984456396D /* WardsScreen.swift */,
+				6189F4B83148E3F5F1B7BC67 /* Resources */,
+			);
+			path = Geryon;
+			sourceTree = "<group>";
+		};
+		A7515730E98DEADCE9458B77 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				1588688E48017BE68D3BE716 /* ScreenTime.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		C058BCBE052442EA801EC445 /* GeryonShieldAction */ = {
+			isa = PBXGroup;
+			children = (
+				ED8192DE4E4F1D09D13CDC0E /* GeryonShieldAction.entitlements */,
+				C2312E8825DE4D23D678C22A /* Info.plist */,
+				23C42F5647C503001F31F447 /* ShieldButtons.swift */,
+			);
+			path = GeryonShieldAction;
+			sourceTree = "<group>";
+		};
+		C98983478E1BE1BE26598770 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				ECBE81874F208D031011AC68 /* fell_italic.ttf */,
+				9DD4F09A65B4085E3E7278B4 /* fell_regular.ttf */,
+				CA19E7D0084E98DF01899C42 /* fell_sc.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		00BEFBEAF50A7CBB08D59FD3 /* GeryonMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B12870D17C3B0FCD65F30F35 /* Build configuration list for PBXNativeTarget "GeryonMonitor" */;
+			buildPhases = (
+				B1E108377A08A61F75EB5899 /* Sources */,
+				5523AF10CE1E58435D7656D7 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GeryonMonitor;
+			packageProductDependencies = (
+				C8BEEE2EA9DF18A55D2FEB7B /* GeryonCore */,
+			);
+			productName = GeryonMonitor;
+			productReference = A08CF61073ADB12FEB48E30F /* GeryonMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		13C49D98DFE90CA7B9C69B0A /* Geryon */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 34539F89E4B2B10F6ADF0841 /* Build configuration list for PBXNativeTarget "Geryon" */;
+			buildPhases = (
+				CAE3CEC995A24F5B45332199 /* Sources */,
+				FF73844C515C66DF5FCB40D4 /* Resources */,
+				5F3F359FAF846BEDA1B0F114 /* Frameworks */,
+				A76C7DA4C19C289686689016 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				906093D527B755F998645FF8 /* PBXTargetDependency */,
+				328D8C21229DA86114B44A2A /* PBXTargetDependency */,
+				2E8CE9582CAC374B67545DAC /* PBXTargetDependency */,
+			);
+			name = Geryon;
+			packageProductDependencies = (
+				3A44E6BCA3171B8966A0B894 /* GeryonCore */,
+			);
+			productName = Geryon;
+			productReference = 8DCDA68ECCB460302303D005 /* Geryon.app */;
+			productType = "com.apple.product-type.application";
+		};
+		16EEF5A7673820B984E23FA8 /* GeryonShield */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 318C31D9CF7E4BC6FD679C24 /* Build configuration list for PBXNativeTarget "GeryonShield" */;
+			buildPhases = (
+				E47777A32EB65728A46308E0 /* Sources */,
+				614BBB2E0E06E8C0A25DD897 /* Resources */,
+				D8C2B7A985B7297D9537E9AF /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GeryonShield;
+			packageProductDependencies = (
+				DC75227F5A165022152C39E0 /* GeryonCore */,
+			);
+			productName = GeryonShield;
+			productReference = 710805F2DAA97354A22BE267 /* GeryonShield.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		625BF5BB4D3B8580007D1327 /* GeryonShieldAction */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B81CC34583A8D55F3BB69C72 /* Build configuration list for PBXNativeTarget "GeryonShieldAction" */;
+			buildPhases = (
+				7FEE48914745135BAB926080 /* Sources */,
+				423047C3D2335E2C13AA069F /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GeryonShieldAction;
+			packageProductDependencies = (
+				ADB907BEDC5770C1451E3A36 /* GeryonCore */,
+			);
+			productName = GeryonShieldAction;
+			productReference = 2761E1C267ED117A43714C83 /* GeryonShieldAction.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		CCB7FB0A19A684BA19687C88 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					00BEFBEAF50A7CBB08D59FD3 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					13C49D98DFE90CA7B9C69B0A = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					16EEF5A7673820B984E23FA8 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					625BF5BB4D3B8580007D1327 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = C577B717D8624D2A56D914B6 /* Build configuration list for PBXProject "Geryon" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 66E72901BC850D5F4C4F582B;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				5D2AD81E161A98CB2F510BFE /* XCLocalSwiftPackageReference "GeryonCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7AB0F86851247A45BA638699 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				13C49D98DFE90CA7B9C69B0A /* Geryon */,
+				00BEFBEAF50A7CBB08D59FD3 /* GeryonMonitor */,
+				16EEF5A7673820B984E23FA8 /* GeryonShield */,
+				625BF5BB4D3B8580007D1327 /* GeryonShieldAction */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		614BBB2E0E06E8C0A25DD897 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5C320566775518A88A95A013 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FF73844C515C66DF5FCB40D4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				05D56E5F95D1150237DA44E5 /* Assets.xcassets in Resources */,
+				5D6FABF059ED170971D84AC5 /* fell_italic.ttf in Resources */,
+				46912D38809F72A4DD784193 /* fell_regular.ttf in Resources */,
+				BAA67B98284CCE46204ED9FB /* fell_sc.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7FEE48914745135BAB926080 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A198A2052293C95F7E2F0212 /* ScreenTime.swift in Sources */,
+				79F9940304C296AF51AED817 /* ShieldButtons.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1E108377A08A61F75EB5899 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3C9CBCAFC077C99BF89EC0EE /* GrantMonitor.swift in Sources */,
+				CE1C160E0A4A29226A1211FC /* ScreenTime.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CAE3CEC995A24F5B45332199 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7DAA0C14DF7DD9E643D420FF /* AppModel.swift in Sources */,
+				3A507440DD4AEE6E9464E85B /* GeryonApp.swift in Sources */,
+				4B1E110DABB7BFB13AF1C2C1 /* Paper.swift in Sources */,
+				C6880D952084E4788FB88580 /* PitArt.swift in Sources */,
+				2187CA88E12D158B08218777 /* Plates.swift in Sources */,
+				DFE143DCD2138E891FDC4AD8 /* PrayerListener.swift in Sources */,
+				1BEACBCA5DD59CFC132D5F0D /* PrayerScreen.swift in Sources */,
+				FF21833F550670B5DE0297ED /* RestoredScreen.swift in Sources */,
+				E0062FBA00ADC64EA3623D3A /* ScreenTime.swift in Sources */,
+				836C5F2BBA3E158E7D3E3A23 /* TagSession.swift in Sources */,
+				8B17734B466C7F339E687EB3 /* TargetIcon.swift in Sources */,
+				6BD943D31CB3EF53B8973B91 /* Theme.swift in Sources */,
+				9357632EA4F54A3479AF675E /* UnlockScreen.swift in Sources */,
+				FE8FFD3E637ED2275211DEE1 /* WardsScreen.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E47777A32EB65728A46308E0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DBED284DA462628E8359A43A /* ScreenTime.swift in Sources */,
+				F814174E2F8AB8EC44E81DB0 /* ShieldLook.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2E8CE9582CAC374B67545DAC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 625BF5BB4D3B8580007D1327 /* GeryonShieldAction */;
+			targetProxy = 0A7D35A11E871FD923D871BC /* PBXContainerItemProxy */;
+		};
+		328D8C21229DA86114B44A2A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 16EEF5A7673820B984E23FA8 /* GeryonShield */;
+			targetProxy = 3AD0E2E06DAABFE5DA540EC4 /* PBXContainerItemProxy */;
+		};
+		906093D527B755F998645FF8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 00BEFBEAF50A7CBB08D59FD3 /* GeryonMonitor */;
+			targetProxy = AC4294B217EB18956971ABB1 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		061E79EFFF33731FDBA25FCB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = GeryonMonitor/GeryonMonitor.entitlements;
+				INFOPLIST_FILE = GeryonMonitor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.arboeckh.geryon.monitor;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		0FF21654D16B7E31D8BE9054 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = GeryonShieldAction/GeryonShieldAction.entitlements;
+				INFOPLIST_FILE = GeryonShieldAction/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.arboeckh.geryon.shieldaction;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		27B5F8149B35795D7656AC17 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		32780B23B4585708BBD41286 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Geryon/Geryon.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Geryon/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.arboeckh.geryon;
+				PRODUCT_NAME = Geryon;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		36E46B7D78368A4D7AE9AAE4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = GeryonMonitor/GeryonMonitor.entitlements;
+				INFOPLIST_FILE = GeryonMonitor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.arboeckh.geryon.monitor;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4D6D4BA75DE4B9C3624188B1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = GeryonShield/GeryonShield.entitlements;
+				INFOPLIST_FILE = GeryonShield/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.arboeckh.geryon.shield;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6D293A3E3F5F45A2ADE96B59 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Geryon/Geryon.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Geryon/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.arboeckh.geryon;
+				PRODUCT_NAME = Geryon;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		903EFD1CF503F7AA1889226E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = GeryonShield/GeryonShield.entitlements;
+				INFOPLIST_FILE = GeryonShield/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.arboeckh.geryon.shield;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AAE427618D70945F3D2DC69C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = GeryonShieldAction/GeryonShieldAction.entitlements;
+				INFOPLIST_FILE = GeryonShieldAction/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.arboeckh.geryon.shieldaction;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		F735CD2E6EC262A0CCBB8063 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		318C31D9CF7E4BC6FD679C24 /* Build configuration list for PBXNativeTarget "GeryonShield" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				903EFD1CF503F7AA1889226E /* Debug */,
+				4D6D4BA75DE4B9C3624188B1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		34539F89E4B2B10F6ADF0841 /* Build configuration list for PBXNativeTarget "Geryon" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				32780B23B4585708BBD41286 /* Debug */,
+				6D293A3E3F5F45A2ADE96B59 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B12870D17C3B0FCD65F30F35 /* Build configuration list for PBXNativeTarget "GeryonMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				36E46B7D78368A4D7AE9AAE4 /* Debug */,
+				061E79EFFF33731FDBA25FCB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B81CC34583A8D55F3BB69C72 /* Build configuration list for PBXNativeTarget "GeryonShieldAction" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0FF21654D16B7E31D8BE9054 /* Debug */,
+				AAE427618D70945F3D2DC69C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C577B717D8624D2A56D914B6 /* Build configuration list for PBXProject "Geryon" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				27B5F8149B35795D7656AC17 /* Debug */,
+				F735CD2E6EC262A0CCBB8063 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5D2AD81E161A98CB2F510BFE /* XCLocalSwiftPackageReference "GeryonCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = GeryonCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		3A44E6BCA3171B8966A0B894 /* GeryonCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GeryonCore;
+		};
+		ADB907BEDC5770C1451E3A36 /* GeryonCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GeryonCore;
+		};
+		C8BEEE2EA9DF18A55D2FEB7B /* GeryonCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GeryonCore;
+		};
+		DC75227F5A165022152C39E0 /* GeryonCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GeryonCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = CCB7FB0A19A684BA19687C88 /* Project object */;
+}
