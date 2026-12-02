@@ -49,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -69,7 +68,6 @@ import io.github.arboeckh.geryon.block.Target
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 
@@ -229,21 +227,7 @@ fun UnlockScreen(
         }
 
         // The light coming down over everything.
-        Canvas(Modifier.fillMaxSize()) {
-            val d = light.value
-            if (d > 0f) {
-                val from = Offset(size.width / 2, -size.height * 0.12f)
-                val reach = hypot(size.width / 2, size.height * 1.12f) * 1.3f * d
-                drawRays(from, reach * 0.5f, reach * 1.6f, Engraved.Bone, count = 96, turn = 3f * d, stroke = 2.dp.toPx())
-                drawCircle(
-                    Brush.radialGradient(0f to Engraved.Bone, 0.66f to Engraved.Bone, 1f to Engraved.Bone.copy(alpha = 0f), center = from, radius = reach),
-                    reach,
-                    from,
-                )
-                // By the end there is nothing else.
-                drawRect(Engraved.Bone.copy(alpha = easeIn(phase(d, 0.7f, 1f), 2f)))
-            }
-        }
+        Canvas(Modifier.fillMaxSize()) { drawFallingLight(light.value) }
     }
 }
 
@@ -282,7 +266,13 @@ private fun WardsLink(down: Boolean, onClick: () -> Unit) {
 
 /** 5 · 10 · 20 · 30: the chosen length is inked, with a red mark that slides under it. */
 @Composable
-private fun MinutesChoice(selected: Int, onSelect: (Int) -> Unit) {
+internal fun MinutesChoice(
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    ink: Color = Engraved.Ink,
+    faded: Color = Engraved.Faded,
+    mark: Color = Engraved.Red,
+) {
     // A tag may ask for a length that is not one of the usual ones.
     val choices = (UnlockChoices + selected).distinct().sorted()
     val cell = 52.dp
@@ -295,7 +285,7 @@ private fun MinutesChoice(selected: Int, onSelect: (Int) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             choices.forEach { choice ->
                 val on = choice == selected
-                val ink by animateFloatAsState(if (on) 1f else 0.42f, tween(250), label = "ink")
+                val strength by animateFloatAsState(if (on) 1f else 0.42f, tween(250), label = "ink")
                 Box(
                     Modifier
                         .size(cell, 44.dp)
@@ -312,15 +302,15 @@ private fun MinutesChoice(selected: Int, onSelect: (Int) -> Unit) {
                     Text(
                         "$choice",
                         style = MaterialTheme.typography.headlineSmall,
-                        color = Engraved.Ink.copy(alpha = ink),
+                        color = ink.copy(alpha = ink.alpha * strength),
                     )
                 }
             }
         }
         Box(Modifier.width(cell * choices.size)) {
-            Canvas(Modifier.offset(x = at).size(cell, 8.dp)) { drawLozenge(center, 3.5.dp.toPx(), Engraved.Red) }
+            Canvas(Modifier.offset(x = at).size(cell, 8.dp)) { drawLozenge(center, 3.5.dp.toPx(), mark) }
         }
-        Text("minutes", style = MaterialTheme.typography.labelSmall, color = Engraved.Faded)
+        Text("minutes", style = MaterialTheme.typography.labelSmall, color = faded)
     }
 }
 

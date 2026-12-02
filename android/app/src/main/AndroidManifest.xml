@@ -11,7 +11,7 @@
     <uses-feature android:name="android.hardware.nfc" android:required="true" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-    <!-- To show the real icon of catalogue apps that are installed, and to open them. -->
+    <!-- To list the phone's apps on the home page, show their real icons, and open them. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -30,11 +30,20 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:windowSoftInputMode="adjustResize">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Lets geryon be chosen as the phone's home screen (Settings > Apps > Default apps). -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
             <!-- Tapping a tag written by geryon (geryon://tag/<id>) launches the app,

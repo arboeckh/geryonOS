@@ -23,9 +23,11 @@ how the iPhone version differs from Android are in [ios/README.md](ios/README.md
 
 ## The app
 
-One screen, and nothing to configure: what is blocked, and what the two tags do, is fixed in `block/Defaults.kt`.
+Nothing to configure: what is blocked, and what the two tags do, is fixed in `block/Defaults.kt`. On Android geryon can also be the phone's home screen (Settings → Apps → Default apps → Home app, or **Make this the home screen** on its first page).
 
-- **The pit** (`ui/UnlockScreen.kt`, drawn by `ui/PitArt.kt`): every lockable app stands round it. Tap one and say the Jesus Prayer to let it up for 5 to 30 minutes; tap a risen one to cast it down again. An unlock tag turns the circle in from far off.
+- **Home** (`ui/HomeScreen.kt`, `ui/HomeApps.kt`): the page in the light. The hour, the cross in its glory, and under it the few apps kept there: to begin with the phone's basics (telephone, messages, camera and the like), and after that whatever is kept or taken off by holding an icon down. Every other app the catalogue has nothing against is a search by name, or **Show all**, away. What is held is not there at all, except for the time a prayer has let it up. At the foot of the page is the edge of the dark wood, which is the only way to the rest.
+- **The way down** (`ui/DescentScreen.kt`, drawn by `ui/DescentArt.kt`): from the wood you look down the mouth of hell, and turn the wheel (clockwise) to go down it, three quarters of a turn to a circle. Each of Dante's nine circles comes up round you with what is held there standing on it; `ui/Circles.kt` says which app is held where, the worse the deeper. Tap one and say the Jesus Prayer to let it up for 5 to 30 minutes; tap a risen one to cast it down again. Leaving the app, or pressing Home, puts you back in the light: the next time is from the top.
+- **The pit** (`ui/UnlockScreen.kt`, drawn by `ui/PitArt.kt`): what an unlock tag calls up. Every lockable app stands round it at once, with no descent, and the circle turns in from far off. Otherwise it works as the circles do.
 - **The prayer** (`ui/PrayerScreen.kt`, `ui/Risen.kt`): light comes down over the pit and the prayer is said under the cross, whose glory grows with each word. The app that is let up rises only so far, and stays under that cross for its time.
 - **Restore** (`ui/RestoredScreen.kt`): a restore tag spins the circle up, casts everything down and breaks it with light, leaving Doré's Transfiguration.
 - **Wards** (`ui/WardsScreen.kt`): whether the app blocker, website blocker and tag reader are on, and where the unlock and restore tags are written.
@@ -68,6 +70,6 @@ Credits: [IM Fell English](https://github.com/google/fonts/tree/main/ofl/imfelle
 
 ## Unlocking with the prayer
 
-The app opens on **Unlock**: every app and site that can be locked, as icons round the pit. Tap a locked one (or **Pray to unlock** on the block screen), say the Jesus Prayer aloud, and it opens for the chosen time. No tag needed. Tapping an unlocked icon locks it again. A grant tag opens this screen with the tag's apps and time.
+Go down from the wood to the circle where an app is held (or press **Pray to unlock** on the block screen), tap it, say the Jesus Prayer aloud, and it opens for the chosen time. No tag needed. Tapping a risen icon locks it again. A grant tag opens the pit instead, with the tag's apps and time and nothing to go down.
 
 Speech is recognised on the phone by [Vosk](https://alphacephei.com/vosk/) (`prayer/`), so it works offline, also on GrapheneOS without Google services. The first build downloads the model (`vosk-model-small-en-us-0.15`, 41 MB, Apache 2.0, checksum-pinned in `app/build.gradle.kts`) and bundles it in the APK.

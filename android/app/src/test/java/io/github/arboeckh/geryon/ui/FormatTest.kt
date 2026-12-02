@@ -43,16 +43,16 @@ class FormatTest {
         assertFalse(targetDecision(policy(BlockState(basePaused = true)), target("reddit"), now).blocked)
     }
 
-    @Test fun `navigator goes back through pushed screens to the pit`() {
+    @Test fun `navigator goes back through pushed screens to home`() {
         val nav = Navigator()
         nav.push(Screen.Wards)
         nav.push(Screen.WriteTag("restore"))
-        assertEquals(listOf(Screen.Pit, Screen.Wards, Screen.WriteTag("restore")), nav.stack.toList())
+        assertEquals(listOf(Screen.Home, Screen.Wards, Screen.WriteTag("restore")), nav.stack.toList())
         assertTrue(nav.back())
         assertEquals(Screen.Wards, nav.top)
         nav.push(Screen.Pray("youtube", 10))
         nav.home()
-        assertEquals(Screen.Pit, nav.top)
+        assertEquals(Screen.Home, nav.top)
         assertFalse(nav.back())
     }
 

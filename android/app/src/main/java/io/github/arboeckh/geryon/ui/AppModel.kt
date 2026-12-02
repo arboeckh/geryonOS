@@ -1,6 +1,7 @@
 package io.github.arboeckh.geryon.ui
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -13,9 +14,15 @@ import io.github.arboeckh.geryon.nfc.TagScan
 
 enum class NfcStatus { Unavailable, Off, Ready }
 
-/** Everywhere the app can be. The pit is home; the rest are pushed on top of it. */
+/** Everywhere the app can be. Home is in the light; the rest are pushed on top of it. */
 sealed interface Screen {
-    /** The circle of lockable apps; where the app opens. */
+    /** The cross, and the apps nothing is held against; where the app opens, and the phone's home screen. */
+    data object Home : Screen
+
+    /** The way down from the wood, circle by circle, to what is held. */
+    data object Descent : Screen
+
+    /** Everything held, round one pit: what an unlock tag calls up. */
     data object Pit : Screen
 
     /** Say the prayer to open [targetId] for [minutes]. */
@@ -29,7 +36,7 @@ sealed interface Screen {
 }
 
 class Navigator {
-    val stack = mutableStateListOf<Screen>(Screen.Pit)
+    val stack = mutableStateListOf<Screen>(Screen.Home)
     val top: Screen get() = stack.last()
 
     fun push(screen: Screen) {
@@ -42,7 +49,7 @@ class Navigator {
 
     fun home() {
         stack.clear()
-        stack += Screen.Pit
+        stack += Screen.Home
     }
 
     /** Returns false when there's nowhere to go back to (let the system finish the activity). */
@@ -64,11 +71,24 @@ class AppModel : ViewModel() {
 
     var nfcStatus by mutableStateOf(NfcStatus.Unavailable)
 
+    /** How far the wheel of the descent has been turned, in degrees. Kept while the prayer is said. */
+    val descentTurn = mutableFloatStateOf(0f)
+
+    /** The good apps, once read; kept so that coming home doesn't show an empty page first. */
+    var homeApps by mutableStateOf<List<HomeApp>?>(null)
+
+    /** Goes up each time home is come back to, so that the page is as it was left: the few, from the top. */
+    var homecomings by mutableIntStateOf(0)
+        private set
+
+    /** Whether pressing Home brings up geryon. */
+    var isHomeApp by mutableStateOf(false)
+
     /** Bumped in onResume so screens re-check things like enforcer status. */
     var resumeCount by mutableIntStateOf(0)
         private set
 
-    /** What the last scanned tag did, shown under the pit for a moment. */
+    /** What the last scanned tag did, shown on the page for a moment. */
     var lastOutcome by mutableStateOf<OutcomeMessage?>(null)
         private set
 
@@ -95,6 +115,23 @@ class AppModel : ViewModel() {
 
     fun onResumed() {
         resumeCount++
+    }
+
+    /** In at the wood, always from the top. */
+    fun enterWood() {
+        descentTurn.floatValue = 0f
+        nav.push(Screen.Descent)
+    }
+
+    /** Home was pressed: whatever was open, it is the light again. */
+    fun goHome() {
+        if (nav.top !is Screen.Home) nav.home()
+        homecomings++
+    }
+
+    /** Something else has the screen. Nobody is left standing part way down: next time is from the top. */
+    fun onLeftForeground() {
+        if (nav.top is Screen.Descent) nav.home()
     }
 
     fun report(text: String) {
@@ -136,6 +173,7 @@ class AppModel : ViewModel() {
                 tagGrant = outcome
                 restored = false
                 nav.home()
+                nav.push(Screen.Pit)
                 summons++
             }
         }

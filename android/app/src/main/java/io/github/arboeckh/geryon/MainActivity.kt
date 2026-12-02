@@ -21,6 +21,7 @@ import io.github.arboeckh.geryon.ui.GeryonRoot
 import io.github.arboeckh.geryon.ui.GeryonTheme
 import io.github.arboeckh.geryon.ui.NfcStatus
 import io.github.arboeckh.geryon.ui.PrayerPrefs
+import io.github.arboeckh.geryon.ui.isHomeApp
 
 class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
 
@@ -50,6 +51,7 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
             !adapter.isEnabled -> NfcStatus.Off
             else -> NfcStatus.Ready
         }
+        model.isHomeApp = isHomeApp(this)
         model.onResumed()
         // While geryon is in the foreground it reads every tag itself instead of
         // letting Android dispatch intents to other apps.
@@ -61,8 +63,15 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
         nfcAdapter?.disableReaderMode(this)
     }
 
+    override fun onStop() {
+        super.onStop()
+        model.onLeftForeground()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // The Home button, when geryon is the home screen.
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) model.goHome()
         handleTagIntent(intent)
         handlePrayIntent(intent)
     }
