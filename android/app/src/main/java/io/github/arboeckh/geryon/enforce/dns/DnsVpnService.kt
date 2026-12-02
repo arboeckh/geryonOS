@@ -99,6 +99,10 @@ class DnsVpnService : VpnService() {
             // Follow the default network and its metered state instead of looking metered.
             .setUnderlyingNetworks(null)
             .setMetered(false)
+        for (ip in DnsConfig.PUBLIC_RESOLVERS) {
+            runCatching { builder.addRoute(ip, if (':' in ip) 128 else 32) }
+                .onFailure { Log.w(TAG, "Can't route $ip", it) }
+        }
         // geryon's own traffic (list downloads) never needs the tunnel.
         runCatching { builder.addDisallowedApplication(packageName) }
         packageManager.getLaunchIntentForPackage(packageName)?.let {
@@ -204,7 +208,8 @@ class DnsVpnService : VpnService() {
         }
 
         private fun onPacket(buf: ByteArray, len: Int) {
-            val packet = IpUdp.parse(buf, len) ?: return // e.g. DoT on 853 or TCP fallback: dropped
+            // Not UDP (DoT on 853, DoH to a public resolver, TCP fallback) or not DNS (QUIC): dropped.
+            val packet = IpUdp.parse(buf, len) ?: return
             if (packet.dstPort != 53) return
             when (val verdict = DnsFilter.handle(packet.payload, geryon.blocks.policy.value, systemHost = privateDnsHost)) {
                 is DnsVerdict.Reply -> write(packet.reply(verdict.message))
