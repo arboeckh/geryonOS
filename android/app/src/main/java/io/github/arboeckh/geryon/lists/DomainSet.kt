@@ -221,3 +221,13 @@ class DomainSet private constructor(
         }
     }
 }
+
+/**
+ * Several sets searched in turn, so large lists for one category are never copied together.
+ * [size] counts an entry once per list that has it.
+ */
+class DomainUnion(private val sets: List<Set<String>>) : AbstractSet<String>() {
+    override val size: Int get() = sets.sumOf { it.size }
+    override fun contains(element: String) = sets.any { element in it }
+    override fun iterator(): Iterator<String> = sets.asSequence().flatMap { it.asSequence() }.iterator()
+}

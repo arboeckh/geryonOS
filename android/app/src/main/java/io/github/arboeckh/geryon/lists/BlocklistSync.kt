@@ -26,8 +26,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.TimeUnit
 
-/** An external list that fills a catalogue category. */
+/** An external list that fills a catalogue category. A category can have several. */
 data class BlocklistSource(
+    /** Names the list's files on disk; unique across sources. */
+    val id: String,
     val categoryId: String,
     /** Tried in order until one works. */
     val urls: List<String>,
@@ -44,19 +46,19 @@ class BlocklistSync private constructor(private val context: Context) {
 
     private val dir = File(context.filesDir, "blocklists").apply { mkdirs() }
 
-    /** Lists currently loaded, by category. */
+    /** Lists currently loaded, by source id. */
     private val loaded = HashMap<String, DomainSet>()
 
     /** Packed files on disk, loaded into the repository. Missing or corrupt files are skipped. */
     suspend fun loadCached() = lock.withLock {
         withContext(Dispatchers.IO) {
             for (source in SOURCES) {
-                if (source.categoryId in loaded) continue
+                if (source.id in loaded) continue
                 val file = AtomicFile(packedFile(source))
                 if (!file.baseFile.exists()) continue
                 runCatching { file.openRead().buffered().use { DomainSet.read(it) } }
-                    .onSuccess { loaded[source.categoryId] = it }
-                    .onFailure { Log.w(TAG, "Dropping corrupt list ${source.categoryId}", it) }
+                    .onSuccess { loaded[source.id] = it }
+                    .onFailure { Log.w(TAG, "Dropping corrupt list ${source.id}", it) }
             }
             publish()
         }
@@ -74,9 +76,9 @@ class BlocklistSync private constructor(private val context: Context) {
             var ok = true
             for (source in SOURCES) {
                 val result = runCatching { download(source) }
-                    .onFailure { Log.w(TAG, "Couldn't refresh ${source.categoryId}", it) }
+                    .onFailure { Log.w(TAG, "Couldn't refresh ${source.id}", it) }
                 result.getOrNull()?.let {
-                    loaded[source.categoryId] = it
+                    loaded[source.id] = it
                     publish() // free the old set before building the next one
                 }
                 if (result.isFailure) ok = false
@@ -86,12 +88,12 @@ class BlocklistSync private constructor(private val context: Context) {
     }
 
     private fun publish() {
-        context.geryon.blocks.setExtraCategoryDomains(HashMap<String, Set<String>>(loaded))
+        context.geryon.blocks.setExtraCategoryDomains(byCategory(loaded))
     }
 
     /** Returns the new list, or null if the server says it hasn't changed. */
     private fun download(source: BlocklistSource): DomainSet? {
-        val etagFile = File(dir, "${source.categoryId}.etag")
+        val etagFile = File(dir, "${source.id}.etag")
         val haveList = packedFile(source).exists()
         var lastError: Exception? = null
         for (url in source.urls) {
@@ -122,7 +124,7 @@ class BlocklistSync private constructor(private val context: Context) {
                 }
                 val etag = conn.getHeaderField("ETag")
                 if (etag != null) etagFile.writeText(etag) else etagFile.delete()
-                Log.i(TAG, "${source.categoryId}: ${set.size} domains")
+                Log.i(TAG, "${source.id}: ${set.size} domains")
                 return set
             } catch (e: Exception) {
                 lastError = e
@@ -130,10 +132,10 @@ class BlocklistSync private constructor(private val context: Context) {
                 conn.disconnect()
             }
         }
-        throw lastError ?: IOException("No URL for ${source.categoryId}")
+        throw lastError ?: IOException("No URL for ${source.id}")
     }
 
-    private fun packedFile(source: BlocklistSource) = File(dir, "${source.categoryId}.gds")
+    private fun packedFile(source: BlocklistSource) = File(dir, "${source.id}.gds")
 
     companion object {
         private const val TAG = "BlocklistSync"
@@ -148,16 +150,35 @@ class BlocklistSync private constructor(private val context: Context) {
             "https://codeberg.org/hagezi/mirror2/raw/branch/main/dns-blocklists/wildcard/$name-onlydomains.txt",
         )
 
+        private val oisdNsfw = listOf(
+            "https://nsfw.oisd.nl/domainswild",
+            "https://raw.githubusercontent.com/sjhgvr/oisd/main/domainswild_nsfw.txt",
+            "https://cdn.jsdelivr.net/gh/sjhgvr/oisd@main/domainswild_nsfw.txt",
+        )
+
         /**
-         * HaGeZi's maintained lists (GPL-3.0), "onlydomains" variant: one domain per line,
-         * meant to match subdomains too, which is how the catalogue matches.
+         * Maintained lists whose entries also match subdomains, which is how the catalogue
+         * matches: HaGeZi's (GPL-3.0) "onlydomains" files and oisd's wildcard files.
          * Category ids must exist in assets/catalog.json, or the lists are ignored.
+         *
+         * Adult takes two lists: tested against each other, about half of the live adult
+         * sites only one list knew also got past Cloudflare for Families.
+         * "doh" also takes HaGeZi's VPN, proxy and Tor list: any of those goes around DNS
+         * filtering, and it doesn't contain every encrypted DNS host.
          */
         val SOURCES = listOf(
-            BlocklistSource("adult", hagezi("nsfw"), minEntries = 1_000),
-            BlocklistSource("gambling", hagezi("gambling"), minEntries = 1_000),
-            BlocklistSource("doh", hagezi("doh"), minEntries = 100),
+            BlocklistSource("adult", "adult", hagezi("nsfw"), minEntries = 1_000),
+            BlocklistSource("adult-oisd", "adult", oisdNsfw, minEntries = 100_000),
+            BlocklistSource("gambling", "gambling", hagezi("gambling"), minEntries = 1_000),
+            BlocklistSource("doh", "doh", hagezi("doh"), minEntries = 100),
+            BlocklistSource("bypass", "doh", hagezi("doh-vpn-proxy-bypass"), minEntries = 1_000),
         )
+
+        /** Loaded lists (by source id) per category; several lists are searched in turn, never merged. */
+        internal fun byCategory(loaded: Map<String, DomainSet>): Map<String, Set<String>> =
+            SOURCES.filter { it.id in loaded }
+                .groupBy({ it.categoryId }, { loaded.getValue(it.id) })
+                .mapValues { (_, sets) -> sets.singleOrNull() ?: DomainUnion(sets) }
 
         private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
