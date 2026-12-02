@@ -155,8 +155,25 @@ private fun HomeRoute(model: AppModel, now: Long, notice: String?) {
         model.isHomeApp = isHomeApp(context)
     }
 
+    // What is kept on the page: the user's choice, or until they make one, the phone's basics.
+    val prefs = remember { HomePrefs(context) }
+    var kept by remember { mutableStateOf(prefs.kept) }
+    val apps = model.homeApps
+    LaunchedEffect(apps == null) {
+        if (apps != null && kept == null) {
+            kept = basicPackages(context, apps.mapTo(HashSet()) { it.packageName }).also { prefs.kept = it }
+        }
+    }
+
     HomeScreen(
         apps = model.homeApps,
+        kept = kept.orEmpty(),
+        onKeep = { app, keep ->
+            val next = if (keep) kept.orEmpty() + app.packageName else kept.orEmpty() - app.packageName
+            kept = next
+            prefs.kept = next
+        },
+        resetKey = model.homecomings + model.resumeCount,
         risen = risenOf(rememberTiles(now)),
         now = now,
         onOpen = { openApp(context, it.packageName) },

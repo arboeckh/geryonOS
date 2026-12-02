@@ -77,6 +77,10 @@ class AppModel : ViewModel() {
     /** The good apps, once read; kept so that coming home doesn't show an empty page first. */
     var homeApps by mutableStateOf<List<HomeApp>?>(null)
 
+    /** Goes up each time home is come back to, so that the page is as it was left: the few, from the top. */
+    var homecomings by mutableIntStateOf(0)
+        private set
+
     /** Whether pressing Home brings up geryon. */
     var isHomeApp by mutableStateOf(false)
 
@@ -122,6 +126,7 @@ class AppModel : ViewModel() {
     /** Home was pressed: whatever was open, it is the light again. */
     fun goHome() {
         if (nav.top !is Screen.Home) nav.home()
+        homecomings++
     }
 
     /** Something else has the screen. Nobody is left standing part way down: next time is from the top. */

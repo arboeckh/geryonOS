@@ -2,6 +2,26 @@ package io.github.arboeckh.geryon.ui
 
 import android.text.format.DateFormat
 import android.view.HapticFeedbackConstants
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.max
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -72,16 +92,17 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** How tall the wood stands at the foot of the page, and the dark strip its name is written on. */
-private val WoodHeight = 132.dp
+private val WoodHeight = 116.dp
 private val WoodFloor = 62.dp
 
 /** The icons of the good apps keep a little of their colour, like a hand-tinted print. */
 private val HandTinted = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.5f) })
 
 /**
- * Home, which is in the light: the hour, the cross in its glory, and under it every app that has
- * nothing held against it. What is held is not here. At the foot of the page is the edge of the
- * wood, and the only way to the rest is to go in.
+ * Home, which is in the light: the hour, the cross in its glory, and under it the few apps that
+ * are kept there. Every other app that has nothing held against it is a search, or "show all",
+ * away. What is held is not here at all. At the foot of the page is the edge of the wood, and the
+ * only way to the rest is to go in.
  *
  * [apps] is null until the phone's apps have been read. [risen] are the held apps a prayer has
  * let up for a time: they stand here too until it runs out.
@@ -89,6 +110,11 @@ private val HandTinted = ColorFilter.colorMatrix(ColorMatrix().apply { setToSatu
 @Composable
 fun HomeScreen(
     apps: List<HomeApp>?,
+    /** The packages kept on the page; the rest are a search or "show all" away. */
+    kept: Set<String>,
+    onKeep: (HomeApp, Boolean) -> Unit,
+    /** Changes whenever home is come back to: the page goes back to the few, from the top. */
+    resetKey: Int,
     risen: List<LockTile>,
     now: Long,
     onOpen: (HomeApp) -> Unit,
@@ -108,7 +134,39 @@ fun HomeScreen(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val insets = WindowInsets.safeDrawing.asPaddingValues()
-    val below = insets.calculateBottomPadding()
+    val below = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    val focus = LocalFocusManager.current
+    val grid = rememberLazyGridState()
+
+    var query by remember { mutableStateOf("") }
+    var focused by remember { mutableStateOf(false) }
+    var showAll by remember { mutableStateOf(false) }
+    val searching = focused || query.isNotBlank()
+    val all = apps.orEmpty()
+    val few = remember(all, kept) { all.filter { it.packageName in kept } }
+    val shown = remember(all, few, query, showAll) {
+        when {
+            query.isNotBlank() -> searchByName(all, query) { it.label }
+            // With nothing kept there would be nothing to open.
+            showAll || few.isEmpty() -> all
+            else -> few
+        }
+    }
+    val back = {
+        query = ""
+        showAll = false
+        focus.clearFocus()
+    }
+    BackHandler(enabled = searching || showAll) { back() }
+    LaunchedEffect(resetKey) {
+        back()
+        grid.scrollToItem(0)
+    }
+    val open = { app: HomeApp ->
+        onOpen(app)
+        back()
+    }
 
     // Going in: the wood rises over the page until there is nothing else, and then you are in it.
     val sink = remember { Animatable(0f) }
@@ -135,47 +193,89 @@ fun HomeScreen(
     ) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
+            state = grid,
             modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 1f - sink.value * 1.6f },
             contentPadding = PaddingValues(
                 start = 14.dp,
                 end = 14.dp,
                 top = insets.calculateTopPadding(),
-                bottom = below + WoodFloor + WoodHeight * 0.75f,
+                bottom = max(below + WoodFloor + WoodHeight * 0.75f, keyboard + 16.dp),
             ),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "light") { Light(now, notice) }
-            if (!isHome) {
-                // Until it is, the Home button still leads somewhere else: say so where it will be seen.
-                item(span = { GridItemSpan(maxLineSpan) }, key = "make-home") {
-                    Box(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentAlignment = Alignment.Center) {
-                        QuietButton("Make this the home screen", onMakeHome, color = Engraved.Red)
+            // While something is being looked for, the page is only the search and what it finds.
+            if (!searching) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "light") { Light(now, notice) }
+                if (!isHome) {
+                    // Until it is, the Home button still leads somewhere else: say so where it will be seen.
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "make-home") {
+                        Box(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentAlignment = Alignment.Center) {
+                            QuietButton("Make this the home screen", onMakeHome, color = Engraved.Red)
+                        }
                     }
                 }
+                if (risen.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "risen") { RisenRow(risen, now, onOpenRisen) }
+                }
             }
-            if (risen.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "risen") { RisenRow(risen, now, onOpenRisen) }
+            item(span = { GridItemSpan(maxLineSpan) }, key = "search") {
+                SearchField(
+                    query = query,
+                    onQuery = { query = it },
+                    searching = searching,
+                    onFocus = { focused = it },
+                    onGo = { shown.firstOrNull()?.let(open) },
+                    onClose = back,
+                    modifier = Modifier.padding(top = if (searching) 14.dp else 0.dp, bottom = 10.dp),
+                )
             }
-            items(apps.orEmpty(), key = { it.packageName }) { app ->
-                AppCell(app, onOpen = { onOpen(app) }, onInfo = { onAppInfo(app) })
+            items(shown, key = { it.packageName }) { app ->
+                AppCell(
+                    app = app,
+                    kept = app.packageName in kept,
+                    onOpen = { open(app) },
+                    onKeep = { onKeep(app, it) },
+                    onInfo = { onAppInfo(app) },
+                )
             }
-            item(span = { GridItemSpan(maxLineSpan) }, key = "wards") {
-                Column(Modifier.padding(top = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    FadingRule(Modifier.widthIn(max = 220.dp))
-                    if (wardsDown) {
-                        Text(
-                            "The wards are down: apps aren't being locked.",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontStyle = FontStyle.Italic,
-                            color = Engraved.Red,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 10.dp),
+            if (query.isNotBlank() && shown.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "none") {
+                    Text(
+                        "Nothing by that name stands in the light.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontStyle = FontStyle.Italic,
+                        color = Engraved.Faded,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+                    )
+                }
+            }
+            if (!searching) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "wards") {
+                    Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (few.isNotEmpty() && few.size < all.size) {
+                            QuietButton(
+                                if (showAll) "Show only the few" else "Show all ${all.size} apps",
+                                { showAll = !showAll },
+                                color = Engraved.Ink,
+                            )
+                        }
+                        FadingRule(Modifier.padding(top = 6.dp).widthIn(max = 220.dp))
+                        if (wardsDown) {
+                            Text(
+                                "The wards are down: apps aren't being locked.",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontStyle = FontStyle.Italic,
+                                color = Engraved.Red,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(top = 10.dp),
+                            )
+                        }
+                        QuietButton(
+                            if (wardsDown) "Raise them" else "Wards & tags",
+                            onWards,
+                            color = if (wardsDown) Engraved.Red else Engraved.Faded,
                         )
                     }
-                    QuietButton(
-                        if (wardsDown) "Raise them" else "Wards & tags",
-                        onWards,
-                        color = if (wardsDown) Engraved.Red else Engraved.Faded,
-                    )
                 }
             }
         }
@@ -187,11 +287,12 @@ fun HomeScreen(
                 val trees = TreeLine(size.width, tall, 30.dp.toPx())
                 val rest = size.height - below.toPx() - WoodFloor.toPx()
                 onDrawBehind {
-                    drawWood(trees, ground = rest - sink.value * (rest + tall * 1.3f), height = tall)
+                    // The keyboard stands where the wood does: the wood goes down out of its way.
+                    if (!searching) drawWood(trees, ground = rest - sink.value * (rest + tall * 1.3f), height = tall)
                 }
             },
         )
-        Column(
+        if (!searching) Column(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -232,12 +333,12 @@ private fun Light(now: Long, notice: String?) {
     val day = remember { DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault()) }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(14.dp))
         Text(hour.format(zoned), style = type.displayLarge)
         Text(day.format(zoned), style = type.bodyLarge, fontStyle = FontStyle.Italic, color = Engraved.Faded)
-        Canvas(Modifier.fillMaxWidth().height(250.dp).semantics { contentDescription = "The cross" }) {
+        Canvas(Modifier.fillMaxWidth().height(218.dp).semantics { contentDescription = "The cross" }) {
             // One turn in four minutes: enough to be alive, too slow to watch.
-            drawHolyCross(center, 30.dp.toPx(), turn = elapsed.value * 0.0015f)
+            drawHolyCross(center, 28.dp.toPx(), turn = elapsed.value * 0.0015f)
         }
         if (notice != null) {
             Text(
@@ -290,13 +391,95 @@ private fun RisenRow(risen: List<LockTile>, now: Long, onOpen: (Target) -> Unit)
     }
 }
 
-/** One good app: its icon struck as a medallion, its name under it. Held down, it opens its page in Settings. */
+/** The line the page is searched by: a name, written on a rule. */
+@Composable
+private fun SearchField(
+    query: String,
+    onQuery: (String) -> Unit,
+    searching: Boolean,
+    onFocus: (Boolean) -> Unit,
+    onGo: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val type = MaterialTheme.typography
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier
+                .widthIn(max = 300.dp)
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .drawBehind {
+                    val y = size.height - 6.dp.toPx()
+                    val tone = Engraved.Ink.copy(alpha = if (searching) 0.9f else 0.45f)
+                    drawLine(
+                        Brush.horizontalGradient(0f to Color.Transparent, 0.12f to tone, 0.88f to tone, 1f to Color.Transparent),
+                        Offset(0f, y),
+                        Offset(size.width, y),
+                        1.dp.toPx(),
+                    )
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Balances the cross on the right, so the words stay in the middle.
+            Spacer(Modifier.size(48.dp))
+            BasicTextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                textStyle = type.titleMedium.copy(color = Engraved.Ink, textAlign = TextAlign.Center),
+                cursorBrush = SolidColor(Engraved.Red),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { onGo() }),
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { onFocus(it.isFocused) }
+                    .semantics { contentDescription = "Search apps by name" },
+                decorationBox = { field ->
+                    Box(contentAlignment = Alignment.Center) {
+                        if (query.isEmpty()) {
+                            Text(
+                                "Search by name",
+                                style = type.titleMedium,
+                                fontStyle = FontStyle.Italic,
+                                color = Engraved.Faded.copy(alpha = 0.8f),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        field()
+                    }
+                },
+            )
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        enabled = searching,
+                        role = Role.Button,
+                        onClick = onClose,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (searching) Icon(GeryonIcons.Close, contentDescription = "Stop searching", tint = Engraved.Faded, modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+}
+
+/**
+ * One good app: its icon struck as a medallion, its name under it. Held down, it offers to be
+ * kept on the home page (or taken off it), and its page in Settings.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppCell(app: HomeApp, onOpen: () -> Unit, onInfo: () -> Unit) {
+private fun AppCell(app: HomeApp, kept: Boolean, onOpen: () -> Unit, onKeep: (Boolean) -> Unit, onInfo: () -> Unit) {
+    val view = LocalView.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) 0.88f else 1f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "press")
+    var menu by remember { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -304,8 +487,11 @@ private fun AppCell(app: HomeApp, onOpen: () -> Unit, onInfo: () -> Unit) {
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
-                onLongClickLabel = "App info",
-                onLongClick = onInfo,
+                onLongClickLabel = "More",
+                onLongClick = {
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    menu = true
+                },
                 onClick = onOpen,
             )
             .padding(vertical = 9.dp),
@@ -326,6 +512,22 @@ private fun AppCell(app: HomeApp, onOpen: () -> Unit, onInfo: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Image(app.icon, contentDescription = null, colorFilter = HandTinted, modifier = Modifier.size(51.dp).clip(CircleShape))
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Engraved.Bone) {
+                DropdownMenuItem(
+                    text = { Text(if (kept) "Take off the home page" else "Keep on the home page", style = MaterialTheme.typography.bodyLarge) },
+                    onClick = {
+                        menu = false
+                        onKeep(!kept)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("App info", style = MaterialTheme.typography.bodyLarge) },
+                    onClick = {
+                        menu = false
+                        onInfo()
+                    },
+                )
+            }
         }
         Text(
             app.label,

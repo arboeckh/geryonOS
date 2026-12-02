@@ -61,4 +61,15 @@ class CirclesTest {
             goodPackages(launchable, held = setOf("com.reddit.frontpage"), own = "io.github.arboeckh.geryon"),
         )
     }
+
+    @Test fun `search finds by name, best matches first`() {
+        val names = listOf("Calculator", "Camera", "Google Calendar", "Maps", "Webcam viewer")
+        fun search(q: String) = searchByName(names, q) { it }
+        assertEquals(names, search("  "))
+        // Begins with it, then a word that begins with it, then merely contains it.
+        assertEquals(listOf("Calculator", "Camera", "Google Calendar", "Webcam viewer"), search("ca"))
+        assertEquals(listOf("Camera", "Webcam viewer"), search("CAM"))
+        assertEquals(listOf("Maps"), search("maps "))
+        assertEquals(emptyList<String>(), search("zzz"))
+    }
 }

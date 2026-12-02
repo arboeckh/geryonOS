@@ -208,7 +208,7 @@ fun DescentScreen(
                     val risen = risenOf(held).firstOrNull()
                     Text(
                         when {
-                            here == Circle.Wood -> "Turn the wheel to the right to go down."
+                            here == Circle.Wood -> "Turn the wheel to the left to go down."
                             risen != null -> "${risen.target.name} is risen · ${formatRemaining((risen.decision.until ?: now) - now)}. Tap it to cast it down."
                             held.isNotEmpty() -> "Tap one, and say the prayer."
                             here == Circle.Treachery -> "Nothing here can be raised."
