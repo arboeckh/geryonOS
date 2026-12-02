@@ -209,6 +209,7 @@ class DnsVpnService : VpnService() {
             when (val verdict = DnsFilter.handle(packet.payload, geryon.blocks.policy.value, systemHost = privateDnsHost)) {
                 is DnsVerdict.Reply -> write(packet.reply(verdict.message))
                 is DnsVerdict.Forward -> scope.launch { forward(packet, verdict) }
+                is DnsVerdict.Rewrite -> scope.launch { rewrite(packet, verdict) }
                 DnsVerdict.Drop -> Unit
             }
         }
@@ -221,6 +222,12 @@ class DnsVpnService : VpnService() {
                 else -> answer
             }
             if (active) write(packet.reply(reply))
+        }
+
+        private fun rewrite(packet: UdpPacket, verdict: DnsVerdict.Rewrite) {
+            val q = verdict.query
+            val answer = askUpstream(DnsMessage.query(q.id, verdict.target, q.type))
+            if (active) write(packet.reply(DnsFilter.rewriteReply(q, answer)))
         }
 
         /** Tries each upstream in turn. A fresh socket per query follows network changes. */

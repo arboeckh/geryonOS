@@ -68,6 +68,10 @@ final class AppModel {
     private(set) var notificationsAllowed = true
     /// Why Screen Time was last refused, for the wards page.
     private(set) var screenTimeError: String?
+    /// Whether the filtering DNS is saved and switched on.
+    private(set) var dnsStatus: FilteredDNS.Status = .missing
+    /// Why the filtering DNS couldn't be saved, for the wards page.
+    private(set) var dnsError: String?
 
     let nfcAvailable = NFCNDEFReaderSession.readingAvailable
     private let tags = TagSession()
@@ -138,6 +142,7 @@ final class AppModel {
             let settings = await UNUserNotificationCenter.current().notificationSettings()
             notificationsAllowed = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
         }
+        Task { dnsStatus = await FilteredDNS.status() }
         enforce()
     }
 
@@ -261,6 +266,16 @@ final class AppModel {
             screenTimeError = "Screen Time wasn't allowed: \(error.localizedDescription)"
         }
         refreshPermissions()
+    }
+
+    /// Saves the filtering DNS. The user still has to switch it on in Settings.
+    func raiseDNS() async {
+        do {
+            dnsStatus = try await FilteredDNS.install()
+            dnsError = nil
+        } catch {
+            dnsError = "The DNS couldn't be set: \(error.localizedDescription)"
+        }
     }
 
     func allowNotifications() async {

@@ -54,11 +54,25 @@ struct WardsScreen: View {
                 Entry(
                     title: "Website blocker",
                     about: model.screenTimeApproved
-                        ? "Standing. Keeps the sites out of Safari."
+                        ? "Standing. Keeps adult sites, and the sites of locked apps, out of Safari."
                         : "Down. It is part of Screen Time.",
                     standing: model.screenTimeApproved,
                     action: nil
                 ) {}
+                FadingRule()
+
+                Entry(
+                    title: "Filtered DNS",
+                    about: model.dnsError ?? {
+                        switch model.dnsStatus {
+                        case .on: "Standing. Every app's lookups pass through a family filter: adult sites are refused, and Google, Bing and DuckDuckGo only show safe results."
+                        case .off: "Set, but not switched on. In Settings, under General › VPN & Device Management › DNS, choose geryon."
+                        case .missing: "Down. Raise it, then choose geryon in Settings, under General › VPN & Device Management › DNS."
+                        }
+                    }(),
+                    standing: model.dnsStatus == .on,
+                    action: model.dnsStatus == .missing ? "Raise" : nil
+                ) { Task { await model.raiseDNS() } }
                 FadingRule()
 
                 Entry(
