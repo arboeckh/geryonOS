@@ -1,5 +1,79 @@
 # geryon for iOS
 
-Not started yet. Planned: a native Swift / SwiftUI app with the same bundle ID
-(`io.github.arboeckh.geryon`), using Core NFC for tags and the Screen Time APIs
-(FamilyControls, ManagedSettings, DeviceActivity) for blocking.
+A native SwiftUI port of the Android app: the same pit, prayer, restore scene and wards, the
+same rule engine and catalogue, and tags that work on both phones. Bundle ID
+`io.github.arboeckh.geryon`.
+
+## Building
+
+Needs Xcode 16 or later (built with 27.2) and iOS 17 or later.
+
+```bash
+cd ios && open Geryon.xcodeproj
+```
+
+The project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+(`brew install xcodegen`, then `xcodegen` in `ios/`). The generated project is committed, so
+building doesn't need it; regenerate after adding or moving files.
+
+From the command line, for the simulator (no signing needed):
+
+```bash
+cd ios && xcodebuild -project Geryon.xcodeproj -scheme Geryon -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build
+```
+
+The rule engine has its own tests, which run on the Mac:
+
+```bash
+cd ios/GeryonCore && swift test
+```
+
+### On a phone
+
+Running on an iPhone needs a paid Apple Developer account: Apple only signs the NFC and
+Family Controls (Screen Time) entitlements for paid teams. Set your team on all four targets
+(Signing & Capabilities, or `DEVELOPMENT_TEAM` in `project.yml`). Xcode registers the App Group
+`group.io.github.arboeckh.geryon` and the capabilities itself with automatic signing.
+
+Family Controls works on development builds as is. Distributing through TestFlight or the App
+Store needs Apple to approve the Family Controls (Distribution) entitlement first.
+
+The simulator can't read NFC, authorise Screen Time or recognise speech on the device. There,
+tapping the prayer's words says them, and tags can be faked with
+`xcrun simctl openurl booted geryon://tag/unlock-10` (or `.../restore`).
+
+## Layout
+
+- `GeryonCore/`: Swift package with the rule engine (`Model`, `Policy`, `Actions`, `BlockStore`),
+  the prayer follower and display helpers. A port of Android's `block/`, `prayer/PrayerFollower`
+  and `ui/Format`, with the same tests. `catalog.json` must stay identical to Android's; a test
+  checks.
+- `Geryon/`: the app. Screens match Android's `ui/` file for file (`UnlockScreen`, `PrayerScreen`
+  with the risen scene, `RestoredScreen`, `WardsScreen`), drawn with SwiftUI `Canvas`.
+- `Shared/ScreenTime.swift`: compiled into the app and the extensions. Turns the policy into
+  Screen Time shields and schedules the end of each grant.
+- `GeryonMonitor/`, `GeryonShield/`, `GeryonShieldAction/`: the Screen Time extensions.
+
+## How it differs from Android
+
+iOS gives apps far less reach, so a few things work differently:
+
+- **Blocking** is Screen Time, not an accessibility service. iOS never tells an app which apps
+  are installed: it hands out an opaque token for each app the user picks. So on the wards page,
+  under *App blocker → Choose*, each catalogue target is pointed out once (YouTube is this app,
+  and so on). Blocked apps then show geryon's shield. Websites need no picking: the catalogue's
+  domains go to Safari's content filter (at most 50, always-blocked categories first; the
+  DNS-over-HTTPS hosts only matter to Android's DNS VPN and are left out).
+- **Grants end while geryon is closed.** A Device Activity schedule wakes the monitor extension
+  when each grant runs out, and it puts the shield back. Screen Time won't schedule anything under
+  15 minutes, so shorter grants use the warning that comes before the end of a 15-minute interval.
+- **Pray to unlock on the shield** can't open geryon directly (Apple doesn't allow it). It
+  leaves a notification that opens the prayer for that app.
+- **The prayer** is heard by Apple's speech recogniser with on-device recognition required, so
+  nothing leaves the phone, instead of Vosk. Phones that can't recognise English offline say so
+  rather than send the audio away.
+- **Tags** are read only while the app asks: *Read a tag* under the pit opens iOS's NFC sheet.
+  Written tags hold `geryon://tag/<id>` plus an Android Application Record, so one tag works on
+  both phones. A tag tapped while geryon is closed reaches it only if iOS's background tag reading
+  hands the custom URL to it (not tested); a Shortcuts automation ("When NFC tag is scanned" →
+  open `geryon://tag/restore`) is a reliable way to make that work.

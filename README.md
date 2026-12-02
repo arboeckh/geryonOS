@@ -4,7 +4,7 @@
 NFC-tag app control. Tap the phone on a tag to trigger behaviour.
 
 - `android/`: Kotlin + Compose
-- `ios/`: Swift + SwiftUI (not started)
+- `ios/`: Swift + SwiftUI (see [ios/README.md](ios/README.md))
 
 App ID `io.github.arboeckh.geryon` · tags hold `geryon://tag/<id>`
 
@@ -15,6 +15,11 @@ Needs JDK 17 and the Android SDK (platform 37.2), with `sdk.dir` set in `android
 ```bash
 cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew :app:installDebug
 ```
+
+## iOS
+
+Needs Xcode 16 or later. Open `ios/Geryon.xcodeproj`; building, the Screen Time extensions and
+how the iPhone version differs from Android are in [ios/README.md](ios/README.md).
 
 ## The app
 

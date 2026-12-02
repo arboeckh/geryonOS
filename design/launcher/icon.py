@@ -1,7 +1,9 @@
 """The launcher mark: the pit from above, with one red seal on its rim.
 
 Run it here; it writes ic_launcher_foreground.xml and ic_launcher_monochrome.xml (copy them into
-android/app/src/main/res/drawable/) and icon.svg, a preview inside the round mask.
+android/app/src/main/res/drawable/), icon.svg, a preview inside the round mask, and icon_ios.svg,
+the square iOS icon (rasterise it to ios/Geryon/Resources/Assets.xcassets/AppIcon.appiconset/icon.png
+with render_ios_icon.sh).
 """
 import math, sys
 PAPER="#DDD6C6"; INK="#17130F"; RED="#8C1710"; PITCH="#070605"
@@ -54,6 +56,16 @@ def vector(items, mono=False):
         else: o.append(f'    <path android:strokeColor="{col}" android:strokeWidth="{w}" android:pathData="{d}" />')
     o.append('</vector>'); return "\n".join(o)+"\n"
 items=build()
+def ios_svg(items):
+    """Full bleed: iOS masks the corners itself, so the paper runs to the edge of the square."""
+    o=['<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="17 17 74 74">']
+    o.append('<defs><radialGradient id="g" cx="50%" cy="46%" r="60%"><stop offset="0" stop-color="#E7E1D2"/><stop offset="1" stop-color="#CFC7B3"/></radialGradient></defs>')
+    o.append('<rect x="17" y="17" width="74" height="74" fill="url(#g)"/>')
+    for kind,d,col,w in items:
+        if kind=="fill": o.append(f'<path d="{d}" fill="{col}"/>')
+        else: o.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w}"/>')
+    o.append('</svg>'); return "\n".join(o)
 open("icon.svg","w").write(svg(items))
+open("icon_ios.svg","w").write(ios_svg(items))
 open("ic_launcher_foreground.xml","w").write(vector(items))
 open("ic_launcher_monochrome.xml","w").write(vector(items, mono=True))

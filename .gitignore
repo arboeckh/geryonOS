@@ -1,3 +1,9 @@
 .DS_Store
 *.iml
 .idea/
+
+# iOS
+ios/build/
+ios/GeryonCore/.build/
+xcuserdata/
+*.xcuserstate
