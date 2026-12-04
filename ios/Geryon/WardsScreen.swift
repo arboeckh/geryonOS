@@ -3,115 +3,115 @@ import GeryonCore
 import SwiftUI
 import UIKit
 
-/// The only page besides the pit: what is guarding the phone, and the two tags. Nothing here
-/// decides what is blocked; that is fixed.
+/// What is guarding the phone, and the two tags. Nothing here decides what is blocked; that is
+/// fixed.
 struct WardsScreen: View {
     @Bindable var model: AppModel
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                PageHeader(title: "Wards", onBack: { model.back() })
-                Spacer().frame(height: 18)
+                DayHeader(title: "Wards", onBack: { model.back() })
 
-                if model.state.basePaused {
-                    Entry(title: "The block is paused", about: "Nothing but the always-locked is being held.", standing: false, action: "Resume") {
-                        model.resumeBase()
-                    }
-                    FadingRule()
-                }
-
-                Entry(
-                    title: "Screen Time",
-                    about: model.screenTimeApproved
-                        ? "Standing. geryon may hold apps and sites behind its shield."
-                        : model.screenTimeError ?? "Down. geryon needs Screen Time to lock anything.",
-                    standing: model.screenTimeApproved,
-                    action: model.screenTimeApproved ? nil : "Raise"
-                ) { Task { await model.raiseScreenTime() } }
-                FadingRule()
-
-                let chosen = model.appChoices.count
-                let all = model.policy.index.grantableTargets().count
-                Entry(
-                    title: "App blocker",
-                    about: chosen == 0
-                        ? "Down. iOS only tells geryon about apps you point out: show it which ones they are."
-                        : "Standing over \(chosen) of \(all). Shields them the moment they open.",
-                    standing: model.screenTimeApproved && chosen > 0,
-                    action: model.screenTimeApproved ? "Choose" : nil
-                ) { model.push(.apps) }
-                if model.screenTimeApproved && !model.notificationsAllowed {
-                    Entry(
-                        title: "Notifications are off",
-                        about: "The shield's “Pray to unlock” can't call geryon up without them.",
-                        standing: false,
-                        action: "Allow"
-                    ) { Task { await model.allowNotifications() } }
-                }
-                FadingRule()
-
-                Entry(
-                    title: "Website blocker",
-                    about: model.screenTimeApproved
-                        ? "Standing. Keeps adult sites, and the sites of locked apps, out of Safari."
-                        : "Down. It is part of Screen Time.",
-                    standing: model.screenTimeApproved,
-                    action: nil
-                ) {}
-                FadingRule()
-
-                Entry(
-                    title: "Filtered DNS",
-                    about: model.dnsError ?? {
-                        switch model.dnsStatus {
-                        case .on: "Standing. Every app's lookups pass through a family filter: adult sites are refused, and Google, Bing and DuckDuckGo only show safe results."
-                        case .off: "Set, but not switched on. In Settings, under General › VPN & Device Management › DNS, choose geryon."
-                        case .missing: "Down. Raise it, then choose geryon in Settings, under General › VPN & Device Management › DNS."
+                DayCard {
+                    if model.state.basePaused {
+                        Entry(title: "The block is paused", about: "Nothing but the always-locked is being held.", standing: false, action: "Resume") {
+                            model.resumeBase()
                         }
-                    }(),
-                    standing: model.dnsStatus == .on,
-                    action: model.dnsStatus == .missing ? "Raise" : nil
-                ) { Task { await model.raiseDNS() } }
-                FadingRule()
+                    }
 
-                Entry(
-                    title: "Tag reader",
-                    about: model.nfcAvailable
-                        ? "Standing. Tap “Read a tag” under the pit, then hold a tag to the top of the phone."
-                        : "This phone can't read tags.",
-                    standing: model.nfcAvailable,
-                    action: model.nfcAvailable ? "Read" : nil
-                ) {
-                    model.back()
-                    model.readTag()
+                    Entry(
+                        title: "Screen Time",
+                        about: model.screenTimeApproved
+                            ? "Standing. geryon may hold apps and sites behind its shield."
+                            : model.screenTimeError ?? "Down. geryon needs Screen Time to lock anything.",
+                        standing: model.screenTimeApproved,
+                        action: model.screenTimeApproved ? nil : "Raise"
+                    ) { Task { await model.raiseScreenTime() } }
+
+                    let chosen = model.appChoices.count
+                    let all = model.policy.index.grantableTargets().count
+                    Entry(
+                        title: "App blocker",
+                        about: chosen == 0
+                            ? "Down. iOS only tells geryon about apps you point out: show it which ones they are."
+                            : "Standing over \(chosen) of \(all). Shields them the moment they open.",
+                        standing: model.screenTimeApproved && chosen > 0,
+                        action: model.screenTimeApproved ? "Choose" : nil
+                    ) { model.push(.apps) }
+
+                    Entry(
+                        title: "Website blocker",
+                        about: model.screenTimeApproved
+                            ? "Standing. Keeps adult sites, and the sites of locked apps, out of Safari."
+                            : "Down. It is part of Screen Time.",
+                        standing: model.screenTimeApproved,
+                        action: nil
+                    ) {}
+
+                    Entry(
+                        title: "Filtered DNS",
+                        about: model.dnsError ?? {
+                            switch model.dnsStatus {
+                            case .on: "Standing. Every app's lookups pass through a family filter: adult sites are refused, and Google, Bing and DuckDuckGo only show safe results."
+                            case .off: "Set, but not switched on. In Settings, under General › VPN & Device Management › DNS, choose geryon."
+                            case .missing: "Down. Raise it, then choose geryon in Settings, under General › VPN & Device Management › DNS."
+                            }
+                        }(),
+                        standing: model.dnsStatus == .on,
+                        action: model.dnsStatus == .missing ? "Raise" : nil
+                    ) { Task { await model.raiseDNS() } }
+
+                    Entry(
+                        title: "Tag reader",
+                        about: model.nfcAvailable
+                            ? "Standing. Tap the tag symbol at the top of the first page, then hold a tag to the top of the phone."
+                            : "This phone can't read tags.",
+                        standing: model.nfcAvailable,
+                        action: model.nfcAvailable ? "Read" : nil
+                    ) {
+                        model.back()
+                        model.readTag()
+                    }
+
+                    Entry(
+                        title: "Home screen",
+                        about: "iOS keeps its own home screen. Put geryon in the dock to come here first.",
+                        standing: nil,
+                        action: nil
+                    ) {}
                 }
 
-                Spacer().frame(height: 30)
-                Text("Tags").engraved(.titleLarge).frame(maxWidth: .infinity)
-                OrnamentRule().frame(maxWidth: 200).padding(.top, 4).padding(.bottom, 10)
-                Entry(title: "Unlock tag", about: "Calls up the circle, to raise one app by the prayer.", standing: nil, action: "Write") {
-                    model.startWriting(Defaults.grantTagId)
+                Text("Tags")
+                    .font(DayType.headline)
+                    .foregroundStyle(Daybreak.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 6)
+                    .padding(.top, 24)
+                    .padding(.bottom, 10)
+                DayCard {
+                    Entry(title: "Unlock tag", about: "Opens the way down, to raise one app by the prayer.", standing: nil, action: "Write") {
+                        model.startWriting(Defaults.grantTagId)
+                    }
+                    Entry(title: "Restore tag", about: "Casts everything down and locks it again.", standing: nil, action: "Write") {
+                        model.startWriting(Defaults.restoreTagId)
+                    }
                 }
-                FadingRule()
-                Entry(title: "Restore tag", about: "Breaks the circle. Everything is cast down and locked again.", standing: nil, action: "Write") {
-                    model.startWriting(Defaults.restoreTagId)
-                }
-                Spacer().frame(height: 24)
                 Text("Any NFC tag will do. Writing one replaces whatever it held, and the same tag works on Android.")
-                    .engraved(.bodySmall, italic: true, color: Engraved.faded)
+                    .font(DayType.small)
+                    .foregroundStyle(Daybreak.muted)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
-                Spacer().frame(height: 24)
+                    .padding(.vertical, 20)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 20)
         }
-        .paper()
+        .background(Daybreak.morning.ignoresSafeArea())
     }
 }
 
-/// A line of the page: a mark (ink when `standing`, a red ring when not, none when nil), what it
-/// is, and at most one thing to do about it.
+/// A line of a card: a mark (gold when `standing`, a ring of warning when not, none when nil), what
+/// it is, and at most one thing to do about it.
 private struct Entry: View {
     var title: String
     var about: String
@@ -122,27 +122,24 @@ private struct Entry: View {
     var body: some View {
         let row = HStack(spacing: 14) {
             if let standing {
-                Canvas { context, size in
-                    let r = min(size.width, size.height) / 2
-                    let c = CGPoint(x: size.width / 2, y: size.height / 2)
-                    func disc(_ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2)) }
+                Group {
                     if standing {
-                        context.fill(disc(r * 0.5), with: .color(Engraved.ink))
-                        context.stroke(disc(r - 0.5), with: .color(Engraved.ink), lineWidth: 1)
+                        Circle().fill(Daybreak.gold)
                     } else {
-                        context.stroke(disc(r - 1), with: .color(Engraved.red), lineWidth: 1.75)
+                        Circle().strokeBorder(Daybreak.alarm, lineWidth: 2)
                     }
                 }
-                .frame(width: 14, height: 14)
+                .frame(width: 12, height: 12)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).engraved(.titleMedium, color: standing == false ? Engraved.red : Engraved.ink)
-                Text(about).engraved(.bodySmall, italic: true, color: Engraved.faded)
+                Text(title).font(DayType.title).foregroundStyle(standing == false ? Daybreak.alarm : Daybreak.ink)
+                Text(about).font(DayType.small).foregroundStyle(Daybreak.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let action { Text(action).engraved(.labelMedium, color: Engraved.red) }
+            if let action { Text(action).font(DayType.label).foregroundStyle(Daybreak.bronze) }
         }
-        .padding(.vertical, 14)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
 
         if let action {
@@ -163,11 +160,14 @@ struct AppsScreen: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                PageHeader(title: "The apps", onBack: { model.back() })
+                DayHeader(title: "The apps", onBack: { model.back() })
                 Text("Show geryon which app on this phone each of these is. It can't see your apps by itself.")
-                    .engraved(.bodySmall, italic: true, color: Engraved.faded)
+                    .font(DayType.small)
+                    .foregroundStyle(Daybreak.muted)
                     .multilineTextAlignment(.center)
-                    .padding(.vertical, 14)
+                    .padding(.horizontal, 6)
+                    .padding(.bottom, 14)
+                DayCard {
                 ForEach(model.policy.index.grantableTargets()) { target in
                     let picked = model.appChoices[target.id]
                     Button {
@@ -177,32 +177,33 @@ struct AppsScreen: View {
                         HStack(spacing: 14) {
                             TargetIcon(target: target, size: 34, dimmed: picked == nil)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(target.name).engraved(.titleMedium)
+                                Text(target.name).font(DayType.title).foregroundStyle(Daybreak.ink)
                                 if let picked {
                                     HStack(spacing: 6) {
                                         ForEach(Array(picked.applicationTokens.prefix(4)), id: \.self) { token in
                                             Label(token).labelStyle(.iconOnly).frame(width: 18, height: 18)
                                         }
-                                        Text(count(picked)).engraved(.bodySmall, italic: true, color: Engraved.faded)
+                                        Text(count(picked)).font(DayType.small).foregroundStyle(Daybreak.muted)
                                     }
                                 } else {
-                                    Text("Not pointed out").engraved(.bodySmall, italic: true, color: Engraved.red)
+                                    Text("Not pointed out").font(DayType.small).foregroundStyle(Daybreak.alarm)
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(picked == nil ? "Choose" : "Change").engraved(.labelMedium, color: Engraved.red)
+                            Text(picked == nil ? "Choose" : "Change").font(DayType.label).foregroundStyle(Daybreak.bronze)
                         }
+                        .padding(.horizontal, 18)
                         .padding(.vertical, 12)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    FadingRule()
+                }
                 }
                 Spacer().frame(height: 24)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 20)
         }
-        .paper()
+        .background(Daybreak.morning.ignoresSafeArea())
         .familyActivityPicker(
             headerText: picking.map { "Which is \($0.name)?" },
             footerText: "Pick its app. Its website is held by itself.",
@@ -223,7 +224,7 @@ struct AppsScreen: View {
 }
 
 /// Waiting for a tag to be held to the phone (iOS shows its own sheet over this page). Whatever is
-/// held there is written as `tagName`; then the rings close on a red seal and the page goes back.
+/// held there is written as `tagName`; then the cross lights and the page goes back by itself.
 struct WriteTagScreen: View {
     var tagName: String
     var nfcAvailable: Bool
@@ -233,52 +234,62 @@ struct WriteTagScreen: View {
     var onBack: () -> Void
 
     @State private var start = Date()
+    @State private var lit: Double = 0
 
     var body: some View {
         VStack(spacing: 0) {
-            PageHeader(title: tagName.prefix(1).uppercased() + tagName.dropFirst(), onBack: onBack)
+            DayHeader(title: tagName.prefix(1).uppercased() + tagName.dropFirst(), onBack: onBack)
             Spacer()
-            TimelineView(.animation) { timeline in
-                let t = timeline.date.timeIntervalSince(start)
-                Canvas { context, size in
-                    let r = min(size.width, size.height) / 2
-                    let c = CGPoint(x: size.width / 2, y: size.height / 2)
-                    func disc(_ radius: CGFloat) -> Path { Path(ellipseIn: CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2)) }
-                    let seal = written ? 1.0 : 0.0
-                    // Rings going out from the phone, one after another, thinning as they go.
-                    if nfcAvailable && !written {
+            ZStack {
+                // Rings going out from the phone, one after another, thinning as they go.
+                TimelineView(.animation) { timeline in
+                    let t = timeline.date.timeIntervalSince(start)
+                    Canvas { context, size in
+                        guard nfcAvailable else { return }
+                        let r = min(size.width, size.height) / 2
+                        let c = CGPoint(x: size.width / 2, y: size.height / 2)
                         for i in 0..<4 {
                             let p = (t / 2.6 + Double(i) / 4).truncatingRemainder(dividingBy: 1)
-                            context.stroke(disc(r * mix(0.24, 1, easeOut(p, 2))), with: .color(Engraved.ink.opacity(0.75 * (1 - p))), lineWidth: mix(2, 0.5, p))
+                            let rad = r * mix(0.3, 1, easeOut(p, 2))
+                            let ring = Path(ellipseIn: CGRect(x: c.x - rad, y: c.y - rad, width: rad * 2, height: rad * 2))
+                            context.stroke(ring, with: .color(Daybreak.gold.opacity(0.8 * (1 - p) * (1 - lit))), lineWidth: mix(2, 0.5, p))
                         }
                     }
-                    context.stroke(disc(r * 0.24), with: .color(Engraved.ink), lineWidth: 2)
-                    context.stroke(disc(r * 0.2), with: .color(Engraved.ink.opacity(0.55)), lineWidth: 0.75)
-                    if written {
-                        context.fill(disc(r * 0.24), with: .color(Engraved.red))
-                        drawRays(context, origin: c, inner: r * 0.3, outer: r * 0.95, color: Engraved.ink.opacity(0.6 * seal), count: 48)
-                    }
-                    drawLozenge(context, at: c, half: 4, color: written ? Engraved.bone : Engraved.ink)
                 }
+                SunCross(disc: 84 + 36 * lit, light: .day)
             }
-            .frame(width: 240, height: 240)
-            .animation(.easeInOut(duration: 0.6), value: written)
+            .frame(width: 260, height: 260)
             Spacer().frame(height: 28)
             Text(written ? "It is written." : nfcAvailable ? "Hold a tag to the top of the phone" : "This phone can't write tags")
-                .engraved(.headlineSmall, color: nfcAvailable ? Engraved.ink : Engraved.red)
+                .font(DayType.headline)
+                .foregroundStyle(nfcAvailable ? Daybreak.ink : Daybreak.alarm)
                 .multilineTextAlignment(.center)
             Spacer().frame(height: 8)
             Text(error ?? (written ? "This is now the \(tagName)." : "It becomes the \(tagName). Whatever it held is replaced."))
-                .engraved(.bodyMedium, italic: true, color: error != nil ? Engraved.red : Engraved.faded)
+                .font(DayType.body)
+                .foregroundStyle(error != nil ? Daybreak.alarm : Daybreak.muted)
                 .multilineTextAlignment(.center)
-            if nfcAvailable && !written { QuietButton(text: error == nil ? "Start again" : "Try again", color: Engraved.red, action: onRetry) }
+            if nfcAvailable && !written {
+                Button(action: onRetry) {
+                    Text(error == nil ? "Start again" : "Try again")
+                        .font(DayType.label)
+                        .foregroundStyle(Daybreak.bronze)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 14)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 8)
+            }
             Spacer()
             Spacer()
         }
-        .padding(.horizontal, 24)
-        .paper()
+        .padding(.horizontal, 20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Daybreak.morning.ignoresSafeArea())
         .onChange(of: written) { _, isWritten in
             guard isWritten else { return }
+            withAnimation(.easeInOut(duration: 0.6)) { lit = 1 }
             Haptics.confirm()
             Task {
                 try? await Task.sleep(for: .milliseconds(1_700))

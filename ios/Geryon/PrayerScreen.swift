@@ -15,14 +15,7 @@ struct PrayerScreen: View {
     var onClose: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
-    @State private var follower = PrayerFollower()
-    @State private var listener: PrayerListener?
-    @State private var progress = 0
-    @State private var level = 0.0
-    @State private var listening = false
-    @State private var error: String?
-    @State private var granted = PrayerListener.permitted
-    @State private var refused = false
+    @State private var hearing = PrayerHearing()
     @State private var done = false
     @State private var failure: String?
     @State private var started = Date()
@@ -31,6 +24,7 @@ struct PrayerScreen: View {
     @State private var glory = (from: 0.22, to: 0.22, at: Date())
 
     private var total: Int { JesusPrayer.spoken.count }
+    private var progress: Int { hearing.progress }
 
     var body: some View {
         GeometryReader { geo in
@@ -66,22 +60,17 @@ struct PrayerScreen: View {
             Engraved.bone.opacity(veil).ignoresSafeArea().allowsHitTesting(false)
         }
         .onAppear { withAnimation(.easeInOut(duration: 0.7)) { veil = 0 } }
-        .task { await begin() }
+        .task { await hearing.begin() }
         .onChange(of: scenePhase) { _, phase in
             // The permission may have been given in Settings while we were away.
-            if phase == .active, !done, listener == nil { Task { await begin() } }
-            if phase != .active { stopListening() }
+            if phase == .active, !done { Task { await hearing.begin() } }
+            if phase != .active { hearing.stop() }
         }
         .onChange(of: progress) { old, new in
             glory = (from: 0.22 + 0.78 * Double(old) / Double(total), to: 0.22 + 0.78 * Double(new) / Double(total), at: Date())
-            if new > old { Haptics.tick() }
             if new >= total, !done { finish() }
         }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = false
-            stopListening()
-        }
+        .onDisappear { hearing.stop() }
     }
 
     private func prayer(crossAt: CGFloat, unit: CGFloat) -> some View {
@@ -108,25 +97,23 @@ struct PrayerScreen: View {
                 #if targetEnvironment(simulator)
                 // The simulator can't recognise speech on the device: tapping says the next word.
                 .contentShape(Rectangle())
-                .onTapGesture { sayNextWord() }
+                .onTapGesture { hearing.sayNextWord() }
                 #endif
 
             Group {
-                if !granted {
-                    Caption(text: refused
+                if !hearing.granted {
+                    Caption(text: hearing.refused
                         ? "geryon needs the microphone and speech recognition to hear the prayer. They are only used on this screen, and nothing leaves the phone."
                         : "Waiting for the microphone…")
-                    if refused {
-                        QuietButton(text: "Open settings", color: Engraved.red) {
-                            UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
-                        }
+                    if hearing.refused {
+                        QuietButton(text: "Open settings", color: Engraved.red) { PrayerHearing.openSettings() }
                     }
-                } else if let error {
+                } else if let error = hearing.error {
                     Caption(text: error)
-                    QuietButton(text: "Try again", color: Engraved.red) { Task { await begin() } }
+                    QuietButton(text: "Try again", color: Engraved.red) { Task { await hearing.begin() } }
                 } else {
-                    VoiceLight(level: level, listening: listening)
-                    Caption(text: progress >= total ? "Amen" : !listening ? "Preparing…" : progress == 0 ? "Say it aloud" : "Listening")
+                    VoiceLight(level: hearing.level, listening: hearing.listening)
+                    Caption(text: progress >= total ? "Amen" : !hearing.listening ? "Preparing…" : progress == 0 ? "Say it aloud" : "Listening")
                 }
             }
             Spacer().frame(height: 20)
@@ -135,55 +122,8 @@ struct PrayerScreen: View {
         .padding(.vertical, 8)
     }
 
-    private func begin() async {
-        guard !done, listener == nil else { return }
-        if !PrayerListener.permitted {
-            if PrayerListener.refused {
-                refused = true
-                granted = false
-                return
-            }
-            granted = await PrayerListener.askPermission()
-            refused = !granted
-            guard granted else { return }
-        }
-        granted = true
-        error = nil
-        let l = PrayerListener(follower: follower)
-        l.onHearing = { p, lvl in
-            listening = true
-            level = lvl
-            if p > progress { progress = p }
-        }
-        do {
-            try l.start()
-            listener = l
-        } catch {
-            #if targetEnvironment(simulator)
-            self.error = "The simulator can't hear the prayer. Tap its words to say them."
-            #else
-            self.error = error.localizedDescription
-            #endif
-        }
-    }
-
-    #if targetEnvironment(simulator)
-    private func sayNextWord() {
-        guard progress < total else { return }
-        follower.onFinal(JesusPrayer.spoken[progress])
-        progress = follower.progress
-    }
-    #endif
-
-    private func stopListening() {
-        listener?.stop()
-        listener = nil
-        listening = false
-        level = 0
-    }
-
     private func finish() {
-        stopListening()
+        hearing.stop()
         Haptics.confirm()
         Task { @MainActor in
             // Let the last word finish being written before the screen changes.

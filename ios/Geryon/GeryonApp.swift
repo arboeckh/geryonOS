@@ -1,50 +1,35 @@
 import GeryonCore
 import SwiftUI
 import UIKit
-import UserNotifications
 
 @main
 struct GeryonApp: App {
-    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             GeryonRoot(model: .shared)
-                // The page is light whatever the system theme.
-                .preferredColorScheme(.light)
                 .onOpenURL { AppModel.shared.open($0) }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { AppModel.shared.onActive() }
+            switch phase {
+            case .active: AppModel.shared.onActive()
+            // Leaving geryon closes the way down and the second tier.
+            case .background: AppModel.shared.onLeftForeground()
+            default: break
+            }
         }
     }
 }
 
-/// Only here for the shield's "Pray to unlock" notification, which opens the prayer when tapped.
-final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        UNUserNotificationCenter.current().delegate = self
-        return true
-    }
-
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let link = response.notification.request.content.userInfo["url"] as? String, let url = URL(string: link) else { return }
-        await MainActor.run { AppModel.shared.open(url) }
-    }
-
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner]
-    }
-}
-
-/// The whole app: the pit, the prayer said over it, the wards, and the scene a restore tag plays over them.
+/// The whole app: the home screen in the light with its tiers below, the way down a tag opens and
+/// the prayer said there, the wards, and the scene a restore tag plays over them all.
 struct GeryonRoot: View {
     @Bindable var model: AppModel
 
     var body: some View {
         ZStack {
-            Engraved.paper.ignoresSafeArea()
+            Daybreak.page.ignoresSafeArea()
             screen(model.top)
                 .id(key(model.top))
                 .transition(.opacity)
@@ -58,12 +43,15 @@ struct GeryonRoot: View {
             }
         }
         .animation(model.lastMoveCuts ? nil : .easeInOut(duration: 0.32), value: key(model.top))
+        // The pages are light whatever the system theme; below, they are dark.
+        .preferredColorScheme(model.top == .descent ? .dark : .light)
     }
 
     /// Screens of the same kind are one screen to the transition.
     private func key(_ s: Screen) -> String {
         switch s {
-        case .pit: "pit"
+        case .home: "home"
+        case .descent: "descent"
         case .pray: "pray"
         case .wards: "wards"
         case .apps: "apps"
@@ -74,8 +62,10 @@ struct GeryonRoot: View {
     @ViewBuilder
     private func screen(_ s: Screen) -> some View {
         switch s {
-        case .pit:
-            pit
+        case .home:
+            HomeScreen(model: model).id(model.homecomings)
+        case .descent:
+            descent
         case let .pray(targetId, minutes):
             if let target = model.policy.index.targets[targetId] {
                 PrayerScreen(
@@ -84,10 +74,7 @@ struct GeryonRoot: View {
                     onPrayed: { model.grant(target.id, minutes: minutes) },
                     onOpenTarget: {
                         model.back()
-                        if let domain = target.domains.first, let url = URL(string: "https://\(domain)") {
-                            // Opens the app itself when it is installed (universal links), else the site.
-                            UIApplication.shared.open(url)
-                        }
+                        model.openTarget(target)
                     },
                     onClose: { model.back() }
                 )
@@ -111,13 +98,13 @@ struct GeryonRoot: View {
         }
     }
 
-    private var pit: some View {
+    private var descent: some View {
         let policy = model.policy
         let state = model.state
+        // The tag says what it offers, and for how long to begin with.
         let tag = model.tagGrant
-        let all = policy.index.grantableTargets()
         let offered = tag.map { Set($0.options.map(\.id)) }
-        let tiles = all.filter { offered?.contains($0.id) ?? true }.map { target in
+        let tiles = policy.index.grantableTargets().filter { offered?.contains($0.id) ?? true }.map { target in
             LockTile(
                 target: target,
                 decision: policy.decide(target: target, now: model.now),
@@ -125,8 +112,9 @@ struct GeryonRoot: View {
             )
         }
         let chosen = tag?.minutes ?? model.minutes
-        return UnlockScreen(
+        return DescentScreen(
             tiles: tiles,
+            turn: $model.descentTurn,
             minutes: chosen,
             now: model.now,
             onMinutes: { m in
@@ -134,14 +122,7 @@ struct GeryonRoot: View {
             },
             onPray: { model.pray($0.id, minutes: chosen) },
             onLockAgain: { model.endGrant($0.id) },
-            onWards: { model.push(.wards) },
-            onReadTag: model.nfcAvailable ? { model.readTag() } : nil,
-            summons: model.summons,
-            wardsDown: model.wardsDown,
-            notice: model.notice?.text,
-            // Only worth saying when the tag holds some of them back.
-            tagName: tiles.count < all.count ? tag?.name : nil,
-            onShowAll: { model.tagGrant = nil }
+            onLeave: { model.back() }
         )
     }
 }
