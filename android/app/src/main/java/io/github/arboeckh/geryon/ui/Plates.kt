@@ -6,13 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,32 +22,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-
-/** A pushed page's heading: back on the left, small capitals in the middle, the ornament under. */
-@Composable
-fun PageHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, color: Color = Engraved.Ink) {
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .size(48.dp)
-                    .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(GeryonIcons.Back, contentDescription = "Back", tint = color)
-            }
-            Text(
-                title,
-                style = MaterialTheme.typography.titleLarge,
-                color = color,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
-            )
-        }
-        OrnamentRule(Modifier.widthIn(max = 260.dp), color = color)
-    }
-}
 
 /**
  * The main thing to do: a block of ink with a hairline struck round it, which gives a little

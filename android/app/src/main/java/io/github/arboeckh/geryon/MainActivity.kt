@@ -20,7 +20,6 @@ import io.github.arboeckh.geryon.ui.AppModel
 import io.github.arboeckh.geryon.ui.GeryonRoot
 import io.github.arboeckh.geryon.ui.GeryonTheme
 import io.github.arboeckh.geryon.ui.NfcStatus
-import io.github.arboeckh.geryon.ui.PrayerPrefs
 import io.github.arboeckh.geryon.ui.isHomeApp
 
 class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
@@ -33,10 +32,7 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
         enableEdgeToEdge()
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)
         // Only on a fresh launch: after rotation the same intent would run the tag action twice.
-        if (savedInstanceState == null) {
-            handleTagIntent(intent)
-            handlePrayIntent(intent)
-        }
+        if (savedInstanceState == null) handleTagIntent(intent)
 
         setContent {
             GeryonTheme { GeryonRoot(model) }
@@ -65,7 +61,8 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
 
     override fun onStop() {
         super.onStop()
-        model.onLeftForeground()
+        // Turning the phone stops the activity too, but nobody has left.
+        if (!isChangingConfigurations) model.onLeftForeground()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -73,14 +70,6 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
         // The Home button, when geryon is the home screen.
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) model.goHome()
         handleTagIntent(intent)
-        handlePrayIntent(intent)
-    }
-
-    /** "Pray to unlock" on the block screen. */
-    private fun handlePrayIntent(intent: Intent?) {
-        if (intent?.action != ACTION_PRAY) return
-        val target = intent.getStringExtra(EXTRA_TARGET) ?: return
-        model.pray(target, PrayerPrefs(this).minutes)
     }
 
     /** The app was launched (or brought forward) by tapping a geryon tag. */
@@ -116,9 +105,6 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
     }
 
     companion object {
-        const val ACTION_PRAY = "io.github.arboeckh.geryon.action.PRAY"
-        const val EXTRA_TARGET = "target"
-
         private const val READER_FLAGS = NfcAdapter.FLAG_READER_NFC_A or
             NfcAdapter.FLAG_READER_NFC_B or
             NfcAdapter.FLAG_READER_NFC_F or

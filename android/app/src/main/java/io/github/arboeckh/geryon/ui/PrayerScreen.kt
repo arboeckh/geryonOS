@@ -1,13 +1,6 @@
 package io.github.arboeckh.geryon.ui
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.provider.Settings
-import android.util.Log
 import android.view.HapticFeedbackConstants
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -41,10 +34,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,18 +58,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import io.github.arboeckh.geryon.block.Target
 import io.github.arboeckh.geryon.prayer.JesusPrayer
-import io.github.arboeckh.geryon.prayer.PrayerFollower
-import io.github.arboeckh.geryon.prayer.listenForPrayer
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.catch
 
 /** What came of the finished prayer: [error] is set when the target could not be unlocked. */
 data class Unlocked(val error: String? = null)
@@ -100,62 +82,17 @@ fun PrayerScreen(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val follower = remember(target.id) { PrayerFollower() }
-    var progress by remember(target.id) { mutableIntStateOf(0) }
-    var level by remember { mutableFloatStateOf(0f) }
-    var listening by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var attempt by remember { mutableIntStateOf(0) }
 
     // Saved, so a rotation after the prayer doesn't ask for it again or unlock twice.
     var done by rememberSaveable(target.id) { mutableStateOf(false) }
     var failure by rememberSaveable(target.id) { mutableStateOf<String?>(null) }
 
-    fun micGranted() =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-
-    var granted by remember { mutableStateOf(micGranted()) }
-    var refused by remember { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        granted = it
-        refused = !it
-    }
-    LaunchedEffect(Unit) { if (!granted && !done) ask.launch(Manifest.permission.RECORD_AUDIO) }
-
-    DisposableEffect(Unit) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
-
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(lifecycle, granted, done, attempt) {
-        if (done) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            // The permission may have been given in system settings while we were away.
-            if (!micGranted()) return@repeatOnLifecycle
-            granted = true
-            error = null
-            try {
-                listenForPrayer(context, follower)
-                    .catch {
-                        if (it is CancellationException) throw it
-                        Log.e("PrayerScreen", "Listening failed", it)
-                        error = it.message ?: "Couldn't listen"
-                    }
-                    .collect {
-                        listening = true
-                        level = it.level
-                        if (it.progress > progress) {
-                            progress = it.progress
-                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                        }
-                    }
-            } finally {
-                listening = false
-                level = 0f
-            }
-        }
-    }
+    val hearing = rememberPrayerHearing(target.id, active = !done)
+    val progress = hearing.progress
+    val listening = hearing.listening
+    val error = hearing.error
+    val granted = hearing.granted
+    val refused = hearing.refused
 
     val prayed by rememberUpdatedState(onPrayed)
     LaunchedEffect(progress) {
@@ -168,7 +105,7 @@ fun PrayerScreen(
         done = true
     }
 
-    val voice by animateFloatAsState(level, tween(140), label = "voice")
+    val voice by animateFloatAsState(hearing.level, tween(140), label = "voice")
     // How far the glory has spread: a little to begin with, all of it at the last word.
     val glory by animateFloatAsState(
         0.22f + 0.78f * progress / JesusPrayer.spoken.size,
@@ -233,19 +170,12 @@ fun PrayerScreen(
                                 else "Waiting for the microphone…",
                             )
                             if (refused) {
-                                QuietButton("Open app settings", color = Engraved.Red, onClick = {
-                                    context.startActivity(
-                                        Intent(
-                                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                            "package:${context.packageName}".toUri(),
-                                        ),
-                                    )
-                                })
+                                QuietButton("Open app settings", color = Engraved.Red, onClick = { openAppInfo(context, context.packageName) })
                             }
                         }
                         error != null -> {
                             Caption(error.orEmpty())
-                            QuietButton("Try again", color = Engraved.Red, onClick = { attempt++ })
+                            QuietButton("Try again", color = Engraved.Red, onClick = hearing.retry)
                         }
                         else -> {
                             VoiceLight(voice, listening)

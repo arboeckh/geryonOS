@@ -3,36 +3,19 @@ package io.github.arboeckh.geryon.ui
 import android.text.format.DateFormat
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.max
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -46,43 +29,78 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.arboeckh.geryon.block.Decision
 import io.github.arboeckh.geryon.block.Layer
 import io.github.arboeckh.geryon.block.Target
 import kotlinx.coroutines.launch
@@ -90,396 +108,328 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 
-/** How tall the wood stands at the foot of the page, and the dark strip its name is written on. */
-private val WoodHeight = 116.dp
-private val WoodFloor = 62.dp
+/** The three heights of the home screen, from the light downwards. */
+const val AtLight = 0
+const val FirstTier = 1
+const val SecondTier = 2
+private const val Layers = 3
 
-/** The icons of the good apps keep a little of their colour, like a hand-tinted print. */
-private val HandTinted = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.5f) })
+/** The room at the top of the pages below the light, where the cross stays. */
+internal val LayerHeader = 196.dp
+
+/** The risen ones among [tiles], soonest to fall first. */
+fun risenOf(tiles: List<LockTile>): List<LockTile> =
+    tiles.filter { it.decision.layer == Layer.Grant }.sortedBy { it.decision.until }
 
 /**
- * Home, which is in the light: the hour, the cross in its glory, and under it the few apps that
- * are kept there. Every other app that has nothing held against it is a search, or "show all",
- * away. What is held is not here at all. At the foot of the page is the edge of the wood, and the
- * only way to the rest is to go in.
+ * The phone's home screen, read from top to bottom. At the top, the cross in its light, the hour
+ * and the three that belong there. A swipe down brings the first tier: what a phone is for.
+ * Another brings the threshold, where the Jesus Prayer opens the second: mail, the store and
+ * whatever else is reached for out of boredom. The cross stays over all of it, and the page grows
+ * dimmer the further down. What is held is not here at all, except while a prayer has it up.
  *
- * [apps] is null until the phone's apps have been read. [risen] are the held apps a prayer has
- * let up for a time: they stand here too until it runs out.
+ * [first] is null until the phone's apps have been read. [resets] goes up each time home is come
+ * back to afresh, which puts the page at [layer] with nothing else remembered.
  */
 @Composable
 fun HomeScreen(
-    apps: List<HomeApp>?,
-    /** The packages kept on the page; the rest are a search or "show all" away. */
-    kept: Set<String>,
-    onKeep: (HomeApp, Boolean) -> Unit,
-    /** Changes whenever home is come back to: the page goes back to the few, from the top. */
-    resetKey: Int,
+    first: List<HomeApp>?,
+    second: List<HomeApp>,
+    layer: Int,
+    onLayer: (Int) -> Unit,
+    resets: Int,
+    secondOpen: Boolean,
+    onPrayed: () -> Unit,
     risen: List<LockTile>,
     now: Long,
     onOpen: (HomeApp) -> Unit,
     onAppInfo: (HomeApp) -> Unit,
+    /** Moves an app up into the first tier, or down out of it. */
+    onMove: (HomeApp, up: Boolean) -> Unit,
     onOpenRisen: (Target) -> Unit,
-    onEnterWood: () -> Unit,
     onWards: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Something that should be guarding the phone isn't. */
-    wardsDown: Boolean = false,
-    /** Pressing Home already comes here. */
-    isHome: Boolean = true,
-    onMakeHome: () -> Unit = {},
+    /** Something in the wards wants looking at. */
+    wardsAttention: Boolean = false,
     /** What the last tag did, shown for a moment. */
     notice: String? = null,
 ) {
-    val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val insets = WindowInsets.safeDrawing.asPaddingValues()
-    val below = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
-    val focus = LocalFocusManager.current
-    val grid = rememberLazyGridState()
+    val pager = remember(resets) { PagerState(currentPage = layer) { Layers } }
+    val report by rememberUpdatedState(onLayer)
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { report(it) } }
+    val goTo = { page: Int -> scope.launch { pager.animateScrollToPage(page) }; Unit }
+    BackHandler(enabled = pager.currentPage > AtLight) { goTo(pager.currentPage - 1) }
 
-    var query by remember { mutableStateOf("") }
-    var focused by remember { mutableStateOf(false) }
-    var showAll by remember { mutableStateOf(false) }
-    val searching = focused || query.isNotBlank()
-    val all = apps.orEmpty()
-    val few = remember(all, kept) { all.filter { it.packageName in kept } }
-    val shown = remember(all, few, query, showAll) {
-        when {
-            query.isNotBlank() -> searchByName(all, query) { it.label }
-            // With nothing kept there would be nothing to open.
-            showAll || few.isEmpty() -> all
-            else -> few
-        }
-    }
-    val back = {
-        query = ""
-        showAll = false
-        focus.clearFocus()
-    }
-    BackHandler(enabled = searching || showAll) { back() }
-    LaunchedEffect(resetKey) {
-        back()
-        grid.scrollToItem(0)
-    }
-    val open = { app: HomeApp ->
-        onOpen(app)
-        back()
-    }
+    var query by remember(resets) { mutableStateOf("") }
+    var focused by remember(resets) { mutableStateOf(false) }
+    val searching = secondOpen && pager.currentPage == SecondTier && (focused || query.isNotEmpty())
+    val opened by animateFloatAsState(if (secondOpen) 1f else 0f, tween(900), label = "opened")
+    val crossSeen by animateFloatAsState(if (searching) 0f else 1f, tween(200), label = "cross")
 
-    // Going in: the wood rises over the page until there is nothing else, and then you are in it.
-    val sink = remember { Animatable(0f) }
-    val enter = {
-        if (sink.value == 0f && !sink.isRunning) {
-            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-            scope.launch {
-                sink.animateTo(1f, tween(1_150, easing = CubicBezierEasing(0.55f, 0f, 0.75f, 1f)))
-                onEnterWood()
-            }
-        }
-    }
+    Box(modifier.fillMaxSize()) {
+        // One sky and one cross behind every page: they change as the page is drawn down.
+        Descending(pager, { opened }, { crossSeen })
 
-    Box(
-        modifier.fillMaxSize().drawBehind {
-            drawPaper(HolyPaper)
-            val from = Offset(size.width / 2, size.height * 0.3f)
-            drawCircle(
-                Brush.radialGradient(0f to Color.White.copy(alpha = 0.6f), 1f to Color.White.copy(alpha = 0f), center = from, radius = size.width),
-                size.width,
-                from,
-            )
-        },
-    ) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
-            state = grid,
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 1f - sink.value * 1.6f },
-            contentPadding = PaddingValues(
-                start = 14.dp,
-                end = 14.dp,
-                top = insets.calculateTopPadding(),
-                bottom = max(below + WoodFloor + WoodHeight * 0.75f, keyboard + 16.dp),
-            ),
-        ) {
-            // While something is being looked for, the page is only the search and what it finds.
-            if (!searching) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "light") { Light(now, notice) }
-                if (!isHome) {
-                    // Until it is, the Home button still leads somewhere else: say so where it will be seen.
-                    item(span = { GridItemSpan(maxLineSpan) }, key = "make-home") {
-                        Box(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentAlignment = Alignment.Center) {
-                            QuietButton("Make this the home screen", onMakeHome, color = Engraved.Red)
+        VerticalPager(state = pager, modifier = Modifier.fillMaxSize(), pageNestedScrollConnection = carrySwipes(pager)) { page ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        // A page fades as it leaves, so that it doesn't drag its apps across the cross.
+                        val away = kotlin.math.abs(pager.currentPage - page + pager.currentPageOffsetFraction)
+                        alpha = (1f - away * 1.5f).coerceIn(0f, 1f)
+                    }
+                    .statusBarsPadding()
+                    .navigationBarsPadding(),
+            ) {
+                when (page) {
+                    AtLight -> LightPage(now, notice, wardsAttention, onWards, onDown = { goTo(FirstTier) })
+                    FirstTier -> FirstPage(first, risen, now, onOpen, onAppInfo, onMove, onOpenRisen, onDown = { goTo(SecondTier) })
+                    else -> Crossfade(secondOpen, animationSpec = tween(700), label = "second") { open ->
+                        if (open) {
+                            SecondPage(second, query, { query = it }, searching, { focused = it }, onOpen, onAppInfo, onMove)
+                        } else {
+                            Box(Modifier.fillMaxSize()) {
+                                PrayerGate(active = !secondOpen && pager.settledPage == SecondTier, onPrayed = onPrayed)
+                                RoundButton(Glyphs.Close, "Back up", { goTo(FirstTier) }, tint = Daybreak.DuskInk, modifier = Modifier.padding(4.dp))
+                            }
                         }
                     }
                 }
-                if (risen.isNotEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }, key = "risen") { RisenRow(risen, now, onOpenRisen) }
-                }
-            }
-            item(span = { GridItemSpan(maxLineSpan) }, key = "search") {
-                SearchField(
-                    query = query,
-                    onQuery = { query = it },
-                    searching = searching,
-                    onFocus = { focused = it },
-                    onGo = { shown.firstOrNull()?.let(open) },
-                    onClose = back,
-                    modifier = Modifier.padding(top = if (searching) 14.dp else 0.dp, bottom = 10.dp),
-                )
-            }
-            items(shown, key = { it.packageName }) { app ->
-                AppCell(
-                    app = app,
-                    kept = app.packageName in kept,
-                    onOpen = { open(app) },
-                    onKeep = { onKeep(app, it) },
-                    onInfo = { onAppInfo(app) },
-                )
-            }
-            if (query.isNotBlank() && shown.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "none") {
-                    Text(
-                        "Nothing by that name stands in the light.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontStyle = FontStyle.Italic,
-                        color = Engraved.Faded,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
-                    )
-                }
-            }
-            if (!searching) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "wards") {
-                    Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (few.isNotEmpty() && few.size < all.size) {
-                            QuietButton(
-                                if (showAll) "Show only the few" else "Show all ${all.size} apps",
-                                { showAll = !showAll },
-                                color = Engraved.Ink,
-                            )
-                        }
-                        FadingRule(Modifier.padding(top = 6.dp).widthIn(max = 220.dp))
-                        if (wardsDown) {
-                            Text(
-                                "The wards are down: apps aren't being locked.",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontStyle = FontStyle.Italic,
-                                color = Engraved.Red,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(top = 10.dp),
-                            )
-                        }
-                        QuietButton(
-                            if (wardsDown) "Raise them" else "Wards & tags",
-                            onWards,
-                            color = if (wardsDown) Engraved.Red else Engraved.Faded,
-                        )
-                    }
-                }
-            }
-        }
-
-        // The wood, which is also the way in.
-        Box(
-            Modifier.fillMaxSize().drawWithCache {
-                val tall = WoodHeight.toPx()
-                val trees = TreeLine(size.width, tall, 30.dp.toPx())
-                val rest = size.height - below.toPx() - WoodFloor.toPx()
-                onDrawBehind {
-                    // The keyboard stands where the wood does: the wood goes down out of its way.
-                    if (!searching) drawWood(trees, ground = rest - sink.value * (rest + tall * 1.3f), height = tall)
-                }
-            },
-        )
-        if (!searching) Column(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .graphicsLayer { alpha = 1f - sink.value * 3f }
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    role = Role.Button,
-                    onClick = { enter() },
-                )
-                .padding(bottom = below)
-                .height(WoodFloor + WoodHeight * 0.45f),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Bottom,
-        ) {
-            Text("Enter the dark wood", style = MaterialTheme.typography.labelLarge, color = Engraved.Bone)
-            Canvas(Modifier.padding(top = 6.dp, bottom = 12.dp).size(22.dp, 9.dp)) {
-                // A small arrowhead, pointing down.
-                val w = 1.25.dp.toPx()
-                val tone = Engraved.Bone.copy(alpha = 0.7f)
-                drawLine(tone, Offset(0f, 0f), Offset(size.width / 2, size.height), w)
-                drawLine(tone, Offset(size.width, 0f), Offset(size.width / 2, size.height), w)
             }
         }
     }
 }
 
-/** The head of the page: the hour, and the cross. */
+/**
+ * Lets a swipe that starts on a page's apps turn the page as one on the bare page does. Once the
+ * apps can scroll no further, the drag already carries the pager along, but the pager's own nested
+ * scrolling drops the flick at its end and leaves the page to spring back. So the flick is read
+ * here, and the pager sent on.
+ */
 @Composable
-private fun Light(now: Long, notice: String?) {
+private fun carrySwipes(pager: PagerState): NestedScrollConnection {
+    val usual = PagerDefaults.pageNestedScrollConnection(pager, Orientation.Vertical)
+    val flick = with(LocalDensity.current) { 400.dp.toPx() }
+    return remember(pager, usual, flick) {
+        object : NestedScrollConnection by usual {
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pager.currentPageOffsetFraction == 0f) return Velocity.Zero
+                // A finger going up is a negative velocity, and goes further down the layers.
+                val to = pageAfter(pager.currentPage + pager.currentPageOffsetFraction, -available.y, flick)
+                pager.animateScrollToPage(to.coerceIn(AtLight, SecondTier))
+                return available
+            }
+        }
+    }
+}
+
+/**
+ * Where a pager let go between pages, [at], comes to rest: on to the next page the way it was
+ * flicked, if [velocity] (forwards positive) reaches [flick]; else whichever page is nearer.
+ */
+internal fun pageAfter(at: Float, velocity: Float, flick: Float): Int = when {
+    velocity >= flick -> ceil(at).toInt()
+    velocity <= -flick -> floor(at).toInt()
+    else -> at.roundToInt()
+}
+
+private class Sky(val top: Color, val middle: Color, val foot: Color)
+
+private val MorningSky = Sky(Color(0xFFFDFBF6), Color(0xFFFAF5E8), Color(0xFFF8F0DE))
+private val DaySky = Sky(Color(0xFFFBF6EA), Color(0xFFFBF6EA), Color(0xFFF7EFDC))
+private val ThresholdSky = Sky(Color(0xFFBDA578), Color(0xFF937B52), Color(0xFF6E5B3D))
+private val EveningSky = Sky(Color(0xFFD2BF99), Color(0xFFBCA57B), Color(0xFFAA936A))
+
+private fun between(a: Sky, b: Sky, f: Float) = Sky(lerp(a.top, b.top, f), lerp(a.middle, b.middle, f), lerp(a.foot, b.foot, f))
+
+/** Where the cross stands: its middle, below the status bar, and the width of its circle. */
+private class Stand(val y: Float, val disc: Float, val light: Light)
+
+private fun between(a: Stand, b: Stand, f: Float) = Stand(mix(a.y, b.y, f), mix(a.disc, b.disc, f), Light.between(a.light, b.light, f))
+
+/** The page itself and the cross on it, wherever between the layers the pager has got to. */
+@Composable
+private fun Descending(pager: PagerState, opened: () -> Float, crossSeen: () -> Float) {
+    val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+    val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val elapsed = rememberElapsed()
+    val cross = remember { crossPath() }
+
+    fun place() = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 2f)
+
+    Canvas(Modifier.fillMaxSize()) {
+        val at = place()
+        val sky = if (at <= 1f) between(MorningSky, DaySky, at)
+        else between(DaySky, between(ThresholdSky, EveningSky, opened()), at - 1f)
+        drawRect(Brush.verticalGradient(0f to sky.top, 0.5f to sky.middle, 1f to sky.foot))
+    }
+    Canvas(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = crossSeen() }
+            .semantics { contentDescription = "Cross" },
+    ) {
+        val at = place()
+        val room = size.height - top.toPx() - foot.toPx()
+        // At home it has the room between the hour and the three apps.
+        val free = room - 112.dp.toPx() - 184.dp.toPx()
+        val home = Stand(112.dp.toPx() + free * 0.46f, minOf(184.dp.toPx(), free * 0.5f, size.width * 0.47f), Light.Day)
+        val first = Stand(100.dp.toPx(), 100.dp.toPx(), Light.Day)
+        val gate = Stand(108.dp.toPx(), 104.dp.toPx(), Light.Dusk)
+        val second = Stand(100.dp.toPx(), 90.dp.toPx(), Light.Dusk)
+        val stand = if (at <= 1f) between(home, first, at) else between(first, between(gate, second, opened()), at - 1f)
+        drawSunCross(Offset(center.x, top.toPx() + stand.y), stand.disc, stand.light, elapsed.value, cross)
+    }
+}
+
+/** The light: the hour above the cross, the three below it. */
+@Composable
+private fun LightPage(now: Long, notice: String?, wardsAttention: Boolean, onWards: () -> Unit, onDown: () -> Unit) {
     val context = LocalContext.current
     val type = MaterialTheme.typography
-    val elapsed = rememberElapsed()
     val zoned = remember(now / 1_000) { Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()) }
     val hour = remember(context) {
         DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "H:mm" else "h:mm", Locale.getDefault())
     }
     val day = remember { DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault()) }
 
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(14.dp))
-        Text(hour.format(zoned), style = type.displayLarge)
-        Text(day.format(zoned), style = type.bodyLarge, fontStyle = FontStyle.Italic, color = Engraved.Faded)
-        Canvas(Modifier.fillMaxWidth().height(218.dp).semantics { contentDescription = "The cross" }) {
-            // One turn in four minutes: enough to be alive, too slow to watch.
-            drawHolyCross(center, 28.dp.toPx(), turn = elapsed.value * 0.0015f)
-        }
-        if (notice != null) {
-            Text(
-                notice,
-                style = type.titleMedium,
-                fontStyle = FontStyle.Italic,
-                color = Engraved.Red,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 10.dp),
-            )
-        }
-        OrnamentRule(Modifier.padding(bottom = 12.dp).widthIn(max = 260.dp))
-    }
-}
-
-/** What a prayer has let up: here for its time, and opened from here. */
-@Composable
-private fun RisenRow(risen: List<LockTile>, now: Long, onOpen: (Target) -> Unit) {
-    val type = MaterialTheme.typography
-    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Let up for a time", style = type.labelMedium, color = Engraved.Red)
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(top = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            risen.forEach { tile ->
-                val until = tile.decision.until ?: now
-                val total = (until - (tile.grantStarted ?: now)).coerceAtLeast(1)
-                Column(
-                    Modifier
-                        .semantics { contentDescription = "Open ${tile.target.name}, ${formatRemaining(until - now)} left" }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.Button,
-                            onClick = { onOpen(tile.target) },
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Medallion(
-                        blood = 1f,
-                        timeLeft = ((until - now).toFloat() / total).coerceIn(0f, 1f),
-                        modifier = Modifier.padding(5.dp).size(58.dp),
-                    ) { size -> TargetIcon(tile.target, size * 0.68f) }
-                    Text(formatRemaining(until - now), style = type.bodySmall, color = Engraved.Red)
-                }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(18.dp))
+            Text(hour.format(zoned), style = type.displayMedium, color = Color(0xFF3A2C12))
+            Text(day.format(zoned), style = type.bodyMedium, color = Daybreak.Muted)
+            Spacer(Modifier.weight(1f))
+            if (notice != null) {
+                Text(
+                    notice,
+                    style = type.bodyMedium,
+                    color = Daybreak.Ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(horizontal = 24.dp, vertical = 10.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                )
             }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                // Places kept for what is to come.
+                Sacred(Glyphs.Candle, "Daily Prayer")
+                Sacred(Glyphs.Father, "Church Fathers")
+                Sacred(Glyphs.Bible, "Bible")
+            }
+            Spacer(Modifier.height(12.dp))
+            RoundButton(Glyphs.Down, "Go down", onDown, tint = Color(0xFF8C7548))
+            Spacer(Modifier.height(6.dp))
         }
-        FadingRule(Modifier.padding(top = 12.dp).widthIn(max = 220.dp))
-    }
-}
-
-/** The line the page is searched by: a name, written on a rule. */
-@Composable
-private fun SearchField(
-    query: String,
-    onQuery: (String) -> Unit,
-    searching: Boolean,
-    onFocus: (Boolean) -> Unit,
-    onGo: () -> Unit,
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val type = MaterialTheme.typography
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Row(
-            Modifier
-                .widthIn(max = 300.dp)
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .drawBehind {
-                    val y = size.height - 6.dp.toPx()
-                    val tone = Engraved.Ink.copy(alpha = if (searching) 0.9f else 0.45f)
-                    drawLine(
-                        Brush.horizontalGradient(0f to Color.Transparent, 0.12f to tone, 0.88f to tone, 1f to Color.Transparent),
-                        Offset(0f, y),
-                        Offset(size.width, y),
-                        1.dp.toPx(),
-                    )
-                },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Balances the cross on the right, so the words stay in the middle.
-            Spacer(Modifier.size(48.dp))
-            BasicTextField(
-                value = query,
-                onValueChange = onQuery,
-                singleLine = true,
-                textStyle = type.titleMedium.copy(color = Engraved.Ink, textAlign = TextAlign.Center),
-                cursorBrush = SolidColor(Engraved.Red),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { onGo() }),
-                modifier = Modifier
-                    .weight(1f)
-                    .onFocusChanged { onFocus(it.isFocused) }
-                    .semantics { contentDescription = "Search apps by name" },
-                decorationBox = { field ->
-                    Box(contentAlignment = Alignment.Center) {
-                        if (query.isEmpty()) {
-                            Text(
-                                "Search by name",
-                                style = type.titleMedium,
-                                fontStyle = FontStyle.Italic,
-                                color = Engraved.Faded.copy(alpha = 0.8f),
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                        field()
-                    }
-                },
-            )
-            Box(
-                Modifier
-                    .size(48.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        enabled = searching,
-                        role = Role.Button,
-                        onClick = onClose,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (searching) Icon(GeryonIcons.Close, contentDescription = "Stop searching", tint = Engraved.Faded, modifier = Modifier.size(20.dp))
+        Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+            RoundButton(Glyphs.Wards, if (wardsAttention) "Wards and tags, needs attention" else "Wards and tags", onWards, tint = Daybreak.Muted.copy(alpha = 0.75f))
+            if (wardsAttention) {
+                Box(Modifier.align(Alignment.TopEnd).padding(12.dp).size(8.dp).background(Daybreak.Alarm, CircleShape))
             }
         }
     }
 }
 
-/**
- * One good app: its icon struck as a medallion, its name under it. Held down, it offers to be
- * kept on the home page (or taken off it), and its page in Settings.
- */
-@OptIn(ExperimentalFoundationApi::class)
+/** A symbol that can be tapped, with room for a thumb round it. */
 @Composable
-private fun AppCell(app: HomeApp, kept: Boolean, onOpen: () -> Unit, onKeep: (Boolean) -> Unit, onInfo: () -> Unit) {
+fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = Daybreak.Ink) {
+    Box(
+        modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(26.dp))
+    }
+}
+
+/** Gives a little under the thumb. */
+@Composable
+private fun pressed(interaction: MutableInteractionSource): Float {
+    val down by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (down) 0.9f else 1f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "press")
+    return scale
+}
+
+@Composable
+private fun Sacred(icon: ImageVector, name: String) {
     val view = LocalView.current
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val press by animateFloatAsState(if (pressed) 0.88f else 1f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "press")
+    val press = pressed(interaction)
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        Modifier
+            .width(108.dp)
+            .clickable(interaction, indication = null, role = Role.Button) {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .graphicsLayer { scaleX = press; scaleY = press }
+                .size(76.dp)
+                .shadow(6.dp, shape, ambientColor = Color(0x40825A0F), spotColor = Color(0x40825A0F))
+                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFFBF0D4))), shape)
+                .border(1.dp, Daybreak.Gold.copy(alpha = 0.3f), shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = Color(0xFF6E4B0C), modifier = Modifier.size(38.dp))
+        }
+        Label(name, Daybreak.Ink)
+    }
+}
+
+@Composable
+private fun Label(name: String, color: Color) {
+    Text(
+        name,
+        fontSize = 13.5.sp,
+        lineHeight = 17.sp,
+        fontFamily = Daybreak.Sans,
+        color = color,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp),
+    )
+}
+
+/** What an app's tile is made of on one of the two tiers. */
+private class Face(val fill: Color, val edge: Color, val symbol: Color, val label: Color, val lift: Dp)
+
+private val DayFace = Face(Color.White, Color(0x2B967028), Daybreak.Bronze, Daybreak.Ink, 3.dp)
+private val EveningFace = Face(Color(0x6BFFF9EB), Color(0x73FFFAEB), Daybreak.DuskBronze, Daybreak.DuskInk, 0.dp)
+
+/** An app's own colourful icon, struck again in the page's gold. */
+private val Gilded = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            0.24f, 0.47f, 0.09f, 0f, 45f,
+            0.22f, 0.43f, 0.08f, 0f, 28f,
+            0.15f, 0.30f, 0.05f, 0f, 6f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
+
+/** One app: its symbol on a tile, its name under it. Held down, it can be moved a tier. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AppTile(app: HomeApp, face: Face, move: String, onOpen: () -> Unit, onMove: () -> Unit, onInfo: () -> Unit) {
+    val view = LocalView.current
+    val interaction = remember { MutableInteractionSource() }
+    val press = pressed(interaction)
     var menu by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(22.dp)
     Column(
         Modifier
             .fillMaxWidth()
@@ -493,53 +443,185 @@ private fun AppCell(app: HomeApp, kept: Boolean, onOpen: () -> Unit, onKeep: (Bo
                     menu = true
                 },
                 onClick = onOpen,
-            )
-            .padding(vertical = 9.dp),
+            ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             Modifier
-                .size(60.dp)
-                .graphicsLayer {
-                    scaleX = press
-                    scaleY = press
-                }
-                .drawBehind {
-                    val r = size.minDimension / 2
-                    drawCircle(Engraved.Bone, r)
-                    drawCircle(Engraved.Ink, r - 0.75.dp.toPx(), style = Stroke(1.5.dp.toPx()))
-                },
+                .graphicsLayer { scaleX = press; scaleY = press }
+                .size(68.dp)
+                .shadow(face.lift, shape, ambientColor = Color(0x33785510), spotColor = Color(0x33785510))
+                .background(face.fill, shape)
+                .border(1.dp, face.edge, shape),
             contentAlignment = Alignment.Center,
         ) {
-            Image(app.icon, contentDescription = null, colorFilter = HandTinted, modifier = Modifier.size(51.dp).clip(CircleShape))
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Engraved.Bone) {
-                DropdownMenuItem(
-                    text = { Text(if (kept) "Take off the home page" else "Keep on the home page", style = MaterialTheme.typography.bodyLarge) },
-                    onClick = {
-                        menu = false
-                        onKeep(!kept)
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text("App info", style = MaterialTheme.typography.bodyLarge) },
-                    onClick = {
-                        menu = false
-                        onInfo()
-                    },
-                )
+            when {
+                app.glyph != null -> Icon(app.glyph, contentDescription = null, tint = face.symbol, modifier = Modifier.size(31.dp))
+                app.mono != null -> Image(app.mono, contentDescription = null, colorFilter = ColorFilter.tint(face.symbol), modifier = Modifier.size(48.dp))
+                app.icon != null -> Image(app.icon, contentDescription = null, colorFilter = Gilded, modifier = Modifier.size(40.dp).clip(CircleShape))
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text(move) }, onClick = { menu = false; onMove() })
+                DropdownMenuItem(text = { Text("App info") }, onClick = { menu = false; onInfo() })
             }
         }
-        Text(
-            app.label,
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 5.dp, start = 2.dp, end = 2.dp),
-        )
+        Label(app.label, face.label)
     }
 }
 
-/** The risen ones among [tiles], soonest to fall first. */
-fun risenOf(tiles: List<LockTile>): List<LockTile> =
-    tiles.filter { it.decision.layer == Layer.Grant }.sortedBy { it.decision.until }
+private val GridPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 16.dp)
+
+/** The first tier, simply there. What a prayer has let up out of the pit stands here for its time. */
+@Composable
+private fun FirstPage(
+    apps: List<HomeApp>?,
+    risen: List<LockTile>,
+    now: Long,
+    onOpen: (HomeApp) -> Unit,
+    onAppInfo: (HomeApp) -> Unit,
+    onMove: (HomeApp, Boolean) -> Unit,
+    onOpenRisen: (Target) -> Unit,
+    onDown: () -> Unit,
+) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(LayerHeader))
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = GridPadding,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            items(apps.orEmpty(), key = { it.packageName }) { app ->
+                AppTile(app, DayFace, "Move further down", { onOpen(app) }, { onMove(app, false) }, { onAppInfo(app) })
+            }
+            items(risen, key = { "risen-" + it.target.id }, span = { GridItemSpan(1) }) { tile ->
+                Risen(tile, now) { onOpenRisen(tile.target) }
+            }
+        }
+        RoundButton(Glyphs.Down, "Go further down", onDown, tint = Color(0xFF8C7548))
+        Spacer(Modifier.height(6.dp))
+    }
+}
+
+/** A held app that is up: its tile, ringed by the time it has left. */
+@Composable
+private fun Risen(tile: LockTile, now: Long, onOpen: () -> Unit) {
+    val until = tile.decision.until ?: now
+    val total = (until - (tile.grantStarted ?: now)).coerceAtLeast(1)
+    val left = ((until - now).toFloat() / total).coerceIn(0f, 1f)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = "Open ${tile.target.name}, ${formatRemaining(until - now)} left" }
+            .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onOpen),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(68.dp)
+                .drawBehind {
+                    val wide = 2.5.dp.toPx()
+                    drawCircle(Color.White, size.minDimension / 2 - wide)
+                    drawArc(
+                        Daybreak.Gold, -90f, 360f * left, useCenter = false,
+                        topLeft = Offset(wide / 2, wide / 2),
+                        size = Size(size.width - wide, size.height - wide),
+                        style = Stroke(wide, cap = StrokeCap.Round),
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            TargetIcon(tile.target, 40.dp)
+        }
+        Label(formatRemaining(until - now), Daybreak.Bronze)
+    }
+}
+
+/** The second tier, once prayed for: everything else, with a line to find it by. */
+@Composable
+private fun SecondPage(
+    apps: List<HomeApp>,
+    query: String,
+    onQuery: (String) -> Unit,
+    searching: Boolean,
+    onFocus: (Boolean) -> Unit,
+    onOpen: (HomeApp) -> Unit,
+    onAppInfo: (HomeApp) -> Unit,
+    onMove: (HomeApp, Boolean) -> Unit,
+) {
+    val focus = LocalFocusManager.current
+    val shown = remember(apps, query) { searchByName(apps, query) { it.label } }
+    val header by animateDpAsState(if (searching) 12.dp else LayerHeader, label = "header")
+    BackHandler(enabled = searching) {
+        onQuery("")
+        focus.clearFocus()
+    }
+    Column(
+        Modifier.fillMaxSize().imePadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(header))
+        Search(query, onQuery, onFocus, onGo = { shown.firstOrNull()?.let(onOpen) })
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp),
+            contentPadding = GridPadding,
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            items(shown, key = { it.packageName }) { app ->
+                AppTile(app, EveningFace, "Move up", { onOpen(app) }, { onMove(app, true) }, { onAppInfo(app) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun Search(query: String, onQuery: (String) -> Unit, onFocus: (Boolean) -> Unit, onGo: () -> Unit) {
+    val style = MaterialTheme.typography.bodyLarge
+    BasicTextField(
+        value = query,
+        onValueChange = onQuery,
+        singleLine = true,
+        textStyle = style.copy(color = Daybreak.DuskInk),
+        cursorBrush = SolidColor(Daybreak.DuskInk),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Go),
+        keyboardActions = KeyboardActions(onGo = { onGo() }),
+        modifier = Modifier
+            .padding(horizontal = 36.dp)
+            .widthIn(max = 320.dp)
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .onFocusChanged { onFocus(it.isFocused) }
+            .semantics { contentDescription = "Search apps by name" },
+        decorationBox = { field ->
+            Row(
+                Modifier
+                    .background(EveningFace.fill, CircleShape)
+                    .border(1.dp, EveningFace.edge, CircleShape)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Glyphs.Search, contentDescription = null, tint = Daybreak.DuskBronze, modifier = Modifier.size(22.dp))
+                Box(Modifier.weight(1f).padding(start = 12.dp)) { field() }
+            }
+        },
+    )
+}
+
+@Preview(heightDp = 844, widthDp = 390)
+@Composable
+private fun HomePreview() {
+    DaybreakTheme {
+        HomeScreen(
+            first = listOf(HomeApp("a", "Phone", Glyphs.Phone), HomeApp("b", "Messages", Glyphs.Messages)),
+            second = emptyList(),
+            layer = AtLight, onLayer = {}, resets = 0, secondOpen = false, onPrayed = {},
+            risen = listOf(
+                LockTile(SampleData.catalog.targets[0], Decision(false, Layer.Grant, "youtube", "YouTube", SampleData.NOW + 300_000), SampleData.NOW - 300_000),
+            ),
+            now = SampleData.NOW,
+            onOpen = {}, onAppInfo = {}, onMove = { _, _ -> }, onOpenRisen = {}, onWards = {},
+        )
+    }
+}

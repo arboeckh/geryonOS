@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The engraved page; ui/Theme.kt holds the same values for Compose. -->
-    <color name="paper">#DDD6C6</color>
-    <color name="ink">#17130F</color>
-    <color name="rubric">#8C1710</color>
-    <color name="bone">#F5EFE0</color>
-    <color name="faded">#4A4238</color>
+    <!-- Daylight; ui/Daybreak.kt holds the same values for Compose. -->
+    <color name="page">#FBF6EA</color>
+    <color name="ink">#2A1F0E</color>
 </resources>
