@@ -71,8 +71,6 @@ targets:
         NSMicrophoneUsageDescription: geryon listens for the Jesus Prayer while the prayer page is open. Nothing is recorded or sent anywhere.
         NSSpeechRecognitionUsageDescription: The prayer is recognised on this iPhone, so geryon knows when it has been said. Nothing leaves the phone.
         NFCReaderUsageDescription: geryon reads and writes its unlock and restore tags.
-        # The messengers the home screen offers, so iOS will say whether they are installed.
-        LSApplicationQueriesSchemes: [whatsapp, sgnl, tg, fb-messenger]
         CFBundleURLTypes:
           - CFBundleURLName: io.github.arboeckh.geryon
             CFBundleURLSchemes: [geryon]

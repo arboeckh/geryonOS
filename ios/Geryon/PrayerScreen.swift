@@ -4,20 +4,17 @@ import UIKit
 
 /// The prayer is the light, set against what it holds down: a bright page under the cross, the
 /// words written faintly on it. Saying them aloud inks them in, word by word, and the glory of
-/// the cross grows with each one. When the last word is heard `onPrayed` lets the target up for
-/// a time (returning why not, if it couldn't), and the cross that stood over the prayer stays
-/// where it is, over it.
+/// the cross grows with each one. When the last word is heard `onPrayed` lets the held thing up
+/// for a time, and the cross that stood over the prayer stays where it is, over it.
 struct PrayerScreen: View {
-    var target: Target
+    var thing: HeldThing
     var minutes: Int
-    var onPrayed: () -> String?
-    var onOpenTarget: () -> Void
+    var onPrayed: () -> Void
     var onClose: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var hearing = PrayerHearing()
     @State private var done = false
-    @State private var failure: String?
     @State private var started = Date()
     @State private var veil = 1.0
     /// The glory animates between these, from when it last changed.
@@ -45,7 +42,7 @@ struct PrayerScreen: View {
                 }
 
                 if done {
-                    RisenView(target: target, minutes: minutes, error: failure, onOpen: onOpenTarget, onDone: onClose, top: crossAt + drop, medal: medal)
+                    RisenView(thing: thing, minutes: minutes, onDone: onClose, top: crossAt + drop, medal: medal)
                         .transition(.opacity.animation(.easeInOut(duration: 0.7)))
                 } else {
                     prayer(crossAt: crossAt, unit: unit)
@@ -85,8 +82,8 @@ struct PrayerScreen: View {
                 }
                 .accessibilityLabel("Close")
                 Spacer()
-                Text("\(target.name) · \(formatMinutes(minutes))").engraved(.labelMedium, color: Engraved.faded)
-                TargetIcon(target: target, size: 26, dimmed: true)
+                Text(formatMinutes(minutes)).engraved(.labelMedium, color: Engraved.faded)
+                HeldIcon(thing: thing, size: 26, dimmed: true)
             }
             .padding(.trailing, 12)
             .frame(height: 48)
@@ -128,7 +125,7 @@ struct PrayerScreen: View {
         Task { @MainActor in
             // Let the last word finish being written before the screen changes.
             try? await Task.sleep(for: .milliseconds(1_300))
-            failure = onPrayed()
+            onPrayed()
             withAnimation { done = true }
         }
     }
@@ -232,12 +229,11 @@ private struct VoiceLight: View {
 }
 
 /// After the prayer: what was asked for is let up out of the pit, but only so far. It stops under
-/// the cross, which stays over it for its time. With `error` nothing is let up; the page gives the reason.
+/// the cross, which stays over it for its time. geryon can't open another app, so it is left to
+/// be found on the phone's own home screen.
 struct RisenView: View {
-    var target: Target
+    var thing: HeldThing
     var minutes: Int
-    var error: String?
-    var onOpen: () -> Void
     var onDone: () -> Void
     var top: CGFloat = 312
     var medal: CGFloat = 150
@@ -249,8 +245,8 @@ struct RisenView: View {
             let t = elapsedMs(since: start, at: timeline.date)
             VStack(spacing: 0) {
                 Spacer().frame(height: top)
-                Medallion(blood: error == nil ? 1 : 0, timeLeft: error == nil ? 1 : 0) { size in
-                    TargetIcon(target: target, size: size * 0.64, dimmed: error != nil)
+                Medallion(blood: 1, timeLeft: 1) { size in
+                    HeldIcon(thing: thing, size: size * 0.56)
                 }
                 .frame(width: medal, height: medal)
                 // Up from below, slowing, and no higher than under the cross.
@@ -259,17 +255,15 @@ struct RisenView: View {
                 Spacer().frame(height: 24)
                 let words = easeOut(phase(t, 1_400, 2_100), 3)
                 VStack(spacing: 0) {
-                    Text(error ?? "\(target.name) is risen").engraved(.headlineMedium).multilineTextAlignment(.center)
-                    if error == nil {
-                        OrnamentRule().frame(maxWidth: 200).padding(.vertical, 10)
-                        Text("for \(formatMinutes(minutes)), and no longer").engraved(.titleMedium, italic: true, color: Engraved.red)
-                    }
+                    Text("It is risen").engraved(.headlineMedium).multilineTextAlignment(.center)
+                    OrnamentRule().frame(maxWidth: 200).padding(.vertical, 10)
+                    Text("for \(formatMinutes(minutes)), and no longer").engraved(.titleMedium, italic: true, color: Engraved.red)
                 }
                 .opacity(words)
                 .offset(y: (1 - words) * 14)
                 Spacer()
-                VStack(spacing: 0) {
-                    if error == nil { InkButton(text: "Open \(target.name)", action: onOpen) }
+                VStack(spacing: 4) {
+                    Text("Open it from your home screen.").engraved(.bodyMedium, italic: true, color: Engraved.faded)
                     QuietButton(text: "Done", action: onDone)
                 }
                 .opacity(phase(t, 1_900, 2_500))
@@ -278,7 +272,6 @@ struct RisenView: View {
             .padding(.bottom, 12)
         }
         .task {
-            guard error == nil else { return }
             // Felt at the moment it comes to rest under the cross.
             try? await Task.sleep(for: .milliseconds(1_350))
             Haptics.confirm()

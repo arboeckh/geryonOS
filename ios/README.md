@@ -1,9 +1,25 @@
 # geryon for iOS
 
-A native SwiftUI port of the Android app: the same daybreak home screen with its tiers, the way
-down through Dante's circles, prayer, restore scene and wards, the same rule engine and
-catalogue, and tags that work on both phones. Bundle ID
-`io.github.arboeckh.geryon`.
+geryon for the iPhone is only the tags and the rituals. The iPhone keeps its own home screen;
+geryon holds the apps you pick below, in Dante's circles, and lets one up only by the unlock tag
+and the Jesus Prayer. The same way down, prayer and restore as Android, the same rule engine, and
+tags that work on both phones. Bundle ID `io.github.arboeckh.geryon`.
+
+## Setting it up
+
+Five short pages, the first time it opens (`Geryon/SetupScreen.swift`), and again from the wards:
+
+1. What geryon is.
+2. Allow Screen Time (iOS asks).
+3. Choose what to hold, in one go, in Screen Time's own picker: apps, or whole categories. There
+   is nothing to label. iOS never says which app a token is, so geryon doesn't try: each pick is
+   held as it is, and placed on a circle by where it stands in the list.
+4. Write the unlock and restore tags (or later, from the wards).
+5. Cast them down: the restore plays, and the home page is under it.
+
+The order, worst last, is changed under **Wards → Held below** by dragging. The list is spread
+evenly from Limbo to Malebolge (`Descent.placement` in `GeryonCore`), so the lower an app is the
+further the wheel turns to reach it.
 
 ## Building
 
@@ -39,27 +55,27 @@ Family Controls (Screen Time) entitlements for paid teams. Set your team on all 
 Family Controls works on development builds as is. Distributing through TestFlight or the App
 Store needs Apple to approve the Family Controls (Distribution) entitlement first.
 
-The simulator can't read NFC, authorise Screen Time or recognise speech on the device. There,
-tapping the prayer's words says them, and tags can be faked with
-`xcrun simctl openurl booted geryon://tag/unlock-10` (or `.../restore`). The second tier's
-prayer is said the same way.
+The simulator can't read NFC, authorise Screen Time, pick apps or recognise speech on the device.
+There, asking for Screen Time is taken as a yes, choosing apps holds the catalogue's apps as
+stand-ins (with geryon's own icons), tapping the prayer's words says them, and tags can be faked with
+`xcrun simctl openurl booted geryon://tag/unlock-10` (or `.../restore`) once setup is done.
 
 ## Layout
 
 - `GeryonCore/`: Swift package with the rule engine (`Model`, `Policy`, `Actions`, `BlockStore`),
-  the prayer follower, display helpers, `Circles` (the circles of hell and which app is held in
-  which) and `Tiers` (where doors stand, search, how the pager rests). A port of Android's
-  `block/`, `prayer/PrayerFollower`, `ui/Format`, `ui/Circles.kt` and `ui/Tiers.kt`, with the same
-  tests. `catalog.json` must stay identical to Android's; a test
-  checks.
-- `Geryon/`: the app. Screens match Android's `ui/` file for file, drawn with SwiftUI `Canvas`:
-  `HomeScreen` (the light and its two tiers; `HomeDoors` is the doors, `PrayerGate` the second
-  tier's prayer, `PrayerHearing` the listening both prayers share), `DescentScreen` and
-  `DescentArt` (the way down), `PrayerScreen` with the risen scene, `RestoredScreen`,
-  `WardsScreen`, and the shared `Daybreak` (colours, buttons), `Glyphs` (line symbols) and `Held`
-  (the held apps' tiles and the minutes choice). `AppModel` is the state and where tags arrive.
-- `Shared/ScreenTime.swift`: compiled into the app and the extensions. Turns the policy into
-  Screen Time shields and schedules the end of each grant.
+  the prayer follower, display helpers and `Circles` (the circles of hell, the wheel, and where
+  the iPhone places what it holds). A port of Android's `block/`, `prayer/PrayerFollower`,
+  `ui/Format` and `ui/Circles.kt`, with the same tests. `catalog.json` must stay identical to
+  Android's; a test checks. On the iPhone the catalogue only supplies the always-blocked
+  categories' sites and the simulator's stand-ins.
+- `Geryon/`: the app. `SetupScreen`; `HomeScreen` (the cross, what is up, the tag button);
+  `DescentScreen` and `DescentArt` (the way down); `PrayerScreen` with the risen scene;
+  `RestoredScreen` (the casting down, drawn on the same plate and wheel as the way down);
+  `WardsScreen` (what is held and its order, the tags, Screen Time and the DNS) and the shared
+  `Daybreak` (colours, buttons), `Glyphs` (line symbols) and `Held` (a held thing's tile, icon
+  and name). `AppModel` is the state and where tags arrive.
+- `Shared/ScreenTime.swift`: compiled into the app and the extensions. What is held (`Held`, saved
+  in the App Group), the shields over it, and the timers that end each grant.
 - `GeryonMonitor/`, `GeryonShield/`, `GeryonShieldAction/`: the Screen Time extensions.
   `design/launcher/render_shield_mark.swift` renders the shield's `mark.png`.
 
@@ -67,27 +83,24 @@ prayer is said the same way.
 
 iOS gives apps far less reach, so a few things work differently:
 
-- **Home** has the same three layers as Android's, moved between with a vertical pager: the
-  light (clock, date, the three sacred tiles, the button down, the tag button and wards), a first
-  tier of doors, and a second tier behind the Jesus Prayer gate (with a search by name). iOS
-  can't list or launch other apps, and geryon can't be the launcher, so the doors are a fixed set
-  of URL schemes (`Geryon/HomeDoors.swift`): the system apps, plus the messengers that
-  `canOpenURL` reports as installed, whose schemes are listed under `LSApplicationQueriesSchemes`
-  in `project.yml`. Long-pressing a door moves it between the tiers. Like Android, the first
-  tier starts with the basics and messengers, not mail, Safari or the store. The tiers are
-  friction in the home screen only; the doors are not blocked.
+- **Home** is one page. iOS can't list or launch other apps and geryon can't be the launcher, so
+  there are no tiers and no app doors: the cross, what a prayer has let up (ringed by its time;
+  hold one to cast it down early), and **Read a tag**, since an iPhone reads tags only when asked.
 - **The way down**: an unlock tag, or `geryon://tag/<id>`, opens the descent wheel. Turning it
-  goes through the circles; `GeryonCore`'s `HellCircle` says which held app is in which. Picking
-  one leads to the prayer, which grants the minutes. Leaving the app closes the descent and the
-  second tier, as on Android.
+  goes through the circles to what is held. Picking one leads to the prayer, which lets it up for
+  the minutes chosen. Leaving the app closes the descent. geryon can't open the app afterwards;
+  it is opened from the phone's own home screen.
+- **The restore** is the way down turning by itself: everything stands round the wood and is
+  carried down to its own circle, then the light breaks out of the bottom. It also ends setup.
 - **Blocking** is Screen Time, not an accessibility service. iOS never tells an app which apps
-  are installed: it hands out an opaque token for each app the user picks. So on the wards page,
-  under *App blocker → Choose*, each catalogue target is pointed out once (YouTube is this app,
-  and so on). Blocked apps then show geryon's shield.
-- **Websites** need no picking. Safari's content filter runs Apple's own adult-content filter
-  (Screen Time's "Limit Adult Websites"), plus the catalogue's domains (at most 50,
-  always-blocked categories first; the DNS-over-HTTPS hosts only matter to Android's DNS VPN and
-  are left out). There is no room for Android's downloaded lists.
+  are installed: it hands out an opaque token for each app the user picks, and draws its icon and
+  name without saying them. So what is held is whatever was picked, not a catalogue of named
+  apps; the icons on the plate are the apps' own, and Android's circle for each named app becomes
+  the user's order.
+- **Websites**: Safari's content filter runs Apple's own adult-content filter (Screen Time's
+  "Limit Adult Websites"), plus the always-blocked categories' domains (at most 50; the
+  DNS-over-HTTPS hosts only matter to Android's DNS VPN and are left out). A site picked in the
+  picker is held like an app. There is no room for Android's downloaded lists.
 - **Filtered DNS** (`Geryon/FilteredDNS.swift`): geryon saves a system-wide encrypted DNS setting
   for Cloudflare for Families, the resolver Android's DNS VPN uses, so every app's lookups are
   filtered and Google, Bing and DuckDuckGo only give SafeSearch results. iOS only lets the user
@@ -100,8 +113,8 @@ iOS gives apps far less reach, so a few things work differently:
   the app is held below, with one button, "Leave it". Only a tag unlocks.
 - **The prayer** is heard by Apple's speech recogniser with on-device recognition required, so
   nothing leaves the phone, instead of Vosk. Phones that can't recognise English offline say so
-  rather than send the audio away.
-- **Tags** are read only while the app asks: *Read a tag* on the light opens iOS's NFC sheet.
+  rather than send the audio away. There is no second tier, so the prayer is only said in the way down.
+- **Tags** are read only while the app asks: *Read a tag* on the home page opens iOS's NFC sheet.
   Written tags hold `geryon://tag/<id>` plus an Android Application Record, so one tag works on
   both phones. A tag tapped while geryon is closed reaches it only if iOS's background tag reading
   hands the custom URL to it (not tested); a Shortcuts automation ("When NFC tag is scanned" →

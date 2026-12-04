@@ -14,13 +14,13 @@ private let plateShare = 0.9
 ///
 /// The turn belongs to the model, so that the place is kept while the prayer is said.
 struct DescentScreen: View {
-    var tiles: [LockTile]
+    var tiles: [HeldTile]
     @Binding var turn: Double
     var minutes: Int
     var now: Millis
     var onMinutes: (Int) -> Void
-    var onPray: (Target) -> Void
-    var onLockAgain: (Target) -> Void
+    var onPray: (HeldTile) -> Void
+    var onCastDown: (HeldTile) -> Void
     var onLeave: () -> Void
 
     @State private var arrival = 0.0
@@ -28,7 +28,7 @@ struct DescentScreen: View {
     @State private var lightStart: Date?
 
     private var here: HellCircle { Descent.nearest(turn) }
-    private var standing: [HellCircle: [LockTile]] { Dictionary(grouping: tiles) { circleOf($0.target) } }
+    private var standing: [HellCircle: [HeldTile]] { Dictionary(grouping: tiles) { $0.circle } }
 
     var body: some View {
         GeometryReader { geo in
@@ -43,7 +43,7 @@ struct DescentScreen: View {
                         onTurn: { turn = $0 },
                         onSettle: { to in withAnimation(.spring(response: 0.7, dampingFraction: 0.8)) { turn = to } },
                         onPray: answer,
-                        onLockAgain: onLockAgain
+                        onCastDown: onCastDown
                     )
                     .frame(maxWidth: 440)
                     .padding(.vertical, 10)
@@ -78,13 +78,13 @@ struct DescentScreen: View {
         .preferredColorScheme(.dark)
     }
 
-    private func answer(_ target: Target) {
+    private func answer(_ tile: HeldTile) {
         guard lightStart == nil else { return }
         Haptics.click()
         lightStart = Date()
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(1_050))
-            onPray(target)
+            onPray(tile)
             try? await Task.sleep(for: .milliseconds(600))
             lightStart = nil
         }
@@ -110,13 +110,13 @@ struct DescentScreen: View {
 
     private var footer: some View {
         let held = standing[here] ?? []
-        let risen = held.filter { $0.decision.layer == .grant }.min { ($0.decision.until ?? 0) < ($1.decision.until ?? 0) }
+        let risen = held.filter(\.risen).min { ($0.until ?? 0) < ($1.until ?? 0) }
         let status: String = {
-            if here == .wood { return "Turn the wheel to go down." }
-            if let risen { return "\(risen.target.name) is risen · \(formatRemaining((risen.decision.until ?? now) - now)). Tap it to cast it down." }
+            if here == .wood { return tiles.isEmpty ? "Nothing is held below yet." : "Turn the wheel to go down." }
+            if let risen { return "\(spokenName(risen.thing) ?? "One") is risen · \(formatRemaining((risen.until ?? now) - now)). Tap it to cast it down." }
             if !held.isEmpty { return "Tap one, and say the prayer." }
             if here == .treachery { return "Nothing here can be raised." }
-            return "None of yours are held here. Go on down."
+            return "Nothing of yours is held here. Go on down."
         }()
         return VStack(spacing: 0) {
             DepthMarks(here: here)
@@ -169,12 +169,12 @@ private struct DepthMarks: View, Animatable {
 /// carried round while it settles.
 private struct DescentWheel: View, Animatable {
     var turn: Double
-    var standing: [HellCircle: [LockTile]]
+    var standing: [HellCircle: [HeldTile]]
     var now: Millis
     var onTurn: (Double) -> Void
     var onSettle: (Double) -> Void
-    var onPray: (Target) -> Void
-    var onLockAgain: (Target) -> Void
+    var onPray: (HeldTile) -> Void
+    var onCastDown: (HeldTile) -> Void
 
     var animatableData: Double {
         get { turn }
@@ -219,7 +219,7 @@ private struct DescentWheel: View, Animatable {
                             now: now,
                             reachable: Descent.withinReach(circle.rawValue, depth),
                             onPray: onPray,
-                            onLockAgain: onLockAgain
+                            onCastDown: onCastDown
                         )
                         .frame(width: icon, height: icon)
                         .scaleEffect(min(size, 1.35))
@@ -263,21 +263,9 @@ private struct DescentWheel: View, Animatable {
     }
 
     private func drawLimb(_ context: GraphicsContext, centre: CGPoint, outer: CGFloat, radius: CGFloat, depth: Double, elapsed: Double) {
+        drawWheelLimb(context, centre: centre, outer: outer, radius: radius, turn: turn)
         var c = context
         c.translateBy(x: centre.x, y: centre.y)
-        func disc(_ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2)) }
-        let tone = Engraved.bone.opacity(0.8)
-        c.stroke(disc(radius), with: .color(tone), lineWidth: 1.5)
-        c.stroke(disc(radius * 1.02), with: .color(tone), lineWidth: 0.75)
-        c.stroke(disc(outer - 1), with: .color(Engraved.bone.opacity(0.4)), lineWidth: 1)
-        var limb = c
-        limb.rotate(by: .degrees(turn))
-        limb.scaleBy(x: radius, y: radius)
-        limb.stroke(WheelPaths.fine, with: .color(Engraved.bone.opacity(0.36)), lineWidth: 0.75 / radius)
-        limb.stroke(WheelPaths.mid, with: .color(Engraved.bone.opacity(0.56)), lineWidth: 1 / radius)
-        limb.stroke(WheelPaths.long, with: .color(tone), lineWidth: 1.5 / radius)
-        // The index the limb is read against.
-        drawLozenge(c, at: CGPoint(x: 0, y: -radius * 1.055), half: 5, color: ember)
 
         // In the wood, a hand to show which way the wheel goes.
         let hint = min(max(1 - depth * 2.5, 0), 1)
@@ -302,39 +290,31 @@ private struct DescentWheel: View, Animatable {
     }
 }
 
-/// One held app, standing on its circle. Only those on the circle you have come to can be touched.
+/// One held thing, standing on its circle. Only those on the circle you have come to can be touched.
 private struct HeldMedallion: View {
-    var tile: LockTile
+    var tile: HeldTile
     var circle: HellCircle
     var now: Millis
     var reachable: Bool
-    var onPray: (Target) -> Void
-    var onLockAgain: (Target) -> Void
+    var onPray: (HeldTile) -> Void
+    var onCastDown: (HeldTile) -> Void
 
     var body: some View {
-        let risen = tile.decision.layer == .grant
-        let locked = tile.decision.blocked
-        let hard = tile.decision.layer == .hard
-        let until = tile.decision.until ?? now
-        let total = max(until - (tile.grantStarted ?? now), 1)
-        let left = risen ? min(max(Double(until - now) / Double(total), 0), 1) : 0
-        let state = risen ? "unlocked, \(formatRemaining(until - now)) left" : hard ? "always locked" : locked ? "locked" : "not blocked"
-
+        let risen = tile.risen
+        let name = spokenName(tile.thing) ?? "A held app"
         Button {
             // What is still below you, or already behind, is out of reach.
             guard reachable else { return }
-            if locked { onPray(tile.target) } else { onLockAgain(tile.target) }
+            if risen { onCastDown(tile) } else { onPray(tile) }
         } label: {
             // The red comes up through the paper when it rises, and drains out when it is cast down.
-            Medallion(blood: risen ? 1 : 0, timeLeft: left) { size in
-                TargetIcon(target: tile.target, size: size * 0.68, dimmed: locked)
+            Medallion(blood: risen ? 1 : 0, timeLeft: tile.left(now)) { size in
+                HeldIcon(thing: tile.thing, size: size * 0.6, dimmed: !risen)
             }
             .animation(.easeInOut(duration: 0.7), value: risen)
         }
         .buttonStyle(PressStyle())
-        // Something no rule covers has nothing to unlock and nothing to lock again.
-        .disabled(hard || !(locked || risen))
-        .accessibilityLabel("\(tile.target.name), \(state), in \(circle.title)")
-        .accessibilityHint(locked ? "Pray to unlock \(tile.target.name)" : "Lock \(tile.target.name) again")
+        .accessibilityLabel(risen ? "\(name), up, \(formatRemaining((tile.until ?? now) - now)) left, in \(circle.title)" : "\(name), held in \(circle.title)")
+        .accessibilityHint(risen ? "Cast it down again" : "Pray to let it up")
     }
 }

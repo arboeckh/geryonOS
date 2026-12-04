@@ -18,9 +18,10 @@ cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew :app:installDebug
 
 ## iOS
 
-Needs Xcode 16 or later. Open `ios/Geryon.xcodeproj`. The iPhone version has the same home
-screen, tiers, way down and prayers, but its doors are a fixed set of apps and it can't be the
-launcher; building, the Screen Time extensions and how it differs from Android are in [ios/README.md](ios/README.md).
+Needs Xcode 16 or later. Open `ios/Geryon.xcodeproj`. The iPhone version is not a launcher: it is
+only the tags and the rituals. You pick the apps to hold in Screen Time's own list, each goes to a
+circle of hell, and only the unlock tag and the prayer let one up. Building, the Screen Time
+extensions and how it differs from Android are in [ios/README.md](ios/README.md).
 
 ## The app
 

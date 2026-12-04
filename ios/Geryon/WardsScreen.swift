@@ -3,8 +3,8 @@ import GeryonCore
 import SwiftUI
 import UIKit
 
-/// What is guarding the phone, and the two tags. Nothing here decides what is blocked; that is
-/// fixed.
+/// What is held, the two tags, and what guards the phone. Everything here was first done in
+/// setup; this is where it is changed.
 struct WardsScreen: View {
     @Bindable var model: AppModel
 
@@ -13,100 +13,104 @@ struct WardsScreen: View {
             VStack(spacing: 0) {
                 DayHeader(title: "Wards", onBack: { model.back() })
 
+                Heading(text: "Held below")
                 DayCard {
-                    if model.state.basePaused {
-                        Entry(title: "The block is paused", about: "Nothing but the always-locked is being held.", standing: false, action: "Resume") {
-                            model.resumeBase()
+                    Button { model.push(.held) } label: {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text(model.held.things.isEmpty ? "Nothing yet" : model.held.things.count == 1 ? "1 app" : "\(model.held.things.count) apps")
+                                    .font(DayType.title).foregroundStyle(model.held.things.isEmpty ? Daybreak.alarm : Daybreak.ink)
+                                Spacer()
+                                Text(model.held.things.isEmpty ? "Choose" : "Change").font(DayType.label).foregroundStyle(Daybreak.bronze)
+                            }
+                            if !model.held.things.isEmpty {
+                                HStack(spacing: 8) {
+                                    ForEach(model.held.things.prefix(7)) { HeldIcon(thing: $0, size: 30) }
+                                    if model.held.things.count > 7 {
+                                        Text("+\(model.held.things.count - 7)").font(DayType.small).foregroundStyle(Daybreak.muted)
+                                    }
+                                }
+                            }
                         }
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 12)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                }
 
+                Heading(text: "Tags")
+                DayCard {
+                    TagRow(name: "Unlock tag", about: "Opens the way down, to let one app up by the prayer", written: model.writtenTags.contains(Defaults.grantTagId)) {
+                        model.startWriting(Defaults.grantTagId)
+                    }
+                    Divider().padding(.leading, 18)
+                    TagRow(name: "Restore tag", about: "Casts everything down again", written: model.writtenTags.contains(Defaults.restoreTagId)) {
+                        model.startWriting(Defaults.restoreTagId)
+                    }
+                }
+                Note(text: model.nfcAvailable
+                    ? "Any NFC tag will do. Writing one replaces whatever it held, and the same tag works on Android."
+                    : "This phone can't read or write tags.")
+
+                Heading(text: "Guards")
+                DayCard {
                     Entry(
                         title: "Screen Time",
                         about: model.screenTimeApproved
-                            ? "Standing. geryon may hold apps and sites behind its shield."
-                            : model.screenTimeError ?? "Down. geryon needs Screen Time to lock anything.",
+                            ? "Standing. Keeps what is held shut, and adult sites out of Safari."
+                            : model.screenTimeError ?? "Down. Without it nothing is held.",
                         standing: model.screenTimeApproved,
-                        action: model.screenTimeApproved ? nil : "Raise"
+                        action: model.screenTimeApproved ? nil : "Allow"
                     ) { Task { await model.raiseScreenTime() } }
-
-                    let chosen = model.appChoices.count
-                    let all = model.policy.index.grantableTargets().count
-                    Entry(
-                        title: "App blocker",
-                        about: chosen == 0
-                            ? "Down. iOS only tells geryon about apps you point out: show it which ones they are."
-                            : "Standing over \(chosen) of \(all). Shields them the moment they open.",
-                        standing: model.screenTimeApproved && chosen > 0,
-                        action: model.screenTimeApproved ? "Choose" : nil
-                    ) { model.push(.apps) }
-
-                    Entry(
-                        title: "Website blocker",
-                        about: model.screenTimeApproved
-                            ? "Standing. Keeps adult sites, and the sites of locked apps, out of Safari."
-                            : "Down. It is part of Screen Time.",
-                        standing: model.screenTimeApproved,
-                        action: nil
-                    ) {}
 
                     Entry(
                         title: "Filtered DNS",
                         about: model.dnsError ?? {
                             switch model.dnsStatus {
-                            case .on: "Standing. Every app's lookups pass through a family filter: adult sites are refused, and Google, Bing and DuckDuckGo only show safe results."
+                            case .on: "Standing. Every app's lookups pass through a family filter, and searches only show safe results."
                             case .off: "Set, but not switched on. In Settings, under General › VPN & Device Management › DNS, choose geryon."
-                            case .missing: "Down. Raise it, then choose geryon in Settings, under General › VPN & Device Management › DNS."
+                            case .missing: "Optional. Filters adult sites in every app, not only Safari. After setting it, choose geryon in Settings, under General › VPN & Device Management › DNS."
                             }
                         }(),
-                        standing: model.dnsStatus == .on,
-                        action: model.dnsStatus == .missing ? "Raise" : nil
+                        standing: model.dnsStatus == .missing ? nil : model.dnsStatus == .on,
+                        action: model.dnsStatus == .missing ? "Set" : nil
                     ) { Task { await model.raiseDNS() } }
-
-                    Entry(
-                        title: "Tag reader",
-                        about: model.nfcAvailable
-                            ? "Standing. Tap the tag symbol at the top of the first page, then hold a tag to the top of the phone."
-                            : "This phone can't read tags.",
-                        standing: model.nfcAvailable,
-                        action: model.nfcAvailable ? "Read" : nil
-                    ) {
-                        model.back()
-                        model.readTag()
-                    }
-
-                    Entry(
-                        title: "Home screen",
-                        about: "iOS keeps its own home screen. Put geryon in the dock to come here first.",
-                        standing: nil,
-                        action: nil
-                    ) {}
                 }
 
-                Text("Tags")
-                    .font(DayType.headline)
-                    .foregroundStyle(Daybreak.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 6)
-                    .padding(.top, 24)
-                    .padding(.bottom, 10)
-                DayCard {
-                    Entry(title: "Unlock tag", about: "Opens the way down, to raise one app by the prayer.", standing: nil, action: "Write") {
-                        model.startWriting(Defaults.grantTagId)
-                    }
-                    Entry(title: "Restore tag", about: "Casts everything down and locks it again.", standing: nil, action: "Write") {
-                        model.startWriting(Defaults.restoreTagId)
-                    }
-                }
-                Text("Any NFC tag will do. Writing one replaces whatever it held, and the same tag works on Android.")
-                    .font(DayType.small)
-                    .foregroundStyle(Daybreak.muted)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 20)
+                QuietDayButton(title: "Go through setup again") { model.setUpAgain() }
+                    .padding(.top, 18)
+                    .padding(.bottom, 24)
             }
             .padding(.horizontal, 20)
         }
         .background(Daybreak.morning.ignoresSafeArea())
+    }
+}
+
+private struct Heading: View {
+    var text: String
+    var body: some View {
+        Text(text)
+            .font(DayType.headline)
+            .foregroundStyle(Daybreak.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 6)
+            .padding(.top, 18)
+            .padding(.bottom, 10)
+    }
+}
+
+private struct Note: View {
+    var text: String
+    var body: some View {
+        Text(text)
+            .font(DayType.small)
+            .foregroundStyle(Daybreak.muted)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 12)
+            .padding(.top, 10)
     }
 }
 
@@ -150,76 +154,69 @@ private struct Entry: View {
     }
 }
 
-/// Which apps on this phone each target is. iOS hands out an opaque token for each app the user
-/// picks, and never says which is which, so each target's apps are picked here once.
-struct AppsScreen: View {
+/// What is held below, worst last: the order is the way down, so dragging one lower puts it in
+/// a deeper circle, and the wheel has further to turn to reach it. Picking is done in Screen
+/// Time's own list, all at once.
+struct HeldScreen: View {
     @Bindable var model: AppModel
-    @State private var picking: Target?
+    @State private var picking = false
     @State private var selection = FamilyActivitySelection()
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                DayHeader(title: "The apps", onBack: { model.back() })
-                Text("Show geryon which app on this phone each of these is. It can't see your apps by itself.")
-                    .font(DayType.small)
-                    .foregroundStyle(Daybreak.muted)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 6)
-                    .padding(.bottom, 14)
-                DayCard {
-                ForEach(model.policy.index.grantableTargets()) { target in
-                    let picked = model.appChoices[target.id]
-                    Button {
-                        selection = picked ?? FamilyActivitySelection()
-                        picking = target
-                    } label: {
-                        HStack(spacing: 14) {
-                            TargetIcon(target: target, size: 34, dimmed: picked == nil)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(target.name).font(DayType.title).foregroundStyle(Daybreak.ink)
-                                if let picked {
-                                    HStack(spacing: 6) {
-                                        ForEach(Array(picked.applicationTokens.prefix(4)), id: \.self) { token in
-                                            Label(token).labelStyle(.iconOnly).frame(width: 18, height: 18)
-                                        }
-                                        Text(count(picked)).font(DayType.small).foregroundStyle(Daybreak.muted)
-                                    }
-                                } else {
-                                    Text("Not pointed out").font(DayType.small).foregroundStyle(Daybreak.alarm)
-                                }
-                            }
+        VStack(spacing: 0) {
+            DayHeader(title: "Held below", onBack: { model.back() }).padding(.horizontal, 20)
+            Text("The lower in the list, the deeper it is held, and the further the wheel turns to reach it. Drag to reorder.")
+                .font(DayType.small)
+                .foregroundStyle(Daybreak.muted)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 28)
+                .padding(.bottom, 10)
+
+            List {
+                ForEach(model.tiles) { tile in
+                    HStack(spacing: 14) {
+                        HeldIcon(thing: tile.thing, size: 34)
+                        HeldName(thing: tile.thing)
+                            .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(picked == nil ? "Choose" : "Change").font(DayType.label).foregroundStyle(Daybreak.bronze)
+                        VStack(alignment: .trailing, spacing: 1) {
+                            Text(tile.circle.title).font(DayType.small).foregroundStyle(Daybreak.ink)
+                            Text("Circle \(tile.circle.numeral)").font(.system(size: 11)).foregroundStyle(Daybreak.muted)
                         }
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 12)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .padding(.vertical, 4)
+                    .listRowBackground(Color.white)
                 }
-                }
-                Spacer().frame(height: 24)
+                .onMove { model.reorder(from: $0, to: $1) }
             }
-            .padding(.horizontal, 20)
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .environment(\.editMode, .constant(.active))
+            .animation(.default, value: model.held.things.map(\.id))
+
+            DayButton(title: model.held.things.isEmpty ? "Choose apps" : "Choose what is held", prominent: model.held.things.isEmpty, action: choose)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 16)
         }
         .background(Daybreak.morning.ignoresSafeArea())
         .familyActivityPicker(
-            headerText: picking.map { "Which is \($0.name)?" },
-            footerText: "Pick its app. Its website is held by itself.",
-            isPresented: Binding(get: { picking != nil }, set: { if !$0 { save() } }),
+            headerText: "What should be held below?",
+            footerText: "Pick apps, or a whole category. Each is held in a circle of its own.",
+            isPresented: $picking,
             selection: $selection
         )
+        .onChange(of: picking) { _, open in
+            if !open { model.choose(selection) }
+        }
     }
 
-    private func save() {
-        if let target = picking { model.choose(selection, for: target.id) }
-        picking = nil
-    }
-
-    private func count(_ s: FamilyActivitySelection) -> String {
-        let n = s.applicationTokens.count + s.webDomainTokens.count + s.categoryTokens.count
-        return n == 1 ? "1 chosen" : "\(n) chosen"
+    private func choose() {
+        #if targetEnvironment(simulator)
+        model.chooseStandIns()
+        #else
+        selection = model.held.selection
+        picking = true
+        #endif
     }
 }
 

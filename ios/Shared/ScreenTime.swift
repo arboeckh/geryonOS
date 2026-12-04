@@ -1,45 +1,103 @@
+import CryptoKit
 import DeviceActivity
 import FamilyControls
 import Foundation
 import GeryonCore
 import ManagedSettings
 
-// Compiled into the app and all three extensions: how the policy becomes Screen Time shields.
+// Compiled into the app and all three extensions: how what is held becomes Screen Time shields.
 //
 // iOS never tells an app which apps are installed or what they are called: it hands out opaque
-// tokens for apps the user picks. So each catalogue target's apps are picked once on the wards
-// page, and kept here (target id → selection) where the extensions can read them too.
+// tokens for the apps the user picks. So there is no catalogue of apps here. The user picks, in
+// one go, whatever should be held below; each pick (an app, a whole category, or a site) is one
+// held thing, placed on a circle by where it stands in the list, worst last.
 
 enum AppGroup {
     static let id = "group.io.github.arboeckh.geryon"
     static var files: BlockFiles { BlockFiles.shared(appGroup: id) }
 }
 
-/// The apps the user picked for each target.
-enum AppChoices {
-    private static let file = "apps.json"
+/// The Screen Time token for one held thing.
+enum HeldToken: Codable, Hashable {
+    case app(ApplicationToken)
+    case category(ActivityCategoryToken)
+    case web(WebDomainToken)
+}
 
-    static func load() -> [String: FamilyActivitySelection] {
-        AppGroup.files.read(file, as: [String: FamilyActivitySelection].self) ?? [:]
+/// One thing held below. `token` is what Screen Time knows it by; `standIn` names a catalogue
+/// target instead, for the simulator, which can't pick apps.
+struct HeldThing: Codable, Hashable, Identifiable {
+    var id: String
+    var token: HeldToken?
+    var standIn: String?
+
+    init(token: HeldToken) {
+        self.token = token
+        id = HeldThing.id(of: token)
     }
 
-    static func save(_ choices: [String: FamilyActivitySelection]) {
-        AppGroup.files.write(file, choices)
+    init(standIn targetId: String) {
+        standIn = targetId
+        id = "stand-in." + targetId
     }
 
-    /// The target whose picked apps include `token`.
-    static func target(for token: ApplicationToken, in choices: [String: FamilyActivitySelection] = load()) -> String? {
-        choices.first { $0.value.applicationTokens.contains(token) }?.key
-    }
-
-    /// The target that owns `domain`, from the catalogue.
-    static func target(forDomain domain: String, catalog: Catalog = .bundled) -> Target? {
-        let suffixes = Set(CatalogIndex.suffixesOf(CatalogIndex.normalizeDomain(domain)))
-        return catalog.targets.first { t in t.domains.contains { suffixes.contains(CatalogIndex.normalizeDomain($0)) } }
+    /// A short id that stays the same for the same token, for grants and the saved order.
+    static func id(of token: HeldToken) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let data = (try? encoder.encode(token)) ?? Data()
+        return SHA256.hash(data: data).prefix(12).map { String(format: "%02x", $0) }.joined()
     }
 }
 
-/// Puts the shields up and down to match the policy. Safe to call as often as you like.
+/// What is held below, in order, worst last, and the picker's selection it came from.
+struct Held: Codable {
+    var things: [HeldThing] = []
+    var selection = FamilyActivitySelection()
+
+    private static let file = "held.json"
+
+    static func load() -> Held {
+        if let held = AppGroup.files.read(file, as: Held.self) { return held }
+        // What was pointed out under the old wards page, one target at a time, is kept.
+        guard let old = AppGroup.files.read("apps.json", as: [String: FamilyActivitySelection].self), !old.isEmpty else { return Held() }
+        var selection = FamilyActivitySelection()
+        for picked in old.values {
+            selection.applicationTokens.formUnion(picked.applicationTokens)
+            selection.categoryTokens.formUnion(picked.categoryTokens)
+            selection.webDomainTokens.formUnion(picked.webDomainTokens)
+        }
+        var held = Held()
+        held.choose(selection)
+        held.save()
+        return held
+    }
+
+    func save() { AppGroup.files.write(Held.file, self) }
+
+    /// Takes a new selection: what is still picked keeps its place, and anything new goes in
+    /// at the bottom.
+    mutating func choose(_ picked: FamilyActivitySelection) {
+        selection = picked
+        let tokens = picked.applicationTokens.map(HeldToken.app)
+            + picked.categoryTokens.map(HeldToken.category)
+            + picked.webDomainTokens.map(HeldToken.web)
+        let fresh = tokens.map(HeldThing.init(token:))
+        let wanted = Set(fresh.map(\.id))
+        var kept = things.filter { wanted.contains($0.id) }
+        let known = Set(kept.map(\.id))
+        kept += fresh.filter { !known.contains($0.id) }.sorted { $0.id < $1.id }
+        things = kept
+    }
+
+    /// Which circle each is held in.
+    var circles: [String: HellCircle] {
+        Dictionary(uniqueKeysWithValues: zip(things.map(\.id), Descent.placement(count: things.count)))
+    }
+}
+
+/// Puts the shields up and down to match what is held and what has been let up. Safe to call as
+/// often as you like.
 enum Shields {
     private static let store = ManagedSettingsStore()
 
@@ -48,17 +106,19 @@ enum Shields {
 
     static var authorized: Bool { AuthorizationCenter.shared.authorizationStatus == .approved }
 
-    static func apply(_ policy: Policy, now: Millis = nowMillis()) {
+    static func apply(_ held: Held, state: BlockState, now: Millis = nowMillis()) {
         guard authorized else { return }
-        let choices = AppChoices.load()
+        let up = Set(state.grants.filter { $0.until > now }.map(\.targetId))
         var apps = Set<ApplicationToken>()
         var webTokens = Set<WebDomainToken>()
         var categories = Set<ActivityCategoryToken>()
-        for target in policy.index.catalog.targets where policy.decide(target: target, now: now).blocked {
-            guard let picked = choices[target.id] else { continue }
-            apps.formUnion(picked.applicationTokens)
-            webTokens.formUnion(picked.webDomainTokens)
-            categories.formUnion(picked.categoryTokens)
+        for thing in held.things where !up.contains(thing.id) {
+            switch thing.token {
+            case .app(let t): apps.insert(t)
+            case .category(let t): categories.insert(t)
+            case .web(let t): webTokens.insert(t)
+            case nil: break
+            }
         }
         store.shield.applications = apps.isEmpty ? nil : apps
         store.shield.webDomains = webTokens.isEmpty ? nil : webTokens
@@ -66,22 +126,16 @@ enum Shields {
         store.shield.webDomainCategories = categories.isEmpty ? nil : .specific(categories)
 
         // Apple's own adult-content filter (Screen Time's "Limit Adult Websites"), which follows
-        // the whole category, plus the catalogue's domains on top.
-        let domains = blockedDomains(policy, now: now)
-        store.webContent.blockedByFilter = .auto(Set(domains.map { WebDomain(domain: $0) }))
+        // the whole category, plus the always-blocked categories' own domains on top.
+        store.webContent.blockedByFilter = .auto(Set(alwaysBlockedDomains().map { WebDomain(domain: $0) }))
     }
 
-    /// Domains to add to Apple's filter: the always-blocked categories first, then the first two
-    /// domains of each blocked target (the rest are mostly CDNs, which don't matter once the
-    /// site itself is closed). Capped at what the filter accepts.
-    static func blockedDomains(_ policy: Policy, now: Millis) -> [String] {
-        let index = policy.index
-        var out: [String] = []
-        // The DNS-over-HTTPS hosts only matter to Android's DNS VPN.
-        for c in index.catalog.categories where c.hard && c.id != "doh" { out += c.domains }
-        for t in index.catalog.targets where policy.decide(target: t, now: now).blocked { out += t.domains.prefix(2) }
+    /// The domains of the catalogue's always-blocked categories (gambling and the like), capped at
+    /// what the filter accepts. The DNS-over-HTTPS hosts only matter to Android's DNS VPN.
+    static func alwaysBlockedDomains(_ catalog: Catalog = .bundled) -> [String] {
         var seen = Set<String>()
-        return Array(out.filter { seen.insert($0).inserted }.prefix(maxWebDomains))
+        let all = catalog.categories.filter { $0.hard && $0.id != "doh" }.flatMap(\.domains)
+        return Array(all.filter { seen.insert($0).inserted }.prefix(maxWebDomains))
     }
 
     static func clearAll() { store.clearAllSettings() }
@@ -132,6 +186,6 @@ enum Enforcement {
         let files = AppGroup.files
         let state = files.loadState()
         files.write("state.json", state)
-        Shields.apply(Policy(index: CatalogIndex(.bundled), config: files.loadConfig(), state: state))
+        Shields.apply(Held.load(), state: state)
     }
 }

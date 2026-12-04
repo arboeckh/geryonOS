@@ -60,6 +60,14 @@ public enum Actions {
         return .success(s)
     }
 
+    /// Lets one thing up for `minutes` by its own id, outside the catalogue: on the iPhone, what
+    /// is held is whatever the user picked in Screen Time. Replaces a running grant for it.
+    public static func grantHeld(_ state: BlockState, id: String, minutes: Int, now: Millis) -> BlockState {
+        var s = state
+        s.grants = s.grants.filter { $0.targetId != id } + [Grant(targetId: id, startedAt: now, until: now + Millis(minutes) * minute)]
+        return s
+    }
+
     public static func lockdown(_ state: BlockState, endProfiles: Bool) -> BlockState {
         var s = state
         s.grants = []

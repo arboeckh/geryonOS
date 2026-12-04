@@ -125,6 +125,15 @@ public final class BlockStore {
         }
     }
 
+    /// Lets up one of the things the iPhone holds (see `Actions.grantHeld`), after the prayer.
+    @discardableResult
+    public func grantHeld(_ id: String, minutes: Int) -> Grant {
+        let now = clock()
+        let next = Actions.grantHeld(Actions.prune(state, now: now), id: id, minutes: minutes, now: now)
+        setState(next)
+        return next.grants.first { $0.targetId == id }!
+    }
+
     public func endGrant(_ targetId: String) {
         var s = state
         s.grants.removeAll { $0.targetId == targetId }
