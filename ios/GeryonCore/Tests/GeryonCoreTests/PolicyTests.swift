@@ -136,6 +136,14 @@ final class PolicyTests: XCTestCase {
         XCTAssertTrue(Actions.lockdown(state, endProfiles: true).activeProfiles.isEmpty)
     }
 
+    func testAHeldThingIsLetUpByItsOwnIdAndRestoreCastsItDown() {
+        var state = Actions.grantHeld(BlockState(), id: "a1b2", minutes: 10, now: now)
+        state = Actions.grantHeld(state, id: "a1b2", minutes: 5, now: now + 1000)
+        XCTAssertEqual(state.grants, [Grant(targetId: "a1b2", startedAt: now + 1000, until: now + 1000 + 5 * 60_000)])
+        XCTAssertTrue(Actions.prune(state, now: now + 6 * 60_000).grants.isEmpty)
+        XCTAssertTrue(Actions.lockdown(state, endProfiles: true).grants.isEmpty)
+    }
+
     func testRegrantingRestartsTheTimerInsteadOfStacking() throws {
         var state = try Actions.grant(BlockState(), index: index, targetId: "youtube", minutes: 10, now: now).get()
         state = try Actions.grant(state, index: index, targetId: "youtube", minutes: 5, now: now + 1000).get()

@@ -33,13 +33,6 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<key>LSApplicationQueriesSchemes</key>
-	<array>
-		<string>whatsapp</string>
-		<string>sgnl</string>
-		<string>tg</string>
-		<string>fb-messenger</string>
-	</array>
 	<key>NFCReaderUsageDescription</key>
 	<string>geryon reads and writes its unlock and restore tags.</string>
 	<key>NSMicrophoneUsageDescription</key>

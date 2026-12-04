@@ -1,7 +1,7 @@
 import XCTest
 @testable import GeryonCore
 
-/// Android's CirclesTest, TiersTest and PagingTest.
+/// Android's CirclesTest, and where the iPhone puts what it holds.
 final class CirclesTests: XCTestCase {
     private func target(_ id: String) -> Target { Target(id: id, name: id) }
 
@@ -52,38 +52,19 @@ final class CirclesTests: XCTestCase {
         XCTAssertFalse(Descent.withinReach(4, 3))
         XCTAssertFalse(Descent.withinReach(0, 0))
     }
-}
 
-final class TiersTests: XCTestCase {
-    func testTheFirstTierStartsAsTheBasicsAndMessengersWithoutErrands() {
-        let first = startingFirstTier(basics: ["phone", "camera", "mail"], messengers: ["whatsapp"], errands: ["mail", "safari", "store"])
-        XCTAssertEqual(first, ["phone", "camera", "whatsapp"])
-    }
-
-    func testEverythingNotInTheFirstTierIsInTheSecondInOrder() {
-        let (first, second) = splitTiers(["a", "b", "c", "d"], first: ["c", "a", "gone"]) { $0 }
-        XCTAssertEqual(first, ["a", "c"])
-        XCTAssertEqual(second, ["b", "d"])
-    }
-
-    func testSearchFindsByNameBestMatchesFirst() {
-        let names = ["Calculator", "Camera", "Google Calendar", "Maps", "Webcam viewer"]
-        func search(_ q: String) -> [String] { searchByName(names, q) { $0 } }
-        XCTAssertEqual(search("  "), names)
-        // Begins with it, then a word that begins with it, then merely contains it.
-        XCTAssertEqual(search("ca"), ["Calculator", "Camera", "Google Calendar", "Webcam viewer"])
-        XCTAssertEqual(search("CAM"), ["Camera", "Webcam viewer"])
-        XCTAssertEqual(search("maps "), ["Maps"])
-        XCTAssertEqual(search("zzz"), [])
-    }
-
-    func testAFlickGoesOnTheWayItWasThrown() {
-        XCTAssertEqual(pageAfter(1.1, velocity: 900, flick: 400), 2)
-        XCTAssertEqual(pageAfter(0.9, velocity: -900, flick: 400), 0)
-    }
-
-    func testASlowReleaseFallsToTheNearerPage() {
-        XCTAssertEqual(pageAfter(1.4, velocity: 100, flick: 400), 1)
-        XCTAssertEqual(pageAfter(1.6, velocity: -100, flick: 400), 2)
+    func testWhatIsHeldIsSpreadDownTheCirclesInOrder() {
+        XCTAssertEqual(Descent.placement(count: 0), [])
+        // One alone is held half way down.
+        XCTAssertEqual(Descent.placement(count: 1), [.wrath])
+        XCTAssertEqual(Descent.placement(count: 2), [.gluttony, .violence])
+        XCTAssertEqual(Descent.placement(count: 8), [.limbo, .lust, .gluttony, .greed, .wrath, .heresy, .violence, .fraud])
+        for n in 1...30 {
+            let placed = Descent.placement(count: n)
+            XCTAssertEqual(placed.count, n)
+            // Never in the wood, never on the ice, and never higher than what comes before it.
+            XCTAssertTrue(placed.allSatisfy { $0 >= .limbo && $0 <= .fraud }, "\(n)")
+            XCTAssertEqual(placed, placed.sorted(), "\(n)")
+        }
     }
 }

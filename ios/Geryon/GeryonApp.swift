@@ -14,7 +14,7 @@ struct GeryonApp: App {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active: AppModel.shared.onActive()
-            // Leaving geryon closes the way down and the second tier.
+            // Leaving geryon closes the way down.
             case .background: AppModel.shared.onLeftForeground()
             default: break
             }
@@ -22,8 +22,8 @@ struct GeryonApp: App {
     }
 }
 
-/// The whole app: the home screen in the light with its tiers below, the way down a tag opens and
-/// the prayer said there, the wards, and the scene a restore tag plays over them all.
+/// The whole app: setup, then the home page in the light, the way down a tag opens and the
+/// prayer said there, the wards, and the casting down a restore tag plays over them all.
 struct GeryonRoot: View {
     @Bindable var model: AppModel
 
@@ -35,7 +35,7 @@ struct GeryonRoot: View {
                 .transition(.opacity)
 
             if model.restored {
-                RestoredScreen(targets: model.policy.index.grantableTargets()) {
+                RestoredScreen(tiles: model.tiles, wereUp: model.castUp) {
                     withAnimation(.easeOut(duration: 0.32)) { model.restored = false }
                 }
                 .ignoresSafeArea()
@@ -54,7 +54,7 @@ struct GeryonRoot: View {
         case .descent: "descent"
         case .pray: "pray"
         case .wards: "wards"
-        case .apps: "apps"
+        case .held: "held"
         case .writeTag: "write"
         }
     }
@@ -63,19 +63,15 @@ struct GeryonRoot: View {
     private func screen(_ s: Screen) -> some View {
         switch s {
         case .home:
-            HomeScreen(model: model).id(model.homecomings)
+            if model.setUp { HomeScreen(model: model) } else { SetupScreen(model: model) }
         case .descent:
             descent
-        case let .pray(targetId, minutes):
-            if let target = model.policy.index.targets[targetId] {
+        case let .pray(id, minutes):
+            if let tile = model.tiles.first(where: { $0.id == id }) {
                 PrayerScreen(
-                    target: target,
+                    thing: tile.thing,
                     minutes: minutes,
-                    onPrayed: { model.grant(target.id, minutes: minutes) },
-                    onOpenTarget: {
-                        model.back()
-                        model.openTarget(target)
-                    },
+                    onPrayed: { model.grant(id, minutes: minutes) },
                     onClose: { model.back() }
                 )
                 .id(s)
@@ -84,8 +80,8 @@ struct GeryonRoot: View {
             }
         case .wards:
             WardsScreen(model: model)
-        case .apps:
-            AppsScreen(model: model)
+        case .held:
+            HeldScreen(model: model)
         case let .writeTag(id):
             WriteTagScreen(
                 tagName: Defaults.tagNames[id] ?? "tag",
@@ -99,29 +95,19 @@ struct GeryonRoot: View {
     }
 
     private var descent: some View {
-        let policy = model.policy
-        let state = model.state
-        // The tag says what it offers, and for how long to begin with.
-        let tag = model.tagGrant
-        let offered = tag.map { Set($0.options.map(\.id)) }
-        let tiles = policy.index.grantableTargets().filter { offered?.contains($0.id) ?? true }.map { target in
-            LockTile(
-                target: target,
-                decision: policy.decide(target: target, now: model.now),
-                grantStarted: state.grants.first { $0.targetId == target.id }?.startedAt
-            )
-        }
-        let chosen = tag?.minutes ?? model.minutes
+        // The tag says for how long to begin with.
+        let tagged = model.tagMinutes
+        let chosen = tagged ?? model.minutes
         return DescentScreen(
-            tiles: tiles,
+            tiles: model.tiles,
             turn: $model.descentTurn,
             minutes: chosen,
             now: model.now,
             onMinutes: { m in
-                if tag != nil { model.tagGrant?.minutes = m } else { model.minutes = m }
+                if tagged != nil { model.tagMinutes = m } else { model.minutes = m }
             },
             onPray: { model.pray($0.id, minutes: chosen) },
-            onLockAgain: { model.endGrant($0.id) },
+            onCastDown: { model.endGrant($0.id) },
             onLeave: { model.back() }
         )
     }

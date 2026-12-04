@@ -279,6 +279,24 @@ enum WheelPaths {
 
 private func disc(_ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2)) }
 
+/// The rim of the plate round the way down: two rules, the divided limb turned with the wheel,
+/// and the red index it is read against at the top. The plate is `radius`; the rim reaches `outer`.
+func drawWheelLimb(_ context: GraphicsContext, centre: CGPoint, outer: CGFloat, radius: CGFloat, turn: Double, ink: Double = 1) {
+    var c = context
+    c.translateBy(x: centre.x, y: centre.y)
+    let tone = Engraved.bone.opacity(0.8 * ink)
+    c.stroke(disc(radius), with: .color(tone), lineWidth: 1.5)
+    c.stroke(disc(radius * 1.02), with: .color(tone), lineWidth: 0.75)
+    c.stroke(disc(outer - 1), with: .color(Engraved.bone.opacity(0.4 * ink)), lineWidth: 1)
+    var limb = c
+    limb.rotate(by: .degrees(turn))
+    limb.scaleBy(x: radius, y: radius)
+    limb.stroke(WheelPaths.fine, with: .color(Engraved.bone.opacity(0.36 * ink)), lineWidth: 0.75 / radius)
+    limb.stroke(WheelPaths.mid, with: .color(Engraved.bone.opacity(0.56 * ink)), lineWidth: 1 / radius)
+    limb.stroke(WheelPaths.long, with: .color(tone), lineWidth: 1.5 / radius)
+    drawLozenge(c, at: CGPoint(x: 0, y: -radius * 1.055), half: 5, color: ember.opacity(ink))
+}
+
 /// Draws the way down as it looks from `depth`, inside a plate of `radius` centred on `center`.
 /// `turn` is how far the wheel has been turned, in degrees: everything turns with it.
 func drawDescent(_ context: GraphicsContext, center: CGPoint, radius: CGFloat, depth: Double, turn: Double) {

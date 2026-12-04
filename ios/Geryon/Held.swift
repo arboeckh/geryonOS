@@ -1,14 +1,71 @@
+import FamilyControls
 import GeryonCore
 import SwiftUI
 
-// What the held apps are made of, wherever they are shown. Android's ui/Held.kt.
+// What the held things are made of, wherever they are shown.
 
-/// One app or site held below, with what the policy says about it now.
-struct LockTile: Identifiable {
-    var target: Target
-    var decision: Decision
-    var grantStarted: Millis?
-    var id: String { target.id }
+/// One thing held below, with where it is held and whether it is up just now.
+struct HeldTile: Identifiable, Hashable {
+    var thing: HeldThing
+    var circle: HellCircle
+    /// While a prayer has it up: when that began and when it ends.
+    var started: Millis?
+    var until: Millis?
+    var id: String { thing.id }
+    var risen: Bool { until != nil }
+
+    /// How much of its time is left, 1 → 0.
+    func left(_ now: Millis) -> Double {
+        guard let until else { return 0 }
+        let total = max(until - (started ?? now), 1)
+        return min(max(Double(until - now) / Double(total), 0), 1)
+    }
+}
+
+/// A held thing's name as words, where geryon knows it: only stand-ins have one. iOS keeps an
+/// app's name to itself and only draws it (`HeldName`).
+func spokenName(_ thing: HeldThing) -> String? {
+    thing.standIn.flatMap { id in Catalog.bundled.targets.first { $0.id == id }?.name }
+}
+
+/// A held thing's icon, `size` across: the app's own, drawn by Screen Time (which only draws it
+/// small, so it is scaled up), or for a stand-in geryon's.
+struct HeldIcon: View {
+    var thing: HeldThing
+    var size: CGFloat
+    var dimmed = false
+
+    var body: some View {
+        Group {
+            switch thing.token {
+            case .app(let t): Label(t).labelStyle(.iconOnly).scaleEffect(size / 26)
+            case .category(let t): Label(t).labelStyle(.iconOnly).scaleEffect(size / 26)
+            case .web(let t): Label(t).labelStyle(.iconOnly).scaleEffect(size / 26)
+            case nil:
+                if let target = thing.standIn.flatMap({ id in Catalog.bundled.targets.first { $0.id == id } }) {
+                    TargetIcon(target: target, size: size, dimmed: dimmed)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
+        .saturation(dimmed ? 0 : 1)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A held thing's name, as Screen Time draws it (in its own type: it can't be restyled).
+struct HeldName: View {
+    var thing: HeldThing
+
+    var body: some View {
+        switch thing.token {
+        case .app(let t): Label(t).labelStyle(.titleOnly)
+        case .category(let t): Label(t).labelStyle(.titleOnly)
+        case .web(let t): Label(t).labelStyle(.titleOnly)
+        case nil: Text(spokenName(thing) ?? "Held")
+        }
+    }
 }
 
 /// 5 · 10 · 20 · 30: the chosen length is inked, with a red mark that slides under it.

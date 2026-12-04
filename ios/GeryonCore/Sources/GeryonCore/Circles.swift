@@ -93,6 +93,16 @@ public enum Descent {
     /// larger (and soon out of sight) once you have passed it.
     public static func scale(_ index: Int, _ depth: Double) -> Double { pow(shrink, Double(index) - depth) }
 
+    /// Where the iPhone holds `count` things, given worst last: spread evenly from Limbo to
+    /// Malebolge, so the worse a thing is the further the wheel turns to reach it. iOS never says
+    /// which app a Screen Time token is, so the order the user puts them in stands for `circleOf`.
+    public static func placement(count: Int) -> [HellCircle] {
+        let room = Double(HellCircle.fraud.rawValue)
+        return (0..<max(count, 0)).map { i in
+            HellCircle(rawValue: 1 + Int((Double(i) + 0.5) * room / Double(count)))!
+        }
+    }
+
     /// Whether what stands on circle `index` can be touched from `depth`.
     public static func withinReach(_ index: Int, _ depth: Double) -> Bool { index > 0 && abs(Double(index) - depth) < 0.2 }
 }

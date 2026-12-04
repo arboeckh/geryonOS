@@ -1,4 +1,3 @@
-import GeryonCore
 import ManagedSettings
 import ManagedSettingsUI
 import UIKit
@@ -11,33 +10,28 @@ final class ShieldLook: ShieldConfigurationDataSource {
     private let muted = UIColor(red: 0x6E / 255, green: 0x5F / 255, blue: 0x42 / 255, alpha: 1)
 
     override func configuration(shielding application: Application) -> ShieldConfiguration {
-        let id = application.token.flatMap { AppChoices.target(for: $0) }
-        let name = id.flatMap { id in Catalog.bundled.targets.first { $0.id == id }?.name }
-            ?? application.localizedDisplayName ?? "This app"
-        return look(name: name, always: false)
+        look(name: application.localizedDisplayName ?? "This app")
     }
 
     override func configuration(shielding application: Application, in category: ActivityCategory) -> ShieldConfiguration {
-        configuration(shielding: application)
+        look(name: application.localizedDisplayName ?? category.localizedDisplayName ?? "This app")
     }
 
     override func configuration(shielding webDomain: WebDomain) -> ShieldConfiguration {
-        let target = webDomain.domain.flatMap { AppChoices.target(forDomain: $0) }
-        let grantable = target.map { CatalogIndex(.bundled).isGrantable($0.id) } ?? false
-        return look(name: target?.name ?? webDomain.domain ?? "This site", always: !grantable)
+        look(name: webDomain.domain ?? "This site")
     }
 
     override func configuration(shielding webDomain: WebDomain, in category: ActivityCategory) -> ShieldConfiguration {
         configuration(shielding: webDomain)
     }
 
-    private func look(name: String, always: Bool) -> ShieldConfiguration {
+    private func look(name: String) -> ShieldConfiguration {
         ShieldConfiguration(
             backgroundBlurStyle: .extraLight,
             backgroundColor: page,
             icon: UIImage(named: "ShieldMark"),
             title: .init(text: name, color: ink),
-            subtitle: .init(text: always ? "is always held." : "is held below.", color: muted),
+            subtitle: .init(text: "is held below. Only its tag and the prayer let it up.", color: muted),
             primaryButtonLabel: .init(text: "Leave it", color: ink),
             primaryButtonBackgroundColor: .white,
             secondaryButtonLabel: nil

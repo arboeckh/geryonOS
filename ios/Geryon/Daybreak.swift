@@ -210,6 +210,26 @@ struct SunCross: View {
     }
 }
 
+/// The light as a picture on a page: it takes `height` in the layout, but its aura is drawn well
+/// beyond that, over whatever is round it, so it never shows the edge of its own canvas.
+struct Glory: View {
+    var disc: CGFloat
+    var height: CGFloat
+
+    var body: some View {
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .overlay {
+                SunCross(disc: disc)
+                    .frame(width: disc * 3.3, height: disc * 3.3)
+            }
+            .allowsHitTesting(false)
+            // Under whatever is beside it on the page.
+            .zIndex(-1)
+    }
+}
+
 // MARK: - Controls
 
 /// A symbol that can be tapped, with room for a thumb round it.
@@ -254,5 +274,34 @@ struct DayCard<Content: View>: View {
             .frame(maxWidth: .infinity)
             .background(.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Daybreak.gold.opacity(0.2), lineWidth: 1))
+    }
+}
+
+/// A daybreak button: a white capsule with a faint gold edge, or, `prominent`, ink with the page
+/// showing through in its words. The thing to do on a page.
+struct DayButton: View {
+    var title: String
+    var glyph: Glyph? = nil
+    var prominent = false
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                if let glyph { GlyphView(glyph: glyph, size: 22, color: prominent ? Daybreak.page : Daybreak.bronze) }
+                Text(title).font(DayType.label)
+            }
+            .foregroundStyle(prominent ? Daybreak.page : Daybreak.ink)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background {
+                if prominent {
+                    Capsule().fill(Daybreak.ink)
+                } else {
+                    Capsule().fill(.white).overlay(Capsule().strokeBorder(Daybreak.gold.opacity(0.35), lineWidth: 1))
+                }
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PressStyle(scale: 0.97))
     }
 }
