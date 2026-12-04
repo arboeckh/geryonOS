@@ -161,18 +161,6 @@ func drawCross(_ context: GraphicsContext, at p: CGPoint, glory: Double, turn: D
     context.stroke(cross, with: .color(Engraved.ink), lineWidth: 2)
 }
 
-/// An arch-topped window: straight sides, a half-circle above.
-func archPath(_ r: CGRect) -> Path {
-    var path = Path()
-    let radius = r.width / 2
-    path.move(to: CGPoint(x: r.minX, y: r.maxY))
-    path.addLine(to: CGPoint(x: r.minX, y: r.minY + radius))
-    path.addArc(center: CGPoint(x: r.midX, y: r.minY + radius), radius: radius, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
-    path.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
-    path.closeSubpath()
-    return path
-}
-
 // MARK: - Time
 
 /// How far `t` is through `start...end`, held at 0 before and 1 after.

@@ -91,7 +91,9 @@ iOS gives apps far less reach, so a few things work differently:
   the minutes chosen. Leaving the app closes the descent. geryon can't open the app afterwards;
   it is opened from the phone's own home screen.
 - **The restore** is the way down turning by itself: everything stands round the wood and is
-  carried down to its own circle, then the light breaks out of the bottom. It also ends setup.
+  carried down to its own circle, then the light breaks out of the bottom and clears into the
+  daybreak page, the cross where it stands on home (Android ends on Doré's Transfiguration
+  instead). It also ends setup.
 - **Blocking** is Screen Time, not an accessibility service. iOS never tells an app which apps
   are installed: it hands out an opaque token for each app the user picks, and draws its icon and
   name without saying them. So what is held is whatever was picked, not a catalogue of named
