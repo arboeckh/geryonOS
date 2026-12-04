@@ -105,7 +105,14 @@ final class AppModel {
         setUp = UserDefaults.standard.bool(forKey: "setup.done")
         held = Held.load()
         store.onChange = { [weak self] in self?.storeChanged() }
-        tags.onRead = { [weak self] id in self?.onTagRead(id) }
+        tags.onRead = { [weak self] id in
+            // iOS's sheet lingers over the app with its tick for a moment: what the tag opens
+            // waits until it has gone, so that it is seen from the start.
+            Task { @MainActor in
+                await TagSession.sheetGone()
+                self?.onTagRead(id)
+            }
+        }
         tags.onWritten = { [weak self] result in self?.onTagWritten(result) }
         ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
