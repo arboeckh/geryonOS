@@ -1,6 +1,7 @@
 import CoreNFC
 import Foundation
 import GeryonCore
+import UIKit
 
 /// Reads and writes geryon tags (geryon://tag/<id>) through iOS's NFC sheet. iOS only reads tags
 /// in the foreground while a session is open, so every read and write starts one.
@@ -23,6 +24,17 @@ final class TagSession: NSObject {
     }
 
     func read() { begin(writing: nil, prompt: "Hold a geryon tag to the top of the phone.") }
+
+    /// Returns once iOS's NFC sheet has gone from over the app. While it is up the app isn't
+    /// active, so this waits (a moment at least, and three seconds at most) for it to be again.
+    static func sheetGone() async {
+        let start = Date()
+        while Date().timeIntervalSince(start) < 3 {
+            let waited = Date().timeIntervalSince(start)
+            if waited > 0.35, UIApplication.shared.applicationState == .active { break }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
 
     func write(_ id: String) {
         let name = Defaults.tagNames[id] ?? "tag"
