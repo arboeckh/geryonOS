@@ -1,5 +1,6 @@
 import GeryonCore
 import SwiftUI
+import UIKit
 
 // When things happen, in milliseconds from the tag being tapped.
 private let firstFall = 450.0
@@ -7,12 +8,6 @@ private let fall = 950.0
 private let light = 2_700.0
 private let white = 3_700.0
 private let clear = 4_950.0
-
-/// Where Christ stands in Doré's plate, as a share of its width and height.
-private let figure = CGPoint(x: 0.515, y: 0.16)
-
-/// How much taller than wide the arch the plate is shown in is.
-private let archAspect = 0.64
 
 /// The limb takes the outside tenth of the plate, as in the way down.
 private let plateShare = 0.9
@@ -39,12 +34,11 @@ struct RestoredScreen: View {
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
-            let archHeight = min(h * 0.56, w * 0.82 / archAspect)
-            // The arch and the words under it sit in the middle of the page.
-            let archTop = max((h - archHeight - 150) / 2, 56)
             let side = min(w - 40, 440)
             let icon = min(58, side * 0.155)
             let centre = CGPoint(x: w / 2, y: h / 2)
+            // This page covers the whole screen, so the room the system keeps is asked of the window.
+            let insets = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets ?? .zero
 
             TimelineView(.animation) { timeline in
                 let t = elapsedMs(since: start, at: timeline.date)
@@ -52,13 +46,39 @@ struct RestoredScreen: View {
                 // At the end the eye goes down after them.
                 let depth = 2.4 * easeIn(phase(t, 2_200, white), 2.2)
                 ZStack(alignment: .top) {
-                    // The plate, under everything until the light has passed.
+                    // Morning, under everything until the light has passed: the home page's own
+                    // sky, and its cross coming up in the light.
                     if t >= white {
-                        Canvas { context, size in
-                            let ah = archHeight, aw = ah * archAspect
-                            drawPlate(context, arch: CGRect(x: (size.width - aw) / 2, y: archTop, width: aw, height: ah), since: t - white)
+                        Daybreak.morning
+                        VStack(spacing: 0) {
+                            Spacer().frame(height: insets.top + 56)
+                            Spacer(minLength: 8)
+                            Glory(disc: 170, height: 300)
+                                .scaleEffect(mix(1.25, 1, easeOut(phase(t, white, clear + 600), 3)))
+                                .opacity(easeOut(phase(t, white, clear), 2))
+                            Spacer(minLength: 8)
+                            let words = easeOut(phase(t, clear - 200, clear + 700), 3)
+                            VStack(spacing: 8) {
+                                Text("The circle is broken")
+                                    .font(DayType.serif(26))
+                                    .foregroundStyle(Daybreak.ink)
+                                Text("All is cast down, and held again.")
+                                    .font(DayType.body)
+                                    .foregroundStyle(Daybreak.muted)
+                            }
+                            .multilineTextAlignment(.center)
+                            .opacity(words)
+                            .offset(y: (1 - words) * 12)
+                            .frame(minHeight: 120)
+                            Spacer(minLength: 8)
+                            Text("Tap to go on")
+                                .font(DayType.small)
+                                .foregroundStyle(Daybreak.muted)
+                                .opacity(phase(t, clear + 1_300, clear + 2_000))
+                                .frame(minHeight: 56)
+                            Spacer().frame(height: 20 + insets.bottom)
                         }
-                        .accessibilityLabel("Christ transfigured in light, engraved by Gustave Doré")
+                        .padding(.horizontal, 24)
                     }
 
                     if t < white {
@@ -89,7 +109,7 @@ struct RestoredScreen: View {
                         }
 
                         VStack(spacing: 0) {
-                            Spacer().frame(height: geo.safeAreaInsets.top + 18)
+                            Spacer().frame(height: insets.top + 18)
                             Text("The restore").engraved(.labelMedium, color: ember)
                             Text("All is cast down").engraved(.displaySmall, color: Engraved.bone).multilineTextAlignment(.center)
                             OrnamentRule(color: Engraved.bone, mark: ember).frame(maxWidth: 260).padding(.top, 6).padding(.bottom, 10)
@@ -106,38 +126,25 @@ struct RestoredScreen: View {
                             if t < white {
                                 let p = phase(t, light, white)
                                 let r = hypot(size.width, size.height) * 0.75 * easeIn(p, 2.2)
-                                drawRays(context, origin: centre, inner: r * 0.5, outer: r * 1.9, color: Engraved.bone.opacity(0.9), count: 72, turn: t * 0.02, stroke: 2)
+                                drawRays(context, origin: centre, inner: r * 0.5, outer: r * 1.9, color: Daybreak.glow.opacity(0.9), count: 72, turn: t * 0.02, stroke: 2)
                                 context.fill(Path(ellipseIn: CGRect(x: centre.x - r, y: centre.y - r, width: r * 2, height: r * 2)), with: .radialGradient(
-                                    Gradient(stops: [.init(color: Engraved.bone, location: 0), .init(color: Engraved.bone, location: 0.62), .init(color: Engraved.bone.opacity(0), location: 1)]),
+                                    Gradient(stops: [.init(color: Daybreak.glow, location: 0), .init(color: Color(hex: 0xFFF3D2), location: 0.62), .init(color: Daybreak.glow.opacity(0), location: 1)]),
                                     center: centre, startRadius: 0, endRadius: max(r, 1)
                                 ))
                                 // By the end there is nothing else.
-                                context.fill(full, with: .color(Engraved.bone.opacity(easeIn(phase(p, 0.6, 1), 2))))
+                                context.fill(full, with: .color(Daybreak.glow.opacity(easeIn(phase(p, 0.6, 1), 2))))
                             } else {
-                                context.fill(full, with: .color(Engraved.bone.opacity(1 - easeInOut(phase(t, white, clear)))))
+                                context.fill(full, with: .color(Daybreak.glow.opacity(1 - easeInOut(phase(t, white, clear)))))
                             }
                         }
                     }
 
-                    let words = easeOut(phase(t, 5_600, 6_500), 3)
-                    VStack(spacing: 0) {
-                        Text("The circle is broken").engraved(.titleLarge).multilineTextAlignment(.center)
-                        OrnamentRule().frame(maxWidth: 220).padding(.vertical, 10)
-                        Text("All is cast down, and locked again.")
-                            .engraved(.titleMedium, italic: true, color: Engraved.red)
-                            .multilineTextAlignment(.center)
-                        Spacer().frame(height: 14)
-                        Text("Tap to go on").engraved(.labelSmall, color: Engraved.faded).opacity(phase(t, 7_300, 8_100))
-                    }
-                    .padding(.horizontal, 24)
-                    .opacity(words)
-                    .offset(y: archTop + archHeight + 26 + (1 - words) * 16)
                 }
                 .frame(width: w, height: h)
                 .opacity(phase(t, 0, 220))
             }
         }
-        .paper()
+        .background(Daybreak.morning)
         .contentShape(Rectangle())
         // Swallows touches meant for the screen underneath.
         .onTapGesture(perform: onDone)
@@ -182,61 +189,3 @@ struct RestoredScreen: View {
 /// How far the wheel has turned, in degrees: clockwise, as it is turned to go down, slowly at
 /// first and then faster and faster.
 private func spin(_ t: Double) -> Double { 900 * easeIn(phase(t, 150, 2_700), 2.2) + 0.78 * max(t - 2_700, 0) }
-
-/// Doré's plate, printed onto the page inside `arch`. It starts close on the figure and blown out
-/// by the light (only the darkest masses show), then the tones come back as it draws away.
-private func drawPlate(_ context: GraphicsContext, arch: CGRect, since: Double) {
-    let window = archPath(arch)
-    let frame = phase(since, 500, 1_500)
-    let plate = context.resolve(Image("dore_transfiguration"))
-    let plateSize = plate.size
-    guard plateSize.width > 0 else { return }
-
-    // Drawing back from the figure, and after that only breathing.
-    let zoom = mix(1.75, 1, easeOut(phase(since, 0, 5_600), 3)) + 0.012 * sin(since / 4_200)
-    let height = arch.height * zoom
-    let width = height * plateSize.width / plateSize.height
-    // The figure stays where it is in the arch; the plate's top never comes below the arch's.
-    let at = CGPoint(x: arch.midX, y: arch.minY + min(figure.y * height, arch.height * 0.3))
-    let rect = CGRect(x: at.x - figure.x * width, y: at.y - figure.y * height, width: width, height: height)
-
-    // Light coming off him across the whole page, behind the arch: a glory round the head of the
-    // arch, gone before it reaches the words under it.
-    drawRays(context, origin: at, inner: arch.width * 0.3, outer: arch.width * 1.3, color: Engraved.ink.opacity(0.55),
-             count: 144, turn: since / 1_000 * 0.9, reach: easeOut(phase(since, 300, 2_600), 3))
-
-    context.fill(window, with: .color(Engraved.paper))
-    var inside = context
-    inside.clip(to: window)
-    // Exposure: at first everything but the deepest black is burnt out to white. The filter goes
-    // on a layer of its own, which is then multiplied into the page through the arch.
-    let gain = 1 / mix(0.1, 1, easeOut(phase(since, 0, 2_400), 2))
-    var m = ColorMatrix()
-    m.r1 = Float(gain); m.g2 = Float(gain); m.b3 = Float(gain)
-    var print = inside
-    print.blendMode = .multiply
-    print.drawLayer { layer in
-        layer.addFilter(.colorMatrix(m))
-        layer.draw(plate, in: rect)
-    }
-
-    // He is still the brightest thing in it: a glow that breathes, and rays that turn.
-    let breath = 0.5 + 0.5 * sin(since / 1_500)
-    let glow = arch.width * 0.42
-    var shine = inside
-    shine.blendMode = .screen
-    shine.fill(Path(ellipseIn: CGRect(x: at.x - glow, y: at.y - glow, width: glow * 2, height: glow * 2)), with: .radialGradient(
-        Gradient(colors: [Engraved.bone.opacity(0.2 + 0.12 * breath), Engraved.bone.opacity(0)]), center: at, startRadius: 0, endRadius: glow
-    ))
-    drawRays(inside, origin: at, inner: arch.width * 0.07, outer: arch.width * 0.62, color: Engraved.bone.opacity(0.16 + 0.08 * breath),
-             count: 60, turn: -since / 1_000 * 1.6, stroke: 0.75)
-
-    // The frame: a heavy line, a fine one outside it, and a lozenge at the crown.
-    if frame > 0 {
-        let line = Engraved.ink.opacity(frame)
-        context.stroke(window, with: .color(line), lineWidth: 2.5)
-        let out: CGFloat = 6
-        context.stroke(archPath(arch.insetBy(dx: -out, dy: -out)), with: .color(line), lineWidth: 1)
-        drawLozenge(context, at: CGPoint(x: arch.midX, y: arch.minY - out - 9), half: 4, color: Engraved.red.opacity(frame))
-    }
-}
