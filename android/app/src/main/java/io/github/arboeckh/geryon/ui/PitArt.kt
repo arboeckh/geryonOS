@@ -154,19 +154,15 @@ fun DrawScope.drawPit(
     }
 }
 
-/**
- * The slow turning of the pit while nothing else is happening. The value runs through one
- * stroke's width and starts again, which cannot be seen: every ledge has moved on by a whole
- * number of strokes.
- */
-@Composable
-fun rememberPitDrift(): State<Float> =
-    rememberInfiniteTransition(label = "pit").animateFloat(
-        initialValue = 0f,
-        targetValue = PitShape.Step,
-        animationSpec = infiniteRepeatable(tween(5_000, easing = LinearEasing)),
-        label = "drift",
-    )
+/** Where an icon stands: [radius] as a share of the pit's width, [angle] in radians. */
+data class PitSlot(val radius: Float, val angle: Float)
 
-/** The turn of ledge [k] for a [drift] from [rememberPitDrift]. */
-fun driftTurn(k: Int, drift: Float): Float = drift * PitShape.drift[k]
+/** How many icons the outer rim holds before a second, inner circle is started. */
+const val PitRim = 12
+
+/** Places [count] icons evenly round the rim, the first at the top; any overflow goes deeper. */
+fun pitSlots(count: Int): List<PitSlot> {
+    val outer = minOf(count, PitRim)
+    fun ring(n: Int, radius: Float) = List(n) { PitSlot(radius, (it * 2 * PI / n - PI / 2).toFloat()) }
+    return ring(outer, PitShape.Rim / 2) + ring(count - outer, 0.22f)
+}

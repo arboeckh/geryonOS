@@ -217,3 +217,20 @@ fun overshoot(x: Float, tension: Float = 1.6f): Float {
 }
 
 fun mix(from: Float, to: Float, amount: Float): Float = from + (to - from) * amount
+
+/**
+ * The light of a prayer coming down from over the top of the page. [d] runs 0 → 1; by the end
+ * there is nothing else.
+ */
+fun DrawScope.drawFallingLight(d: Float) {
+    if (d <= 0f) return
+    val from = Offset(size.width / 2, -size.height * 0.12f)
+    val reach = hypot(size.width / 2, size.height * 1.12f) * 1.3f * d
+    drawRays(from, reach * 0.5f, reach * 1.6f, Engraved.Bone, count = 96, turn = 3f * d, stroke = 2.dp.toPx())
+    drawCircle(
+        Brush.radialGradient(0f to Engraved.Bone, 0.66f to Engraved.Bone, 1f to Engraved.Bone.copy(alpha = 0f), center = from, radius = reach),
+        reach,
+        from,
+    )
+    drawRect(Engraved.Bone.copy(alpha = easeIn(phase(d, 0.7f, 1f), 2f)))
+}

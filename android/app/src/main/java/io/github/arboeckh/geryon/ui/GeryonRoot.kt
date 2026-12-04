@@ -40,12 +40,12 @@ import io.github.arboeckh.geryon.enforce.EnforcerStatus
 import io.github.arboeckh.geryon.geryon
 import kotlinx.coroutines.delay
 
-/** How long what a tag did stays written under the pit. */
+/** How long what a tag did stays written on the page. */
 private const val NOTICE_MS = 6_000L
 
 /**
- * The whole app: home in the light, the way down from it to what is held, the prayer said there,
- * the wards, and the scene a restore tag plays over them all.
+ * The whole app: the home screen in the light with its tiers below, the way down a tag opens and the
+ * prayer said there, the wards, and the scene a restore tag plays over them all.
  */
 @Composable
 fun GeryonRoot(model: AppModel) {
@@ -72,32 +72,30 @@ fun GeryonRoot(model: AppModel) {
 
     AnimatedContent(
         targetState = nav.top,
-        modifier = Modifier.fillMaxSize().background(Engraved.Paper),
-        // The light has already covered the pit by the time the prayer comes, and the wood has
-        // already closed over home by the time you are in it: cut straight across.
+        modifier = Modifier.fillMaxSize().background(Daybreak.Page),
+        // The light has already covered the circle by the time the prayer comes: cut straight across.
         transitionSpec = {
-            val intoPrayer = targetState is Screen.Pray && (initialState is Screen.Pit || initialState is Screen.Descent)
-            val intoWood = targetState is Screen.Descent && initialState is Screen.Home
-            if (intoPrayer || intoWood) EnterTransition.None togetherWith ExitTransition.None
+            if (targetState is Screen.Pray && initialState is Screen.Descent) EnterTransition.None togetherWith ExitTransition.None
             else fadeIn(tween(320)) togetherWith fadeOut(tween(320))
         },
         contentKey = { it::class },
         label = "screen",
     ) { top ->
         when (top) {
-            Screen.Home -> HomeRoute(model, now, notice)
+            Screen.Home -> DaybreakTheme { HomeRoute(model, now, notice) }
             Screen.Descent -> DescentRoute(model, now)
-            Screen.Pit -> PitRoute(model, now, notice)
             is Screen.Pray -> PrayerRoute(model, top)
-            Screen.Wards -> WardsRoute(model)
-            is Screen.WriteTag -> WriteTagScreen(
-                tagName = tagNames[top.tagId] ?: "tag",
-                nfcStatus = model.nfcStatus,
-                written = model.written,
-                error = model.writeError,
-                onOpenNfcSettings = { openNfcSettings(context) },
-                onBack = { nav.back() },
-            )
+            Screen.Wards -> DaybreakTheme { WardsRoute(model) }
+            is Screen.WriteTag -> DaybreakTheme {
+                WriteTagScreen(
+                    tagName = tagNames[top.tagId] ?: "tag",
+                    nfcStatus = model.nfcStatus,
+                    written = model.written,
+                    error = model.writeError,
+                    onOpenNfcSettings = { openNfcSettings(context) },
+                    onBack = { nav.back() },
+                )
+            }
         }
     }
 
@@ -115,7 +113,7 @@ private val tagNames = mapOf(
     Defaults.RESTORE_TAG_ID to "restore tag",
 )
 
-/** The page is light whatever the system theme, so the status and navigation icons are [dark]; below, it isn't. */
+/** The pages are light whatever the system theme, so the status and navigation icons are [dark]; below, it isn't. */
 @Composable
 private fun SystemBarIcons(dark: Boolean, nav: Screen) {
     val view = LocalView.current
@@ -123,8 +121,7 @@ private fun SystemBarIcons(dark: Boolean, nav: Screen) {
     SideEffect {
         val bars = WindowCompat.getInsetsController(window, view)
         bars.isAppearanceLightStatusBars = dark
-        // The foot of every page is dark: the wood at home, the pit below.
-        bars.isAppearanceLightNavigationBars = dark && nav !is Screen.Home
+        bars.isAppearanceLightNavigationBars = dark
     }
 }
 
@@ -151,39 +148,39 @@ private fun HomeRoute(model: AppModel, now: Long, notice: String?) {
     // Read again on every return: something may have been installed or removed meanwhile.
     LaunchedEffect(catalog, model.resumeCount) { model.homeApps = loadHomeApps(context, catalog, iconPx) }
     val blockerOff = remember(model.resumeCount) { AppBlocker.status(context) != EnforcerStatus.Running }
-    val askForHome = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        model.isHomeApp = isHomeApp(context)
-    }
 
-    // What is kept on the page: the user's choice, or until they make one, the phone's basics.
+    // The first tier: the user's choice, or until they make one, the phone's basics.
     val prefs = remember { HomePrefs(context) }
-    var kept by remember { mutableStateOf(prefs.kept) }
+    var chosen by remember { mutableStateOf(prefs.firstTier) }
     val apps = model.homeApps
     LaunchedEffect(apps == null) {
-        if (apps != null && kept == null) {
-            kept = basicPackages(context, apps.mapTo(HashSet()) { it.packageName }).also { prefs.kept = it }
+        if (apps != null && chosen == null) {
+            chosen = defaultFirstTier(context, apps.mapTo(HashSet()) { it.packageName }, prefs.kept).also { prefs.firstTier = it }
         }
     }
+    // Until the choice is known nothing is shown: an app of the second tier mustn't appear in the first.
+    val tiers = chosen?.let { first -> apps?.let { all -> splitTiers(all, first) { it.packageName } } }
 
     HomeScreen(
-        apps = model.homeApps,
-        kept = kept.orEmpty(),
-        onKeep = { app, keep ->
-            val next = if (keep) kept.orEmpty() + app.packageName else kept.orEmpty() - app.packageName
-            kept = next
-            prefs.kept = next
-        },
-        resetKey = model.homecomings + model.resumeCount,
+        first = tiers?.first,
+        second = tiers?.second.orEmpty(),
+        layer = model.layer,
+        onLayer = model::restAt,
+        resets = model.homecomings,
+        secondOpen = model.secondOpen,
+        onPrayed = model::openSecondTier,
         risen = risenOf(rememberTiles(now)),
         now = now,
         onOpen = { openApp(context, it.packageName) },
         onAppInfo = { openAppInfo(context, it.packageName) },
+        onMove = { app, up ->
+            val next = if (up) chosen.orEmpty() + app.packageName else chosen.orEmpty() - app.packageName
+            chosen = next
+            prefs.firstTier = next
+        },
         onOpenRisen = { openTarget(context, it) },
-        onEnterWood = { model.enterWood() },
         onWards = { model.nav.push(Screen.Wards) },
-        wardsDown = blockerOff,
-        isHome = model.isHomeApp,
-        onMakeHome = { runCatching { askForHome.launch(homeRoleRequest(context)) } },
+        wardsAttention = blockerOff || !model.isHomeApp,
         notice = notice,
     )
 }
@@ -194,46 +191,15 @@ private fun DescentRoute(model: AppModel, now: Long) {
     val blocks = context.geryon.blocks
     val prefs = remember { PrayerPrefs(context) }
     var minutes by remember { mutableIntStateOf(prefs.minutes) }
-    DescentScreen(
-        tiles = rememberTiles(now),
-        turn = model.descentTurn,
-        minutes = minutes,
-        now = now,
-        onMinutes = {
-            minutes = it
-            prefs.minutes = it
-        },
-        onPray = { model.pray(it.id, minutes) },
-        onLockAgain = { blocks.endGrant(it.id) },
-        onLeave = { model.nav.back() },
-    )
-}
 
-@Composable
-private fun PitRoute(model: AppModel, now: Long, notice: String?) {
-    val context = LocalContext.current
-    val blocks = context.geryon.blocks
-    val policy by blocks.policy.collectAsState()
-    val state by blocks.state.collectAsState()
-    val prefs = remember { PrayerPrefs(context) }
-    var minutes by remember { mutableIntStateOf(prefs.minutes) }
-
+    // The tag says what it offers, and for how long to begin with.
     val tag = model.tagGrant
-    val all = policy.index.grantableTargets()
     val offered = tag?.options?.mapTo(HashSet()) { it.id }
-    val tiles = all.filter { offered == null || it.id in offered }.map { target ->
-        LockTile(
-            target = target,
-            decision = targetDecision(policy, target, now),
-            grantStarted = state.grants.firstOrNull { it.targetId == target.id }?.startedAt,
-        )
-    }
-    // Without the app blocker the locks are only drawn on: say so.
-    val blockerOff = remember(model.resumeCount) { AppBlocker.status(context) != EnforcerStatus.Running }
-
+    val tiles = rememberTiles(now).filter { offered == null || it.target.id in offered }
     val chosen = tag?.minutes ?: minutes
-    UnlockScreen(
+    DescentScreen(
         tiles = tiles,
+        turn = model.descentTurn,
         minutes = chosen,
         now = now,
         onMinutes = {
@@ -246,13 +212,7 @@ private fun PitRoute(model: AppModel, now: Long, notice: String?) {
         },
         onPray = { model.pray(it.id, chosen) },
         onLockAgain = { blocks.endGrant(it.id) },
-        onWards = { model.nav.push(Screen.Wards) },
-        summons = model.summons,
-        wardsDown = blockerOff,
-        notice = notice,
-        // Only worth saying when the tag holds some of them back.
-        tagName = tag?.binding?.name?.takeIf { tiles.size < all.size },
-        onShowAll = { model.tagGrant = null },
+        onLeave = { model.nav.back() },
     )
 }
 
@@ -293,6 +253,9 @@ private fun WardsRoute(model: AppModel) {
     val state by blocks.state.collectAsState()
     val config by blocks.config.collectAsState()
     val enforcers = context.geryon.enforcers
+    val askForHome = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        model.isHomeApp = isHomeApp(context)
+    }
     val wards = remember(model.resumeCount, enforcers) {
         enforcers.map { e ->
             Ward(e.id, e.label, e.description, e.status(context), e.setupIntent(context) != null, e.problems(context))
@@ -302,6 +265,8 @@ private fun WardsRoute(model: AppModel) {
         wards = wards,
         nfcStatus = model.nfcStatus,
         paused = state.basePaused,
+        isHome = model.isHomeApp,
+        onMakeHome = { runCatching { askForHome.launch(homeRoleRequest(context)) } },
         onSetUp = { id -> setUp(context, enforcers.firstOrNull { it.id == id }) },
         onFix = { p -> p.fix?.let { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } },
         onOpenNfcSettings = { openNfcSettings(context) },

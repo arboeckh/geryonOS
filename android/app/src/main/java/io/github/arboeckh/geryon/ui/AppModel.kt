@@ -16,14 +16,11 @@ enum class NfcStatus { Unavailable, Off, Ready }
 
 /** Everywhere the app can be. Home is in the light; the rest are pushed on top of it. */
 sealed interface Screen {
-    /** The cross, and the apps nothing is held against; where the app opens, and the phone's home screen. */
+    /** The light and the two tiers below it; where the app opens, and the phone's home screen. */
     data object Home : Screen
 
-    /** The way down from the wood, circle by circle, to what is held. */
+    /** The way down from the wood, circle by circle, to what is held. Only an unlock tag opens it. */
     data object Descent : Screen
-
-    /** Everything held, round one pit: what an unlock tag calls up. */
-    data object Pit : Screen
 
     /** Say the prayer to open [targetId] for [minutes]. */
     data class Pray(val targetId: String, val minutes: Int) : Screen
@@ -52,6 +49,11 @@ class Navigator {
         stack += Screen.Home
     }
 
+    /** Takes down the descent and any prayer said in it: they are only ever there because a tag was tapped. */
+    fun closeDescent() {
+        stack.removeAll { it is Screen.Descent || it is Screen.Pray }
+    }
+
     /** Returns false when there's nowhere to go back to (let the system finish the activity). */
     fun back(): Boolean {
         if (stack.size <= 1) return false
@@ -71,13 +73,18 @@ class AppModel : ViewModel() {
 
     var nfcStatus by mutableStateOf(NfcStatus.Unavailable)
 
-    /** How far the wheel of the descent has been turned, in degrees. Kept while the prayer is said. */
-    val descentTurn = mutableFloatStateOf(0f)
-
-    /** The good apps, once read; kept so that coming home doesn't show an empty page first. */
+    /** The apps of the first two tiers, once read; kept so that coming home doesn't show an empty page first. */
     var homeApps by mutableStateOf<List<HomeApp>?>(null)
 
-    /** Goes up each time home is come back to, so that the page is as it was left: the few, from the top. */
+    /** How far down the home screen is: [AtLight], [FirstTier] or [SecondTier]. */
+    var layer by mutableIntStateOf(AtLight)
+        private set
+
+    /** The prayer has been said and the second tier is open, until home is come back to the light. */
+    var secondOpen by mutableStateOf(false)
+        private set
+
+    /** Goes up each time the home screen is put back in the light, so that its pages start afresh. */
     var homecomings by mutableIntStateOf(0)
         private set
 
@@ -95,9 +102,8 @@ class AppModel : ViewModel() {
     /** The unlock tag that called up the circle: it limits what is offered and for how long. */
     var tagGrant by mutableStateOf<ScanOutcome.PickGrant?>(null)
 
-    /** Goes up each time an unlock tag is tapped; the circle turns in again. */
-    var summons by mutableIntStateOf(0)
-        private set
+    /** How far the wheel of the descent has been turned, in degrees. Kept while the prayer is said. */
+    val descentTurn = mutableFloatStateOf(0f)
 
     /** A restore tag was just tapped: show the circle breaking until this is dismissed. */
     var restored by mutableStateOf(false)
@@ -117,21 +123,36 @@ class AppModel : ViewModel() {
         resumeCount++
     }
 
-    /** In at the wood, always from the top. */
-    fun enterWood() {
-        descentTurn.floatValue = 0f
-        nav.push(Screen.Descent)
+    /** The home screen has come to rest on [page]. Back in the light, the second tier is shut again. */
+    fun restAt(page: Int) {
+        layer = page
+        if (page == AtLight) secondOpen = false
+    }
+
+    /** The prayer at the threshold has been said. */
+    fun openSecondTier() {
+        secondOpen = true
+    }
+
+    private fun toTheLight() {
+        restAt(AtLight)
+        homecomings++
     }
 
     /** Home was pressed: whatever was open, it is the light again. */
     fun goHome() {
-        if (nav.top !is Screen.Home) nav.home()
-        homecomings++
+        nav.home()
+        toTheLight()
     }
 
-    /** Something else has the screen. Nobody is left standing part way down: next time is from the top. */
+    /**
+     * Something else has the screen. Nothing below the light stays open: not the second tier, and
+     * not the way down, which takes another tap of the tag.
+     */
     fun onLeftForeground() {
-        if (nav.top is Screen.Descent) nav.home()
+        nav.closeDescent()
+        tagGrant = null
+        toTheLight()
     }
 
     fun report(text: String) {
@@ -163,7 +184,7 @@ class AppModel : ViewModel() {
                 // Restoring the block also puts away an unlock tag's offer.
                 if (outcome.binding.action is TagAction.Lockdown) {
                     tagGrant = null
-                    nav.home()
+                    goHome()
                     restored = true
                 } else {
                     report(outcome.message)
@@ -172,9 +193,10 @@ class AppModel : ViewModel() {
             is ScanOutcome.PickGrant -> {
                 tagGrant = outcome
                 restored = false
-                nav.home()
-                nav.push(Screen.Pit)
-                summons++
+                goHome()
+                // In at the wood, always from the top.
+                descentTurn.floatValue = 0f
+                nav.push(Screen.Descent)
             }
         }
     }

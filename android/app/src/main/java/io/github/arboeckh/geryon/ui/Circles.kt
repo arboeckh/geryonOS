@@ -74,26 +74,3 @@ object Descent {
     /** Whether what stands on circle [index] can be touched from [depth]. */
     fun withinReach(index: Int, depth: Float): Boolean = index > 0 && kotlin.math.abs(index - depth) < 0.2f
 }
-
-/**
- * Those of [items] whose name answers to [query], best first: names that begin with it, then
- * names with a word that begins with it, then names that merely contain it. Case is ignored.
- */
-fun <T> searchByName(items: List<T>, query: String, name: (T) -> String): List<T> {
-    val q = query.trim().lowercase()
-    if (q.isEmpty()) return items
-    fun rank(item: T): Int {
-        val n = name(item).lowercase()
-        return when {
-            n.startsWith(q) -> 0
-            n.split(' ', '-', '.', '_').any { it.startsWith(q) } -> 1
-            q in n -> 2
-            else -> 3
-        }
-    }
-    return items.map { it to rank(it) }.filter { it.second < 3 }.sortedBy { it.second }.map { it.first }
-}
-
-/** The apps that may stand on the home page: everything that can be opened and isn't held below. */
-fun goodPackages(launchable: Collection<String>, held: Set<String>, own: String): List<String> =
-    launchable.filter { it != own && it !in held }.distinct()

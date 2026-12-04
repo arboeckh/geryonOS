@@ -56,6 +56,18 @@ class FormatTest {
         assertFalse(nav.back())
     }
 
+    @Test fun `leaving takes down the descent and its prayer, and nothing else`() {
+        val nav = Navigator()
+        nav.push(Screen.Descent)
+        nav.push(Screen.Pray("youtube", 10))
+        nav.closeDescent()
+        assertEquals(listOf(Screen.Home), nav.stack.toList())
+        nav.push(Screen.Descent)
+        nav.push(Screen.Wards)
+        nav.closeDescent()
+        assertEquals(listOf(Screen.Home, Screen.Wards), nav.stack.toList())
+    }
+
     @Test fun `the pit puts the first twelve on the rim and the rest deeper`() {
         assertEquals(0, pitSlots(0).size)
         val slots = pitSlots(15)
