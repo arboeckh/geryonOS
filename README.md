@@ -18,8 +18,9 @@ cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew :app:installDebug
 
 ## iOS
 
-Needs Xcode 16 or later. Open `ios/Geryon.xcodeproj`; building, the Screen Time extensions and
-how the iPhone version differs from Android are in [ios/README.md](ios/README.md).
+Needs Xcode 16 or later. Open `ios/Geryon.xcodeproj`. The iPhone version has the same home
+screen, tiers, way down and prayers, but its doors are a fixed set of apps and it can't be the
+launcher; building, the Screen Time extensions and how it differs from Android are in [ios/README.md](ios/README.md).
 
 ## The app
 

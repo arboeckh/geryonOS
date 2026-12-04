@@ -3,12 +3,14 @@ import FamilyControls
 import Foundation
 import GeryonCore
 import Observation
-import UserNotifications
+import UIKit
 
-/// Everywhere the app can be. The pit is home; the rest are pushed on top of it.
+/// Everywhere the app can be. Home is in the light; the rest are pushed on top of it.
 enum Screen: Hashable {
-    /// The circle of lockable apps; where the app opens.
-    case pit
+    /// The light and the two tiers below it; where the app opens.
+    case home
+    /// The way down from the wood, circle by circle, to what is held. Only an unlock tag opens it.
+    case descent
     /// Say the prayer to open `targetId` for `minutes`.
     case pray(targetId: String, minutes: Int)
     /// What guards the phone, and the two tags.
@@ -44,14 +46,23 @@ final class AppModel {
     /// Wall-clock time, ticking every second, for countdowns.
     private(set) var now = nowMillis()
 
-    var stack: [Screen] = [.pit]
-    var top: Screen { stack.last ?? .pit }
-    /// The light has already covered the pit by the time the prayer comes: cut straight to it.
+    var stack: [Screen] = [.home]
+    var top: Screen { stack.last ?? .home }
+    /// The light has already covered the circle by the time the prayer comes: cut straight to it.
     private(set) var lastMoveCuts = false
 
     var tagGrant: TagGrant?
-    /// Goes up each time an unlock tag is tapped; the circle turns in again.
-    private(set) var summons = 0
+    /// How far the wheel of the descent has been turned, in degrees. Kept while the prayer is said.
+    var descentTurn = 0.0
+
+    /// How far down the home screen is: see `HomeLayer`.
+    private(set) var layer = HomeLayer.light
+    /// The prayer has been said and the second tier is open, until home is come back to the light.
+    private(set) var secondOpen = false
+    /// Goes up each time the home screen is put back in the light, so that its pages start afresh.
+    private(set) var homecomings = 0
+    /// Bumped each time the app comes back to the front, so the home screen looks again at what is installed.
+    private(set) var resumeCount = 0
     /// A restore tag was just tapped: show the circle breaking until this is dismissed.
     var restored = false
     /// What the last tag did, shown under the pit for a moment.
@@ -65,7 +76,6 @@ final class AppModel {
     /// Screen Time permission, and the apps picked for each target.
     private(set) var screenTimeApproved = false
     private(set) var appChoices: [String: FamilyActivitySelection] = [:]
-    private(set) var notificationsAllowed = true
     /// Why Screen Time was last refused, for the wards page.
     private(set) var screenTimeError: String?
     /// Whether the filtering DNS is saved and switched on.
@@ -114,6 +124,7 @@ final class AppModel {
     // MARK: Lifecycle
 
     func onActive() {
+        resumeCount += 1
         store.reload()
         appChoices = AppChoices.load()
         refreshPermissions()
@@ -138,10 +149,6 @@ final class AppModel {
 
     func refreshPermissions() {
         screenTimeApproved = AuthorizationCenter.shared.authorizationStatus == .approved
-        Task {
-            let settings = await UNUserNotificationCenter.current().notificationSettings()
-            notificationsAllowed = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
-        }
         Task { dnsStatus = await FilteredDNS.status() }
         enforce()
     }
@@ -160,30 +167,65 @@ final class AppModel {
 
     func home() {
         lastMoveCuts = false
-        stack = [.pit]
+        stack = [.home]
     }
 
     /// Opens the prayer for a target, replacing one that is already up.
     func pray(_ targetId: String, minutes: Int) {
         let screen = Screen.pray(targetId: targetId, minutes: minutes)
-        let fromPit = top == .pit
+        let fromDescent = top == .descent
         if case .pray = top { stack[stack.count - 1] = screen } else { push(screen) }
-        lastMoveCuts = fromPit
+        lastMoveCuts = fromDescent
+    }
+
+    /// The home screen has come to rest on `page`. Back in the light, the second tier is shut again.
+    func restAt(_ page: Int) {
+        layer = page
+        if page == HomeLayer.light { secondOpen = false }
+    }
+
+    /// The prayer at the threshold has been said.
+    func openSecondTier() { secondOpen = true }
+
+    private func toTheLight() {
+        restAt(HomeLayer.light)
+        homecomings += 1
+    }
+
+    /// Something else has the screen. Nothing below the light stays open: not the second tier,
+    /// and not the way down, which takes another tap of the tag.
+    func onLeftForeground() {
+        stack.removeAll { s in
+            if case .pray = s { return true }
+            return s == .descent
+        }
+        if stack.isEmpty { stack = [.home] }
+        tagGrant = nil
+        if layer != HomeLayer.light || secondOpen { toTheLight() }
+    }
+
+    /// The held ones that are up just now, soonest to fall first.
+    var risen: [LockTile] {
+        let policy = self.policy
+        let state = self.state
+        return policy.index.grantableTargets()
+            .map { t in LockTile(target: t, decision: policy.decide(target: t, now: now), grantStarted: state.grants.first { $0.targetId == t.id }?.startedAt) }
+            .filter { $0.decision.layer == .grant }
+            .sorted { ($0.decision.until ?? 0) < ($1.decision.until ?? 0) }
+    }
+
+    /// Opens what a target is: its app, when installed (universal links), else its site.
+    func openTarget(_ target: Target) {
+        if let domain = target.domains.first, let url = URL(string: "https://\(domain)") {
+            UIApplication.shared.open(url)
+        }
     }
 
     func report(_ text: String) { notice = Notice(text: text) }
 
-    /// geryon://tag/<id> (a tag read in the background, or a Shortcut) and geryon://pray/<target>
-    /// (the shield's "Pray to unlock" notification).
+    /// geryon://tag/<id>: a tag read in the background, or a Shortcut. Nothing else opens the way down.
     func open(_ url: URL) {
-        if let id = geryonTagId(url) {
-            onTagRead(id)
-        } else if url.scheme == "geryon", url.host == "pray" {
-            let target = url.lastPathComponent
-            restored = false
-            home()
-            pray(target, minutes: minutes)
-        }
+        if let id = geryonTagId(url) { onTagRead(id) }
     }
 
     // MARK: Tags
@@ -201,6 +243,7 @@ final class AppModel {
             if case .lockdown = binding.action {
                 tagGrant = nil
                 home()
+                toTheLight()
                 restored = true
             } else {
                 report(message)
@@ -209,7 +252,10 @@ final class AppModel {
             tagGrant = TagGrant(name: binding.name, options: options, minutes: minutes)
             restored = false
             home()
-            summons += 1
+            toTheLight()
+            // In at the wood, always from the top.
+            descentTurn = 0
+            push(.descent)
         }
     }
 
@@ -276,11 +322,6 @@ final class AppModel {
         } catch {
             dnsError = "The DNS couldn't be set: \(error.localizedDescription)"
         }
-    }
-
-    func allowNotifications() async {
-        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
-        refreshPermissions()
     }
 
     func choose(_ selection: FamilyActivitySelection, for targetId: String) {
