@@ -81,3 +81,29 @@ fun signAfter(sign: Sign, stroke: List<Touch>, reach: Float): Sign = when (sign)
     is Sign.Made -> sign
     Sign.Unbegun -> if (isDownStroke(stroke, reach)) Sign.Down(stroke) else Sign.Unbegun
 }
+
+/**
+ * [stroke] as [count] points spaced evenly along its length, first and last kept, so that two
+ * strokes drawn at different speeds can be laid point for point on one another.
+ */
+fun resample(stroke: List<Touch>, count: Int): List<Touch> {
+    require(count >= 2)
+    if (stroke.isEmpty()) return emptyList()
+    if (stroke.size == 1) return List(count) { stroke.first() }
+    val lengths = FloatArray(stroke.size)
+    for (i in 1 until stroke.size) {
+        val dx = stroke[i].x - stroke[i - 1].x
+        val dy = stroke[i].y - stroke[i - 1].y
+        lengths[i] = lengths[i - 1] + kotlin.math.sqrt(dx * dx + dy * dy)
+    }
+    val total = lengths.last()
+    if (total == 0f) return List(count) { stroke.first() }
+    var at = 1
+    return List(count) { i ->
+        val want = total * i / (count - 1)
+        while (at < stroke.size - 1 && lengths[at] < want) at++
+        val span = lengths[at] - lengths[at - 1]
+        val f = if (span == 0f) 0f else ((want - lengths[at - 1]) / span).coerceIn(0f, 1f)
+        Touch(stroke[at - 1].x + (stroke[at].x - stroke[at - 1].x) * f, stroke[at - 1].y + (stroke[at].y - stroke[at - 1].y) * f)
+    }
+}

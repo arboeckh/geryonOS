@@ -83,4 +83,18 @@ class CrossSignTest {
         val made = draw(down, across)
         assertEquals(made, signAfter(made, line(0f, 0f, 1f, 1f), reach))
     }
+
+    @Test
+    fun resamplingSpacesPointsEvenlyAlongTheStroke() {
+        // Drawn fast at first, then slowly: few points, then many.
+        val uneven = listOf(Touch(0f, 0f), Touch(0f, 90f)) + (91..100).map { Touch(0f, it.toFloat()) }
+        val even = resample(uneven, 5)
+        listOf(0f, 25f, 50f, 75f, 100f).zip(even).forEach { (want, got) -> assertEquals(want, got.y, 0.001f) }
+    }
+
+    @Test
+    fun resamplingFollowsCorners() {
+        val corner = listOf(Touch(0f, 0f), Touch(10f, 0f), Touch(10f, 10f))
+        assertEquals(listOf(Touch(0f, 0f), Touch(10f, 0f), Touch(10f, 10f)), resample(corner, 3))
+    }
 }
