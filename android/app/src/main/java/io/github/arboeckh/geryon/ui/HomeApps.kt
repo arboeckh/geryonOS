@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
-import android.os.Build
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
@@ -14,7 +13,6 @@ import android.provider.Telephony
 import android.telecom.TelecomManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.core.content.edit
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -24,16 +22,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * An app of the first two tiers. It is shown as one symbol cut in gold: geryon's own [glyph] for
- * what the phone is for, else the app's one-colour icon ([mono]) where it has one, else its
- * ordinary [icon].
+ * An app of the first two tiers, shown by its own launcher icon toned into the page's gold
+ * ([toned]). [whole] is an adaptive icon drawn edge to edge, for the tile to give it its shape.
  */
 class HomeApp(
     val packageName: String,
     val label: String,
-    val glyph: ImageVector? = null,
-    val mono: ImageBitmap? = null,
     val icon: ImageBitmap? = null,
+    val whole: Boolean = false,
 )
 
 /** Every app on the phone that can be opened and isn't held, by name. Reads icons: slow. */
@@ -42,49 +38,73 @@ suspend fun loadHomeApps(context: Context, catalog: Catalog, iconPx: Int): List<
     val launchers = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
     val byPackage = launchers.associateBy { it.activityInfo.packageName }
     val held = catalog.targets.flatMapTo(HashSet()) { it.packages }
-    val good = goodPackages(byPackage.keys, held, context.packageName)
-    val roles = rolePackages(context, good.toSet())
-    good.mapNotNull { pkg ->
+    goodPackages(byPackage.keys, held, context.packageName).mapNotNull { pkg ->
         val info = byPackage.getValue(pkg)
         runCatching {
-            val label = info.loadLabel(pm).toString()
-            val glyph = roles[pkg]?.glyph
-            if (glyph != null) return@runCatching HomeApp(pkg, label, glyph = glyph)
             val drawable = info.loadIcon(pm)
-            val mono = monochrome(drawable, iconPx)
-            if (mono != null) HomeApp(pkg, label, mono = mono)
-            else HomeApp(pkg, label, icon = drawable.toBitmap(iconPx, iconPx).asImageBitmap())
+            HomeApp(pkg, info.loadLabel(pm).toString(), toned(drawable, iconPx), whole = drawable is AdaptiveIconDrawable)
         }.getOrNull()
     }.sortedBy { it.label.lowercase() }
 }
 
-/** The one-colour layer an adaptive icon may carry, cropped to the part a launcher shows. */
-private fun monochrome(drawable: Drawable, px: Int): ImageBitmap? {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-    val layer = (drawable as? AdaptiveIconDrawable)?.monochrome ?: return null
-    val bitmap = createBitmap(px, px)
-    // The layer is 108 units square, of which the middle 72 are seen.
-    val over = px / 4
-    layer.setBounds(-over, -over, px + over, px + over)
-    layer.draw(android.graphics.Canvas(bitmap))
+/**
+ * The app's icon as it is, its colours mapped onto the page's: shadows to [Daybreak.Ink]'s
+ * bronze, the middle to [Daybreak.Gold], light to the page. An adaptive icon is drawn without the
+ * launcher's mask, cropped to the part a launcher shows, so every tile can share one shape.
+ */
+private fun toned(drawable: Drawable, px: Int): ImageBitmap {
+    val bitmap = if (drawable is AdaptiveIconDrawable) {
+        createBitmap(px, px).also { out ->
+            // The layers are 108 units square, of which the middle 72 are seen.
+            val over = px / 4
+            val canvas = android.graphics.Canvas(out)
+            listOfNotNull(drawable.background, drawable.foreground).forEach {
+                it.setBounds(-over, -over, px + over, px + over)
+                it.draw(canvas)
+            }
+        }
+    } else {
+        drawable.toBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888).copy(android.graphics.Bitmap.Config.ARGB_8888, true)
+    }
+    val pixels = IntArray(px * px)
+    bitmap.getPixels(pixels, 0, px, 0, 0, px, px)
+    for (i in pixels.indices) pixels[i] = tone(pixels[i])
+    bitmap.setPixels(pixels, 0, px, 0, 0, px, px)
     return bitmap.asImageBitmap()
 }
 
-/** The parts a phone's apps play, each with geryon's symbol for it. */
-private enum class Role(val glyph: ImageVector, val basic: Boolean) {
-    Phone(Glyphs.Phone, true),
-    Messages(Glyphs.Messages, true),
-    Camera(Glyphs.Camera, true),
-    Contacts(Glyphs.Contacts, true),
-    Clock(Glyphs.Clock, true),
-    Calendar(Glyphs.Calendar, true),
-    Maps(Glyphs.Maps, true),
-    Photos(Glyphs.Photos, true),
-    Calculator(Glyphs.Calculator, true),
-    Settings(Glyphs.Settings, true),
-    Mail(Glyphs.Mail, false),
-    Browser(Glyphs.Browser, false),
-    Store(Glyphs.Store, false),
+private val ToneShadow = intArrayOf(0x4A, 0x34, 0x12)
+private val ToneMiddle = intArrayOf(0xB8, 0x8C, 0x34)
+private val ToneLight = intArrayOf(0xFC, 0xF5, 0xE4)
+
+/** One pixel of [toned]: its lightness, read off the three tones. Transparency is kept. */
+internal fun tone(argb: Int): Int {
+    val a = argb ushr 24
+    if (a == 0) return 0
+    val r = (argb shr 16) and 0xFF
+    val g = (argb shr 8) and 0xFF
+    val b = argb and 0xFF
+    val l = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
+    val (from, to, t) = if (l < 0.5f) Triple(ToneShadow, ToneMiddle, l * 2) else Triple(ToneMiddle, ToneLight, (l - 0.5f) * 2)
+    fun mix(c: Int) = (from[c] + (to[c] - from[c]) * t).toInt().coerceIn(0, 255)
+    return (a shl 24) or (mix(0) shl 16) or (mix(1) shl 8) or mix(2)
+}
+
+/** The parts a phone's apps play. */
+private enum class Role(val basic: Boolean) {
+    Phone(true),
+    Messages(true),
+    Camera(true),
+    Contacts(true),
+    Clock(true),
+    Calendar(true),
+    Maps(true),
+    Photos(true),
+    Calculator(true),
+    Settings(true),
+    Mail(false),
+    Browser(false),
+    Store(false),
 }
 
 private fun main(category: String) = Intent(Intent.ACTION_MAIN).addCategory(category)

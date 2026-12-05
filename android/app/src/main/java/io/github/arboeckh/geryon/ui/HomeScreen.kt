@@ -75,8 +75,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -409,18 +407,6 @@ private class Face(val fill: Color, val edge: Color, val symbol: Color, val labe
 private val DayFace = Face(Color.White, Color(0x2B967028), Daybreak.Bronze, Daybreak.Ink, 3.dp)
 private val EveningFace = Face(Color(0x6BFFF9EB), Color(0x73FFFAEB), Daybreak.DuskBronze, Daybreak.DuskInk, 0.dp)
 
-/** An app's own colourful icon, struck again in the page's gold. */
-private val Gilded = ColorFilter.colorMatrix(
-    ColorMatrix(
-        floatArrayOf(
-            0.24f, 0.47f, 0.09f, 0f, 45f,
-            0.22f, 0.43f, 0.08f, 0f, 28f,
-            0.15f, 0.30f, 0.05f, 0f, 6f,
-            0f, 0f, 0f, 1f, 0f,
-        ),
-    ),
-)
-
 /** One app: its symbol on a tile, its name under it. Held down, it can be moved a tier. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -452,13 +438,15 @@ private fun AppTile(app: HomeApp, face: Face, move: String, onOpen: () -> Unit, 
                 .size(68.dp)
                 .shadow(face.lift, shape, ambientColor = Color(0x33785510), spotColor = Color(0x33785510))
                 .background(face.fill, shape)
+                .clip(shape)
                 .border(1.dp, face.edge, shape),
             contentAlignment = Alignment.Center,
         ) {
             when {
-                app.glyph != null -> Icon(app.glyph, contentDescription = null, tint = face.symbol, modifier = Modifier.size(31.dp))
-                app.mono != null -> Image(app.mono, contentDescription = null, colorFilter = ColorFilter.tint(face.symbol), modifier = Modifier.size(48.dp))
-                app.icon != null -> Image(app.icon, contentDescription = null, colorFilter = Gilded, modifier = Modifier.size(40.dp).clip(CircleShape))
+                // An adaptive icon is the whole tile, as on any home screen; an older one sits on it.
+                app.icon != null && app.whole -> Image(app.icon, contentDescription = null, modifier = Modifier.fillMaxSize())
+                app.icon != null -> Image(app.icon, contentDescription = null, modifier = Modifier.size(50.dp))
+                else -> Text(app.label.take(1).uppercase(), color = face.symbol, fontSize = 26.sp, fontFamily = Daybreak.Serif)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text(move) }, onClick = { menu = false; onMove() })
@@ -614,7 +602,7 @@ private fun Search(query: String, onQuery: (String) -> Unit, onFocus: (Boolean) 
 private fun HomePreview() {
     DaybreakTheme {
         HomeScreen(
-            first = listOf(HomeApp("a", "Phone", Glyphs.Phone), HomeApp("b", "Messages", Glyphs.Messages)),
+            first = listOf(HomeApp("a", "Phone"), HomeApp("b", "Messages")),
             second = emptyList(),
             layer = AtLight, onLayer = {}, resets = 0, secondOpen = false, onPrayed = {},
             risen = listOf(

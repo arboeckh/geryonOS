@@ -68,7 +68,7 @@ Tag actions: start a profile on a timer, toggle a profile, grant (pick one targe
 
 ## Look
 
-Two looks. Home, the wards and the block page are daybreak: warm light, gold and dark ink (`ui/Daybreak.kt`), with geryon's own line symbols (`ui/Glyphs.kt`) or an app's themed icon on its tiles. The way down and what happens there are an engraved page: ink on paper with red rubrics (`ui/Theme.kt`, `ui/Plates.kt`, `ui/Paper.kt`). The held apps' icons are drawn in `design/icons/` and converted to `res/drawable/app_*.xml`.
+Two looks. Home, the wards and the block page are daybreak: warm light, gold and dark ink (`ui/Daybreak.kt`), with each app's own icon on its tile, toned from dark bronze through gold to the page (`ui/HomeApps.kt`), and geryon's own line symbols (`ui/Glyphs.kt`) for its own buttons. The way down and what happens there are an engraved page: ink on paper with red rubrics (`ui/Theme.kt`, `ui/Plates.kt`, `ui/Paper.kt`). The held apps' icons are drawn in `design/icons/` and converted to `res/drawable/app_*.xml`.
 
 Doré's plate is cropped from the BnF's copy of *La Sainte Bible* (Tours, Mame, 1866), vol. 2, as scanned on the Internet Archive (`bnf-bpt6k10443187`, leaf 368); it is in the public domain.
 
