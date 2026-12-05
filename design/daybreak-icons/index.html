@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pattée app icons</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=EB+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, exacting — the third review round, now on other people's icons.
+   IDEA: a swatch book: one live phone you can re-skin, and ten numbered swatches beneath it.
+   PICTURE: the Pattée first tier at true scale, its third-party apps redrawn in whichever treatment is chosen.
+   COLOUR and TYPE: Stone's oatmeal and charcoal with Pattée's gold; EB Garamond titles, Inter text, Jost in the mock-ups.
+   LAYOUT: title and notes left, the phone right; ten swatch cards in a grid below; one column under 860px. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#16140f);--ink:light-dark(#1d1a15,#ece6da);--mute:light-dark(#6f685c,#a89f8f);--rule:light-dark(#dcd6cb,#2c2820);--card:light-dark(#fff,#1e1b16);--sel:#b49a68}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,5vw,64px);align-items:center}
+h1{font:400 clamp(34px,5vw,52px)/1.05 "EB Garamond",serif;margin:0 0 14px;text-wrap:balance}
+.top p{max-width:60ch;color:var(--mute);margin:0 0 12px}
+.now{font:italic 400 24px/1.3 "EB Garamond",serif;margin:22px 0 4px}
+.nowd{color:var(--mute);margin:0;min-height:3.2em}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.keys button{font:500 14px Inter,sans-serif;width:44px;height:44px;border-radius:50%;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer}
+.keys button[aria-pressed=true]{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel)}
+button:focus-visible,.card:focus-visible{outline:2px solid var(--sel);outline-offset:3px}
+.phone{width:248px;height:520px;border-radius:36px;position:relative;overflow:hidden;background:#f1ede5;box-shadow:0 0 0 7px #1a1814,0 0 0 8px #3a352c,0 18px 40px rgba(20,15,5,.2);margin:8px}
+.grid{position:absolute;top:124px;left:8px;right:8px;display:grid;grid-template-columns:repeat(3,1fr);row-gap:14px}
+.t{display:flex;flex-direction:column;align-items:center}
+.t .ic{width:46px;height:46px;display:grid;place-items:center}
+.lbl{font:400 10.5px/13px Jost,Inter,sans-serif;color:#8c867c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72px;margin-top:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr));gap:16px;padding-top:0}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:20px;padding:16px;cursor:pointer;text-align:left;color:inherit;font:inherit}
+.card[aria-pressed=true]{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}
+.card h3{font:400 22px/1.1 "EB Garamond",serif;margin:0 0 4px;display:flex;gap:10px;align-items:baseline}
+.card h3 span{font:500 13px Inter,sans-serif;color:var(--mute)}
+.card p{margin:0 0 12px;font-size:14px;color:var(--mute)}
+.panel{background:#f1ede5;border-radius:14px;padding:14px 6px 10px;display:grid;grid-template-columns:repeat(3,1fr);row-gap:10px}
+.need{font-size:12.5px;color:var(--mute);margin-top:10px}
+.need b{font-weight:500;color:var(--ink)}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.top>div:last-child{justify-self:center}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="gild" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".24 .47 .09 0 .176  .22 .43 .08 0 .11  .15 .30 .05 0 .024  0 0 0 1 0"/></filter>
+  <filter id="duo" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncR type="table" tableValues=".18 .93"/><feFuncG type="table" tableValues=".17 .91"/><feFuncB type="table" tableValues=".15 .87"/></feComponentTransfer></filter>
+</svg>
+
+<div class="band top">
+  <div>
+    <h1>Ten ways to dress other apps</h1>
+    <p>On Pattée, geryon's own glyphs sit in hairline circles. Apps it doesn't draw itself, such as messengers, the bank or music, need one treatment too. The ten below run from each app's own icon, untouched, to versions where nothing of the brand is left but its shape or its initial.</p>
+    <p>Pick a number to dress the phone with it, or tap a card below.</p>
+    <p class="now" id="nowName"></p>
+    <p class="nowd" id="nowDesc"></p>
+    <div class="keys" id="keys" role="group" aria-label="Treatment"></div>
+  </div>
+  <div><div class="phone" id="phone"></div></div>
+</div>
+
+<div class="band cards" id="cards"></div>
+
+<footer class="band">The apps are stand-ins drawn here, not the real icons. Treatments 6 to 9 use the one-colour layer that Android 13 asks apps to ship for themed icons; most popular apps have one, and the card says what an app without one would fall back to. Today's first tier uses 4 for apps without that layer, and the mark in bronze on a white tile for those with it.</footer>
+
+<script>
+{
+const c=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${r*2} 0a${r} ${r} 0 1 0 ${-r*2} 0z`;
+const G={
+  phone:"M8.6 4.5H6.3a1.8 1.8 0 0 0-1.8 1.9c.5 7.2 5.9 12.6 13.1 13.1a1.8 1.8 0 0 0 1.9-1.8v-2.3l-3.7-1.5-1.8 1.8a10 10 0 0 1-5-5l1.8-1.8z",
+  messages:"M12 5c4.4 0 7.5 2.7 7.5 6.2s-3.1 6.2-7.5 6.2c-.9 0-1.8-.1-2.6-.3L5.5 19l.9-3.2C5.2 14.6 4.5 13 4.5 11.2 4.5 7.7 7.6 5 12 5z",
+  camera:"M4.5 8.7A1.7 1.7 0 0 1 6.2 7h2l1.4-2h4.8l1.4 2h2A1.7 1.7 0 0 1 19.5 8.7v8.1a1.7 1.7 0 0 1-1.7 1.7H6.2a1.7 1.7 0 0 1-1.7-1.7z"+c(12,12.6,3.1),
+  photos:"M5 7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM5 15.5l4-3.4 4.5 3.9 2.4-2 3.1 2.6",
+  calendar:"M5 7.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM5 10h14M9 3.6v3.4M15 3.6v3.4",
+  clock:c(12,12,7.5)+"M12 8v4l2.6 1.6",
+  down:"M8 10.5l4 4 4-4"
+};
+const glyph=(d,s,col,sw)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+
+// Stand-in apps: a background and a one-colour mark on a 24 grid, as an adaptive icon has.
+const apps=[
+  {name:"WhatsApp",bg:"#25d366",mark:"M12 5.2a6.8 6.8 0 0 0-5.9 10.2L5.2 18.8l3.5-.9A6.8 6.8 0 1 0 12 5.2zM9.6 9.2c.3 2.4 2.4 4.6 5 5.2l.9-1.2",fill:false},
+  {name:"Signal",bg:"#3a76f0",mark:"M12 5.3a6.7 6.7 0 0 0-5.7 10.2l-.9 3.1 3.2-.8A6.7 6.7 0 1 0 12 5.3z",fill:false,dash:"2.1 1.3"},
+  {name:"Spotify",bg:"#1db954",mark:"M7.2 9.6c3.2-1 6.9-.7 9.6.9M7.8 12.4c2.6-.8 5.6-.5 7.8.8M8.4 15.1c2-.6 4.2-.4 5.9.6",fill:false,ink:"#121212"},
+  {name:"Uber",bg:"#111",mark:c(12,12,6)+"M10 10h4v4h-4z",fill:false},
+  {name:"Bank",bg:"#ff5a4b",mark:"M6.5 17V8l3 3.4V17M17.5 17V8l-3 3.4V17M9.5 11.4L12 14l2.5-2.6",fill:false},
+  {name:"Weather",bg:"linear-gradient(#4a90e2,#86bff2)",mark:c(10,10,2.6)+"M10 5v1M5 10h1M6.5 6.5l.7.7M13.5 6.5l-.7.7M9 17.5h7.5a2.5 2.5 0 0 0 0-5 3.6 3.6 0 0 0-6.8 1A2 2 0 0 0 9 17.5z",fill:false}
+];
+const INK="#2e2b27",STONE="#f1ede5",GOLD="#b49a68";
+const markSvg=(a,s,col,sw)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" ${a.dash?`stroke-dasharray="${a.dash}"`:""}><path d="${a.mark}"/></svg>`;
+const nativeIcon=(a,s)=>`<div style="width:${s}px;height:${s}px;border-radius:50%;background:${a.bg};display:grid;place-items:center;overflow:hidden">${markSvg(a,s*.62,a.ink||"#fff",2)}</div>`;
+
+const T=[
+  {name:"Native",line:"Each app's own icon, untouched, cropped to a circle.",need:"Works for every app.",
+   draw:(a,s)=>nativeIcon(a,s)},
+  {name:"Hushed",line:"Their own colours, turned down and warmed so they sit on stone.",need:"Works for every app.",
+   draw:(a,s)=>`<div style="filter:saturate(.32) sepia(.18) brightness(1.04) contrast(.92)">${nativeIcon(a,s)}</div>`},
+  {name:"Stone duotone",line:"The real icon reprinted in two tones: charcoal for its darks, oatmeal for its lights.",need:"Works for every app.",
+   draw:(a,s)=>`<div style="filter:url(#duo)">${nativeIcon(a,s)}</div>`},
+  {name:"Gilded",line:"Today's treatment: the real icon struck again in brown-gold.",need:"Works for every app.",
+   draw:(a,s)=>`<div style="filter:url(#gild)">${nativeIcon(a,s)}</div>`},
+  {name:"Dark circle",line:"The app's one-colour mark in pale stone on a charcoal disc, as in the mock-ups so far.",need:"<b>Needs</b> the one-colour layer; falls back to 3.",
+   draw:(a,s)=>`<div style="width:${s}px;height:${s}px;border-radius:50%;background:#2a2723;display:grid;place-items:center">${markSvg(a,s*.58,"#efeae0",1.7)}</div>`},
+  {name:"Stone well",line:"The mark in charcoal on a disc a shade darker than the page. No border.",need:"<b>Needs</b> the one-colour layer; falls back to 3.",
+   draw:(a,s)=>`<div style="width:${s}px;height:${s}px;border-radius:50%;background:#e4ddd0;display:grid;place-items:center">${markSvg(a,s*.56,INK,1.6)}</div>`},
+  {name:"Hairline ring",line:"Exactly like geryon's own: the mark in charcoal in a thin circle. Other apps stop standing out.",need:"<b>Needs</b> the one-colour layer; falls back to 10.",
+   draw:(a,s)=>`<div style="width:${s}px;height:${s}px;border-radius:50%;border:1px solid ${INK}29;display:grid;place-items:center">${markSvg(a,s*.54,INK,1.5)}</div>`},
+  {name:"Coin",line:"The mark in charcoal inside Pattée's double gold ring, so other apps read as struck coins.",need:"<b>Needs</b> the one-colour layer; falls back to 10.",
+   draw:(a,s)=>`<div style="position:relative;width:${s}px;height:${s}px;display:grid;place-items:center"><svg width="${s}" height="${s}" style="position:absolute;inset:0"><circle cx="${s/2}" cy="${s/2}" r="${s/2-1}" fill="none" stroke="${GOLD}" stroke-width="1.3"/><circle cx="${s/2}" cy="${s/2}" r="${s/2-4}" fill="none" stroke="${GOLD}" stroke-opacity=".55" stroke-width=".8"/></svg>${markSvg(a,s*.5,INK,1.5)}</div>`},
+  {name:"Bare ink",line:"Only the mark, in charcoal, standing on the page with nothing round it.",need:"<b>Needs</b> the one-colour layer; falls back to 10.",
+   draw:(a,s)=>`<div style="width:${s}px;height:${s}px;display:grid;place-items:center">${markSvg(a,s*.66,INK,1.5)}</div>`},
+  {name:"Initial",line:"No logo at all: the name's first letter in Jost, in a hairline circle. The most monastic, and the least recognisable.",need:"Works for every app.",
+   draw:(a,s)=>`<div style="width:${s}px;height:${s}px;border-radius:50%;border:1px solid ${INK}29;display:grid;place-items:center;font:300 ${s*.46}px/1 Jost,Inter,sans-serif;color:${INK}">${a.name[0]}</div>`}
+];
+
+const four=(d,attrs)=>[0,90,180,270].map(r=>`<path d="${d}" transform="rotate(${r} 100 100)" ${attrs}/>`).join('');
+const PATTEE="M94 94Q91 62 75 38Q100 31 125 38Q109 62 106 94Z";
+const pattee=s=>`<svg width="${s}" height="${s}" viewBox="0 0 200 200"><circle cx="100" cy="100" r="78" fill="none" stroke="${GOLD}" stroke-width="1.8"/><circle cx="100" cy="100" r="72" fill="none" stroke="${GOLD}" stroke-opacity=".6" stroke-width="1"/>${four(PATTEE,`fill="${INK}" fill-opacity=".86"`)}<path d="M94 94H106V106H94Z" fill="${INK}" fill-opacity=".86"/></svg>`;
+const own=[["phone","Phone"],["messages","Messages"],["camera","Camera"],["photos","Photos"],["calendar","Calendar"],["clock","Clock"]];
+const ownTile=([n,l])=>`<div class="t"><div class="ic" style="border:1px solid ${INK}29;border-radius:50%">${glyph(G[n],24,INK,1.5)}</div><div class="lbl">${l}</div></div>`;
+const appTile=(t,a,s)=>`<div class="t"><div class="ic">${t.draw(a,s)}</div><div class="lbl">${a.name}</div></div>`;
+
+const phone=document.getElementById('phone'),keys=document.getElementById('keys'),cards=document.getElementById('cards');
+keys.innerHTML=T.map((t,i)=>`<button type="button" id="k${i}" aria-pressed="false" aria-label="${i+1}, ${t.name}">${i+1}</button>`).join('');
+cards.innerHTML=T.map((t,i)=>`<div class="card" role="button" tabindex="0" id="c${i}" aria-pressed="false">
+  <h3>${t.name}<span>${i+1}</span></h3><p>${t.line}</p>
+  <div class="panel">${apps.map(a=>appTile(t,a,42)).join('')}</div><div class="need">${t.need}</div></div>`).join('');
+
+let cur=4;
+try{const s=+localStorage.getItem('pattee-icons');if(s>=0&&s<T.length)cur=s}catch(e){}
+function show(i){
+  cur=i;const t=T[i];
+  phone.innerHTML=`<div style="position:absolute;left:78px;top:14px">${pattee(92)}</div>
+    <div class="grid">${own.map(ownTile).join('')}${apps.map(a=>appTile(t,a,44)).join('')}</div>
+    <div style="position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center">${glyph(G.down,22,"#8c867c",1.7)}</div>`;
+  document.getElementById('nowName').textContent=`${i+1}. ${t.name}`;
+  document.getElementById('nowDesc').textContent=t.line;
+  T.forEach((_,j)=>{document.getElementById('k'+j).setAttribute('aria-pressed',j==i);document.getElementById('c'+j).setAttribute('aria-pressed',j==i)});
+  try{localStorage.setItem('pattee-icons',i)}catch(e){}
+}
+keys.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.id.slice(1))});
+cards.addEventListener('click',e=>{const c=e.target.closest('.card');if(c){show(+c.id.slice(1));window.scrollTo({top:0,behavior:'smooth'})}});
+cards.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.classList.contains('card')){e.preventDefault();show(+e.target.id.slice(1))}});
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('.card'))return;if(e.key=='ArrowRight')show((cur+1)%T.length);if(e.key=='ArrowLeft')show((cur+T.length-1)%T.length)});
+show(cur);
+}
+</script>
+</body>
+</html>

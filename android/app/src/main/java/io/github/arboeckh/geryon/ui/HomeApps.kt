@@ -4,9 +4,6 @@ import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.Drawable
-import android.os.Build
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
@@ -16,7 +13,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.core.content.edit
-import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import io.github.arboeckh.geryon.block.Catalog
@@ -24,15 +20,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * An app of the first two tiers. It is shown as one symbol cut in gold: geryon's own [glyph] for
- * what the phone is for, else the app's one-colour icon ([mono]) where it has one, else its
- * ordinary [icon].
+ * An app of the first two tiers: geryon's own [glyph] for what the phone is for, else the app's
+ * own [icon], which the tiers reprint in the two tones of the stone.
  */
 class HomeApp(
     val packageName: String,
     val label: String,
     val glyph: ImageVector? = null,
-    val mono: ImageBitmap? = null,
     val icon: ImageBitmap? = null,
 )
 
@@ -50,24 +44,9 @@ suspend fun loadHomeApps(context: Context, catalog: Catalog, iconPx: Int): List<
             val label = info.loadLabel(pm).toString()
             val glyph = roles[pkg]?.glyph
             if (glyph != null) return@runCatching HomeApp(pkg, label, glyph = glyph)
-            val drawable = info.loadIcon(pm)
-            val mono = monochrome(drawable, iconPx)
-            if (mono != null) HomeApp(pkg, label, mono = mono)
-            else HomeApp(pkg, label, icon = drawable.toBitmap(iconPx, iconPx).asImageBitmap())
+            HomeApp(pkg, label, icon = info.loadIcon(pm).toBitmap(iconPx, iconPx).asImageBitmap())
         }.getOrNull()
     }.sortedBy { it.label.lowercase() }
-}
-
-/** The one-colour layer an adaptive icon may carry, cropped to the part a launcher shows. */
-private fun monochrome(drawable: Drawable, px: Int): ImageBitmap? {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-    val layer = (drawable as? AdaptiveIconDrawable)?.monochrome ?: return null
-    val bitmap = createBitmap(px, px)
-    // The layer is 108 units square, of which the middle 72 are seen.
-    val over = px / 4
-    layer.setBounds(-over, -over, px + over, px + over)
-    layer.draw(android.graphics.Canvas(bitmap))
-    return bitmap.asImageBitmap()
 }
 
 /** The parts a phone's apps play, each with geryon's symbol for it. */
