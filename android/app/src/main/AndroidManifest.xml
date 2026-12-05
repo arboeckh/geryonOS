@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Only while the prayer screen is open; recognised on the device, never recorded. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- The stone and the cross on the lock screen, when asked for on the wards page. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-feature android:name="android.hardware.nfc" android:required="true" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 

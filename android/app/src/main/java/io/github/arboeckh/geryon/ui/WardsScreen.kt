@@ -66,6 +66,8 @@ fun WardsScreen(
     paused: Boolean,
     isHome: Boolean,
     onMakeHome: () -> Unit,
+    lockScreenSet: Boolean,
+    onSetLockScreen: () -> Unit,
     onSetUp: (String) -> Unit,
     onFix: (EnforcerProblem) -> Unit,
     onOpenNfcSettings: () -> Unit,
@@ -118,6 +120,14 @@ fun WardsScreen(
                 standing = isHome,
                 action = "Set".takeIf { !isHome },
                 onAction = onMakeHome,
+            )
+            Entry(
+                title = "Lock screen",
+                about = if (lockScreenSet) "Stone and the cross, and the phone's colours drawn from them."
+                else "Another picture. Set it to the stone and the cross; the phone's colours follow.",
+                standing = lockScreenSet,
+                action = "Set".takeIf { !lockScreenSet },
+                onAction = onSetLockScreen,
             )
         }
 
@@ -264,7 +274,8 @@ private fun WardsPreview() {
             nfcStatus = NfcStatus.Ready,
             paused = false,
             isHome = false,
-            onMakeHome = {}, onSetUp = {}, onFix = {}, onOpenNfcSettings = {}, onResume = {}, onWrite = {}, onBack = {},
+            lockScreenSet = false,
+            onMakeHome = {}, onSetLockScreen = {}, onSetUp = {}, onFix = {}, onOpenNfcSettings = {}, onResume = {}, onWrite = {}, onBack = {},
         )
     }
 }
