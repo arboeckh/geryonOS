@@ -267,7 +267,6 @@ private fun WardsPreview() {
     DaybreakTheme {
         WardsScreen(
             wards = listOf(
-                Ward("apps", "App blocker", "Closes blocked apps when they open.", EnforcerStatus.Running, true),
                 Ward("dns", "Website blocker", "Blocks websites with a local DNS VPN.", EnforcerStatus.NeedsSetup, true),
             ),
             nfcStatus = NfcStatus.Ready,

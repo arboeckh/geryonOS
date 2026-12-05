@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * A mechanism that carries out the policy on the device: the accessibility app blocker,
- * the DNS VPN, later Device Owner package suspension.
+ * A mechanism that carries out the policy on the device: the DNS VPN, later perhaps Device
+ * Owner package suspension. Apps need none: the held ones are never shown, and only a tag reaches them.
  *
  * Enforcers never decide anything themselves. They collect
  * [io.github.arboeckh.geryon.block.BlockRepository.policy] and ask the latest
