@@ -72,7 +72,7 @@ Two looks. Home, the wards and the block page are daybreak: flat limewashed ston
 
 Doré's plate is cropped from the BnF's copy of *La Sainte Bible* (Tours, Mame, 1866), vol. 2, as scanned on the Internet Archive (`bnf-bpt6k10443187`, leaf 368); it is in the public domain.
 
-Credits: [IM Fell English](https://github.com/google/fonts/tree/main/ofl/imfellenglish) by Igino Marini (SIL OFL); [The Transfiguration](https://commons.wikimedia.org/wiki/File:Gustave_Dore_-_The_Transfiguration.jpg) by Gustave Doré (public domain).
+Credits: [IM Fell English](https://github.com/google/fonts/tree/main/ofl/imfellenglish) by Igino Marini (SIL OFL); [Jost](https://github.com/google/fonts/tree/main/ofl/jost) by the Jost Project Authors (SIL OFL); [The Transfiguration](https://commons.wikimedia.org/wiki/File:Gustave_Dore_-_The_Transfiguration.jpg) by Gustave Doré (public domain).
 
 ## Unlocking with the prayer
 

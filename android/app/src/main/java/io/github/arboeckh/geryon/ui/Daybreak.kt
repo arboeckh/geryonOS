@@ -9,11 +9,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.arboeckh.geryon.R
 
 /**
  * The look of everything above the pit: limewashed stone, charcoal and one gold, round a cross
@@ -43,10 +47,19 @@ object Daybreak {
     /** Home: the page, flat. */
     val Morning: Brush = SolidColor(Page)
 
-    // The phone's own faces. Bundled ones would be swapped in here.
-    val Sans: FontFamily = FontFamily.SansSerif
+    /** Jost, one variable font cut at the weights the pages use. */
+    val Sans: FontFamily = FontFamily(
+        jost(FontWeight.Light),
+        jost(FontWeight.Normal),
+        jost(FontWeight.Medium),
+        jost(FontWeight.SemiBold),
+    )
     val Serif: FontFamily = FontFamily.Serif
 }
+
+@OptIn(ExperimentalTextApi::class)
+private fun jost(weight: FontWeight) =
+    Font(R.font.jost, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
 
 private val Colors = lightColorScheme(
     primary = Daybreak.Bronze,
