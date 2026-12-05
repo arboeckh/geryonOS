@@ -170,7 +170,7 @@ private fun HomeRoute(model: AppModel, now: Long, notice: String?) {
         onLayer = model::restAt,
         resets = model.homecomings,
         secondOpen = model.secondOpen,
-        onPrayed = model::openSecondTier,
+        onSigned = model::openSecondTier,
         risen = risenOf(rememberTiles(now)),
         now = now,
         onOpen = { openApp(context, it.packageName) },

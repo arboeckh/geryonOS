@@ -80,7 +80,7 @@ class AppModel : ViewModel() {
     var layer by mutableIntStateOf(AtLight)
         private set
 
-    /** The prayer has been said and the second tier is open, until home is come back to the light. */
+    /** The cross has been signed and the second tier is open, until home is come back to the light. */
     var secondOpen by mutableStateOf(false)
         private set
 
@@ -129,7 +129,7 @@ class AppModel : ViewModel() {
         if (page == AtLight) secondOpen = false
     }
 
-    /** The prayer at the threshold has been said. */
+    /** The cross at the threshold has been signed. */
     fun openSecondTier() {
         secondOpen = true
     }
