@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import io.github.arboeckh.geryon.block.CatalogIndex
 import io.github.arboeckh.geryon.block.Defaults
-import io.github.arboeckh.geryon.enforce.AppBlocker
 import io.github.arboeckh.geryon.enforce.Enforcer
 import io.github.arboeckh.geryon.enforce.EnforcerStatus
 import io.github.arboeckh.geryon.geryon
@@ -149,7 +148,6 @@ private fun HomeRoute(model: AppModel, now: Long, notice: String?) {
     val iconPx = with(LocalDensity.current) { 60.dp.roundToPx() }
     // Read again on every return: something may have been installed or removed meanwhile.
     LaunchedEffect(catalog, model.resumeCount) { model.homeApps = loadHomeApps(context, catalog, iconPx) }
-    val blockerOff = remember(model.resumeCount) { AppBlocker.status(context) != EnforcerStatus.Running }
 
     // The first tier: the user's choice, or until they make one, the phone's basics.
     val prefs = remember { HomePrefs(context) }
@@ -182,7 +180,7 @@ private fun HomeRoute(model: AppModel, now: Long, notice: String?) {
         },
         onOpenRisen = { openTarget(context, it) },
         onWards = { model.nav.push(Screen.Wards) },
-        wardsAttention = blockerOff || !model.isHomeApp,
+        wardsAttention = !model.isHomeApp,
         notice = notice,
     )
 }

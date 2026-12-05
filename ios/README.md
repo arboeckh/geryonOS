@@ -94,7 +94,7 @@ iOS gives apps far less reach, so a few things work differently:
   carried down to its own circle, then the light breaks out of the bottom and clears into the
   daybreak page, the cross where it stands on home (Android ends on Doré's Transfiguration
   instead). It also ends setup.
-- **Blocking** is Screen Time, not an accessibility service. iOS never tells an app which apps
+- **Blocking** is Screen Time; Android only hides held apps from its home screen. iOS never tells an app which apps
   are installed: it hands out an opaque token for each app the user picks, and draws its icon and
   name without saying them. So what is held is whatever was picked, not a catalogue of named
   apps; the icons on the plate are the apps' own, and Android's circle for each named app becomes
