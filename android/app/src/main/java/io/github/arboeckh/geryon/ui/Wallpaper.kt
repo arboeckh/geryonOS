@@ -21,8 +21,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * The stone and the cross as the phone's own wallpaper, so the lock screen looks like home. It is
- * set behind home too, though geryon covers it there: the system draws its colours (quick settings,
- * notifications, its own apps) from that one, so they come out in the stone's tones.
+ * set behind home too, which geryon covers but recent apps show. The system can't draw its own
+ * colours from it (the stone is too grey, the gold too thin, so it falls back to blue); the README
+ * says how to give it the gold.
  */
 object StoneWallpaper {
     private const val PREFS = "wallpaper"

@@ -123,8 +123,7 @@ fun WardsScreen(
             )
             Entry(
                 title = "Lock screen",
-                about = if (lockScreenSet) "Stone and the cross, and the phone's colours drawn from them."
-                else "Another picture. Set it to the stone and the cross; the phone's colours follow.",
+                about = if (lockScreenSet) "Stone and the cross, as at home." else "Another picture. Set it to the stone and the cross.",
                 standing = lockScreenSet,
                 action = "Set".takeIf { !lockScreenSet },
                 onAction = onSetLockScreen,
