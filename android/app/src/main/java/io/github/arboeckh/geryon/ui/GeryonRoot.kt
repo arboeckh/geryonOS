@@ -25,6 +25,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +40,7 @@ import io.github.arboeckh.geryon.enforce.Enforcer
 import io.github.arboeckh.geryon.enforce.EnforcerStatus
 import io.github.arboeckh.geryon.geryon
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** How long what a tag did stays written on the page. */
 private const val NOTICE_MS = 6_000L
@@ -256,6 +258,8 @@ private fun WardsRoute(model: AppModel) {
     val askForHome = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         model.isHomeApp = isHomeApp(context)
     }
+    val scope = rememberCoroutineScope()
+    var lockScreenSet by remember(model.resumeCount) { mutableStateOf(StoneWallpaper.isSet(context)) }
     val wards = remember(model.resumeCount, enforcers) {
         enforcers.map { e ->
             Ward(e.id, e.label, e.description, e.status(context), e.setupIntent(context) != null, e.problems(context))
@@ -267,6 +271,8 @@ private fun WardsRoute(model: AppModel) {
         paused = state.basePaused,
         isHome = model.isHomeApp,
         onMakeHome = { runCatching { askForHome.launch(homeRoleRequest(context)) } },
+        lockScreenSet = lockScreenSet,
+        onSetLockScreen = { scope.launch { lockScreenSet = StoneWallpaper.set(context) } },
         onSetUp = { id -> setUp(context, enforcers.firstOrNull { it.id == id }) },
         onFix = { p -> p.fix?.let { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } },
         onOpenNfcSettings = { openNfcSettings(context) },
