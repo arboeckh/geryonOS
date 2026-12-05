@@ -11,7 +11,6 @@ import android.provider.Telephony
 import android.telecom.TelecomManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
@@ -19,14 +18,10 @@ import io.github.arboeckh.geryon.block.Catalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * An app of the first two tiers: geryon's own [glyph] for what the phone is for, else the app's
- * own [icon], which the tiers reprint in the two tones of the stone.
- */
+/** An app of the first two tiers, with its own [icon], which the tiers reprint in the two tones of the stone. */
 class HomeApp(
     val packageName: String,
     val label: String,
-    val glyph: ImageVector? = null,
     val icon: ImageBitmap? = null,
 )
 
@@ -36,34 +31,29 @@ suspend fun loadHomeApps(context: Context, catalog: Catalog, iconPx: Int): List<
     val launchers = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
     val byPackage = launchers.associateBy { it.activityInfo.packageName }
     val held = catalog.targets.flatMapTo(HashSet()) { it.packages }
-    val good = goodPackages(byPackage.keys, held, context.packageName)
-    val roles = rolePackages(context, good.toSet())
-    good.mapNotNull { pkg ->
+    goodPackages(byPackage.keys, held, context.packageName).mapNotNull { pkg ->
         val info = byPackage.getValue(pkg)
         runCatching {
-            val label = info.loadLabel(pm).toString()
-            val glyph = roles[pkg]?.glyph
-            if (glyph != null) return@runCatching HomeApp(pkg, label, glyph = glyph)
-            HomeApp(pkg, label, icon = info.loadIcon(pm).toBitmap(iconPx, iconPx).asImageBitmap())
+            HomeApp(pkg, info.loadLabel(pm).toString(), icon = info.loadIcon(pm).toBitmap(iconPx, iconPx).asImageBitmap())
         }.getOrNull()
     }.sortedBy { it.label.lowercase() }
 }
 
-/** The parts a phone's apps play, each with geryon's symbol for it. */
-private enum class Role(val glyph: ImageVector, val basic: Boolean) {
-    Phone(Glyphs.Phone, true),
-    Messages(Glyphs.Messages, true),
-    Camera(Glyphs.Camera, true),
-    Contacts(Glyphs.Contacts, true),
-    Clock(Glyphs.Clock, true),
-    Calendar(Glyphs.Calendar, true),
-    Maps(Glyphs.Maps, true),
-    Photos(Glyphs.Photos, true),
-    Calculator(Glyphs.Calculator, true),
-    Settings(Glyphs.Settings, true),
-    Mail(Glyphs.Mail, false),
-    Browser(Glyphs.Browser, false),
-    Store(Glyphs.Store, false),
+/** The parts a phone's apps play. */
+private enum class Role(val basic: Boolean) {
+    Phone(true),
+    Messages(true),
+    Camera(true),
+    Contacts(true),
+    Clock(true),
+    Calendar(true),
+    Maps(true),
+    Photos(true),
+    Calculator(true),
+    Settings(true),
+    Mail(false),
+    Browser(false),
+    Store(false),
 }
 
 private fun main(category: String) = Intent(Intent.ACTION_MAIN).addCategory(category)

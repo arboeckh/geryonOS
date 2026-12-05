@@ -68,7 +68,7 @@ Tag actions: start a profile on a timer, toggle a profile, grant (pick one targe
 
 ## Look
 
-Two looks. Home, the wards and the block page are daybreak: flat limewashed stone, charcoal and one gold (`ui/Daybreak.kt`). geryon's own line symbols (`ui/Glyphs.kt`) sit in hairline circles; any other app shows its own icon reprinted in the stone's two tones, charcoal and pale stone. The way down and what happens there are an engraved page: ink on paper with red rubrics (`ui/Theme.kt`, `ui/Plates.kt`, `ui/Paper.kt`). The held apps' icons are drawn in `design/icons/` and converted to `res/drawable/app_*.xml`.
+Two looks. Home, the wards and the block page are daybreak: flat limewashed stone, charcoal and one gold (`ui/Daybreak.kt`). Every app on the tiers shows its own icon reprinted in the stone's two tones, charcoal and pale stone; geryon's own line symbols (`ui/Glyphs.kt`) sit in hairline circles. The way down and what happens there are an engraved page: ink on paper with red rubrics (`ui/Theme.kt`, `ui/Plates.kt`, `ui/Paper.kt`). The held apps' icons are drawn in `design/icons/` and converted to `res/drawable/app_*.xml`.
 
 Doré's plate is cropped from the BnF's copy of *La Sainte Bible* (Tours, Mame, 1866), vol. 2, as scanned on the Internet Archive (`bnf-bpt6k10443187`, leaf 368); it is in the public domain.
 

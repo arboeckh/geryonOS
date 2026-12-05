@@ -450,12 +450,12 @@ private fun AppTile(app: HomeApp, face: Face, move: String, onOpen: () -> Unit, 
             Modifier
                 .graphicsLayer { scaleX = press; scaleY = press }
                 .size(64.dp)
-                .then(if (app.glyph != null) Modifier.background(face.fill, CircleShape).border(1.dp, face.edge, CircleShape) else Modifier),
+                .then(if (app.icon == null) Modifier.background(face.fill, CircleShape).border(1.dp, face.edge, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             when {
-                app.glyph != null -> Icon(app.glyph, contentDescription = null, tint = face.symbol, modifier = Modifier.size(30.dp))
-                app.icon != null -> Image(
+                app.icon == null -> Text(app.label.take(1).uppercase(), color = face.symbol, fontSize = 24.sp, fontFamily = Daybreak.Sans)
+                else -> Image(
                     app.icon,
                     contentDescription = null,
                     colorFilter = if (face === DayFace) DayTones else EveningTones,
@@ -616,7 +616,7 @@ private fun Search(query: String, onQuery: (String) -> Unit, onFocus: (Boolean) 
 private fun HomePreview() {
     DaybreakTheme {
         HomeScreen(
-            first = listOf(HomeApp("a", "Phone", Glyphs.Phone), HomeApp("b", "Messages", Glyphs.Messages)),
+            first = listOf(HomeApp("a", "Phone"), HomeApp("b", "Messages")),
             second = emptyList(),
             layer = AtLight, onLayer = {}, resets = 0, secondOpen = false, onPrayed = {},
             risen = listOf(

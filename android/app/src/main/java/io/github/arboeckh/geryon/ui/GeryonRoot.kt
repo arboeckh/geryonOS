@@ -144,7 +144,7 @@ private fun rememberTiles(now: Long): List<LockTile> {
 private fun HomeRoute(model: AppModel, now: Long, notice: String?) {
     val context = LocalContext.current
     val catalog by context.geryon.blocks.catalog.collectAsState()
-    val iconPx = with(LocalDensity.current) { 56.dp.roundToPx() }
+    val iconPx = with(LocalDensity.current) { 60.dp.roundToPx() }
     // Read again on every return: something may have been installed or removed meanwhile.
     LaunchedEffect(catalog, model.resumeCount) { model.homeApps = loadHomeApps(context, catalog, iconPx) }
     val blockerOff = remember(model.resumeCount) { AppBlocker.status(context) != EnforcerStatus.Running }
