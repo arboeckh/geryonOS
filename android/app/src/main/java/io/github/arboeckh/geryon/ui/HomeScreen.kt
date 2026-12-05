@@ -75,6 +75,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -239,10 +241,11 @@ internal fun pageAfter(at: Float, velocity: Float, flick: Float): Int = when {
 
 private class Sky(val top: Color, val middle: Color, val foot: Color)
 
-private val MorningSky = Sky(Color(0xFFFDFBF6), Color(0xFFFAF5E8), Color(0xFFF8F0DE))
-private val DaySky = Sky(Color(0xFFFBF6EA), Color(0xFFFBF6EA), Color(0xFFF7EFDC))
-private val ThresholdSky = Sky(Color(0xFFBDA578), Color(0xFF937B52), Color(0xFF6E5B3D))
-private val EveningSky = Sky(Color(0xFFD2BF99), Color(0xFFBCA57B), Color(0xFFAA936A))
+// Stone, darkening the further down: flat at the top, the threshold darkest of all.
+private val MorningSky = Sky(Daybreak.Page, Daybreak.Page, Daybreak.Page)
+private val DaySky = Sky(Daybreak.Page, Daybreak.Page, Color(0xFFEDE8DF))
+private val ThresholdSky = Sky(Color(0xFFA39D91), Color(0xFF8A857B), Color(0xFF6F6A62))
+private val EveningSky = Sky(Color(0xFFD9D3C7), Color(0xFFCDC6B9), Color(0xFFC1BAAC))
 
 private fun between(a: Sky, b: Sky, f: Float) = Sky(lerp(a.top, b.top, f), lerp(a.middle, b.middle, f), lerp(a.foot, b.foot, f))
 
@@ -256,7 +259,6 @@ private fun between(a: Stand, b: Stand, f: Float) = Stand(mix(a.y, b.y, f), mix(
 private fun Descending(pager: PagerState, opened: () -> Float, crossSeen: () -> Float) {
     val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val elapsed = rememberElapsed()
     val cross = remember { crossPath() }
 
     fun place() = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 2f)
@@ -277,12 +279,12 @@ private fun Descending(pager: PagerState, opened: () -> Float, crossSeen: () -> 
         val room = size.height - top.toPx() - foot.toPx()
         // At home it has the room between the hour and the three apps.
         val free = room - 112.dp.toPx() - 184.dp.toPx()
-        val home = Stand(112.dp.toPx() + free * 0.46f, minOf(184.dp.toPx(), free * 0.5f, size.width * 0.47f), Light.Day)
-        val first = Stand(100.dp.toPx(), 100.dp.toPx(), Light.Day)
-        val gate = Stand(108.dp.toPx(), 104.dp.toPx(), Light.Dusk)
-        val second = Stand(100.dp.toPx(), 90.dp.toPx(), Light.Dusk)
+        val home = Stand(112.dp.toPx() + free * 0.46f, minOf(240.dp.toPx(), free * 0.62f, size.width * 0.6f), Light.Day)
+        val first = Stand(100.dp.toPx(), 140.dp.toPx(), Light.Day)
+        val gate = Stand(108.dp.toPx(), 136.dp.toPx(), Light.Dusk)
+        val second = Stand(100.dp.toPx(), 124.dp.toPx(), Light.Evening)
         val stand = if (at <= 1f) between(home, first, at) else between(first, between(gate, second, opened()), at - 1f)
-        drawSunCross(Offset(center.x, top.toPx() + stand.y), stand.disc, stand.light, elapsed.value, cross)
+        drawCross(Offset(center.x, top.toPx() + stand.y), stand.disc, stand.light, cross)
     }
 }
 
@@ -300,7 +302,7 @@ private fun LightPage(now: Long, notice: String?, wardsAttention: Boolean, onWar
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(18.dp))
-            Text(hour.format(zoned), style = type.displayMedium, color = Color(0xFF3A2C12))
+            Text(hour.format(zoned), style = type.displayMedium, color = Daybreak.Ink)
             Text(day.format(zoned), style = type.bodyMedium, color = Daybreak.Muted)
             Spacer(Modifier.weight(1f))
             if (notice != null) {
@@ -312,7 +314,7 @@ private fun LightPage(now: Long, notice: String?, wardsAttention: Boolean, onWar
                     modifier = Modifier
                         .padding(horizontal = 24.dp, vertical = 10.dp)
                         .clip(CircleShape)
-                        .background(Color.White)
+                        .background(Color(0xFFF8F5EF))
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                 )
             }
@@ -323,7 +325,7 @@ private fun LightPage(now: Long, notice: String?, wardsAttention: Boolean, onWar
                 Sacred(Glyphs.Bible, "Bible")
             }
             Spacer(Modifier.height(12.dp))
-            RoundButton(Glyphs.Down, "Go down", onDown, tint = Color(0xFF8C7548))
+            RoundButton(Glyphs.Down, "Go down", onDown, tint = Daybreak.Muted)
             Spacer(Modifier.height(6.dp))
         }
         Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
@@ -362,7 +364,6 @@ private fun Sacred(icon: ImageVector, name: String) {
     val view = LocalView.current
     val interaction = remember { MutableInteractionSource() }
     val press = pressed(interaction)
-    val shape = RoundedCornerShape(24.dp)
     Column(
         Modifier
             .width(108.dp)
@@ -374,15 +375,13 @@ private fun Sacred(icon: ImageVector, name: String) {
         Box(
             Modifier
                 .graphicsLayer { scaleX = press; scaleY = press }
-                .size(76.dp)
-                .shadow(6.dp, shape, ambientColor = Color(0x40825A0F), spotColor = Color(0x40825A0F))
-                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFFBF0D4))), shape)
-                .border(1.dp, Daybreak.Gold.copy(alpha = 0.3f), shape),
+                .size(72.dp)
+                .border(1.dp, Daybreak.Hairline, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = Color(0xFF6E4B0C), modifier = Modifier.size(38.dp))
+            Icon(icon, contentDescription = null, tint = Daybreak.Ink, modifier = Modifier.size(36.dp))
         }
-        Label(name, Daybreak.Ink)
+        Label(name, Daybreak.Quiet)
     }
 }
 
@@ -402,10 +401,26 @@ private fun Label(name: String, color: Color) {
 }
 
 /** What an app's tile is made of on one of the two tiers. */
-private class Face(val fill: Color, val edge: Color, val symbol: Color, val label: Color, val lift: Dp)
+private class Face(val fill: Color, val edge: Color, val symbol: Color, val label: Color, val dark: Color, val light: Color)
 
-private val DayFace = Face(Color.White, Color(0x2B967028), Daybreak.Bronze, Daybreak.Ink, 3.dp)
-private val EveningFace = Face(Color(0x6BFFF9EB), Color(0x73FFFAEB), Daybreak.DuskBronze, Daybreak.DuskInk, 0.dp)
+private val DayFace = Face(Color.Transparent, Daybreak.Hairline, Daybreak.Ink, Daybreak.Quiet, Daybreak.Ink, Color(0xFFEDE8DE))
+private val EveningFace = Face(Color(0x4DFFFCF5), Color(0x33FFFCF5), Daybreak.DuskInk, Daybreak.DuskInk, Daybreak.DuskInk, Color(0xFFE2DCD0))
+
+/**
+ * An app's own colourful icon reprinted in two tones: its darks in [dark], its lights in [light],
+ * and everything between, by how bright it is, between the two.
+ */
+internal fun duotone(dark: Color, light: Color): ColorFilter {
+    fun row(d: Float, l: Float) = (l - d).let { k -> floatArrayOf(0.2126f * k, 0.7152f * k, 0.0722f * k, 0f, d * 255f) }
+    return ColorFilter.colorMatrix(
+        ColorMatrix(
+            row(dark.red, light.red) + row(dark.green, light.green) + row(dark.blue, light.blue) + floatArrayOf(0f, 0f, 0f, 1f, 0f),
+        ),
+    )
+}
+
+private val DayTones = duotone(DayFace.dark, DayFace.light)
+private val EveningTones = duotone(EveningFace.dark, EveningFace.light)
 
 /** One app: its symbol on a tile, its name under it. Held down, it can be moved a tier. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -415,7 +430,6 @@ private fun AppTile(app: HomeApp, face: Face, move: String, onOpen: () -> Unit, 
     val interaction = remember { MutableInteractionSource() }
     val press = pressed(interaction)
     var menu by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(22.dp)
     Column(
         Modifier
             .fillMaxWidth()
@@ -435,18 +449,18 @@ private fun AppTile(app: HomeApp, face: Face, move: String, onOpen: () -> Unit, 
         Box(
             Modifier
                 .graphicsLayer { scaleX = press; scaleY = press }
-                .size(68.dp)
-                .shadow(face.lift, shape, ambientColor = Color(0x33785510), spotColor = Color(0x33785510))
-                .background(face.fill, shape)
-                .clip(shape)
-                .border(1.dp, face.edge, shape),
+                .size(64.dp)
+                .then(if (app.icon == null) Modifier.background(face.fill, CircleShape).border(1.dp, face.edge, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             when {
-                // An adaptive icon is the whole tile, as on any home screen; an older one sits on it.
-                app.icon != null && app.whole -> Image(app.icon, contentDescription = null, modifier = Modifier.fillMaxSize())
-                app.icon != null -> Image(app.icon, contentDescription = null, modifier = Modifier.size(50.dp))
-                else -> Text(app.label.take(1).uppercase(), color = face.symbol, fontSize = 26.sp, fontFamily = Daybreak.Serif)
+                app.icon == null -> Text(app.label.take(1).uppercase(), color = face.symbol, fontSize = 24.sp, fontFamily = Daybreak.Sans)
+                else -> Image(
+                    app.icon,
+                    contentDescription = null,
+                    colorFilter = if (face === DayFace) DayTones else EveningTones,
+                    modifier = Modifier.size(60.dp).clip(CircleShape),
+                )
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text(move) }, onClick = { menu = false; onMove() })
@@ -486,7 +500,7 @@ private fun FirstPage(
                 Risen(tile, now) { onOpenRisen(tile.target) }
             }
         }
-        RoundButton(Glyphs.Down, "Go further down", onDown, tint = Color(0xFF8C7548))
+        RoundButton(Glyphs.Down, "Go further down", onDown, tint = Daybreak.Muted)
         Spacer(Modifier.height(6.dp))
     }
 }
@@ -506,10 +520,10 @@ private fun Risen(tile: LockTile, now: Long, onOpen: () -> Unit) {
     ) {
         Box(
             Modifier
-                .size(68.dp)
+                .size(64.dp)
                 .drawBehind {
-                    val wide = 2.5.dp.toPx()
-                    drawCircle(Color.White, size.minDimension / 2 - wide)
+                    val wide = 2.dp.toPx()
+                    drawCircle(Daybreak.Well, size.minDimension / 2 - wide)
                     drawArc(
                         Daybreak.Gold, -90f, 360f * left, useCenter = false,
                         topLeft = Offset(wide / 2, wide / 2),

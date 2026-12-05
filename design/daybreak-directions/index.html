@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daybreak, five ways</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Cormorant+Garamond:wght@300;400&family=EB+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, devotional, exacting — a design review for a home screen that should feel like morning.
+   IDEA: a book of specimen plates — each direction is a pressed sheet with its two screens side by side.
+   PICTURE: ten phone screens drawn at true scale, the cross and every glyph redrawn per direction.
+   COLOUR and TYPE: the page stays neutral paper so the five palettes can be compared; EB Garamond titles, Inter text.
+   LAYOUT: one band per direction, notes left, the light page and first tier right; stacks below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#16140f);--ink:light-dark(#1d1a15,#ece6da);--mute:light-dark(#6f685c,#a89f8f);--rule:light-dark(#dcd6cb,#2c2820);--card:light-dark(#fff,#1d1a14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+header.band{max-width:1240px;margin:0 auto;padding-bottom:8px}
+h1{font:400 clamp(34px,5vw,52px)/1.05 "EB Garamond",serif;margin:0 0 14px;text-wrap:balance}
+header p{max-width:66ch;color:var(--mute);margin:0 0 10px}
+.common{display:flex;flex-wrap:wrap;gap:8px 22px;margin:18px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
+.common li::before{content:"·";margin-right:8px}
+section.dir{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(20px,4vw,56px);align-items:center;border-top:1px solid var(--rule)}
+.notes h2{font:400 34px/1.05 "EB Garamond",serif;margin:0 0 4px;display:flex;gap:14px;align-items:baseline}
+.notes h2 span{font:500 14px Inter,sans-serif;color:var(--mute)}
+.notes .idea{font:italic 400 20px/1.3 "EB Garamond",serif;margin:0 0 18px;color:var(--mute)}
+dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px 14px;margin:0 0 18px;font-size:15px}
+dt{color:var(--mute)}dd{margin:0}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw span{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.sw i{width:22px;height:22px;border-radius:50%;border:1px solid var(--rule);display:block}
+.phones{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+.phone{width:248px;height:520px;border-radius:36px;position:relative;overflow:hidden;box-shadow:0 0 0 7px #1a1814,0 0 0 8px #3a352c,0 18px 40px rgba(20,15,5,.22);flex:none;margin:8px}
+.phone .cap{position:absolute;left:0;right:0;text-align:center}
+.phone svg{display:block}
+.cap.lbl{font-size:10.5px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:12px;color:var(--mute);text-align:center;margin-top:12px}
+footer{max-width:1240px;margin:0 auto;color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
+@media(max-width:900px){section.dir{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.phones{gap:10px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Daybreak, five ways</h1>
+  <p>Five directions for the home screen above the pit: a white or cream page, a quieter cross, and one family of thinner, simpler glyphs. Each is drawn on the light page and on the first tier. Third-party apps keep their dark circle in every one.</p>
+  <p>Today's look, for comparison: a gold disc with rays, rings and a glow round a white flared cross; bronze glyphs on white tiles with gold borders and drop shadows.</p>
+  <ul class="common">
+    <li>One stroke weight for every glyph</li><li>Gold used in one place only</li><li>No rays, no pulsing rings</li><li>The dusk tiers darken the same palette</li>
+  </ul>
+</header>
+<main id="dirs"></main>
+<footer class="band">Mock-ups drawn in the browser, not screenshots from the phone. Fonts other than the system sans would be bundled in <code>res/font</code>, as IM Fell already is.</footer>
+<script>
+{
+const c=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${r*2} 0a${r} ${r} 0 1 0 ${-r*2} 0z`;
+// One simplified family on a 24 grid. The first path of each is its body, filled in the duotone direction.
+const G={
+  phone:["M8.6 4.5H6.3a1.8 1.8 0 0 0-1.8 1.9c.5 7.2 5.9 12.6 13.1 13.1a1.8 1.8 0 0 0 1.9-1.8v-2.3l-3.7-1.5-1.8 1.8a10 10 0 0 1-5-5l1.8-1.8z"],
+  messages:["M12 5c4.4 0 7.5 2.7 7.5 6.2s-3.1 6.2-7.5 6.2c-.9 0-1.8-.1-2.6-.3L5.5 19l.9-3.2C5.2 14.6 4.5 13 4.5 11.2 4.5 7.7 7.6 5 12 5z"],
+  camera:["M4.5 8.7A1.7 1.7 0 0 1 6.2 7h2l1.4-2h4.8l1.4 2h2A1.7 1.7 0 0 1 19.5 8.7v8.1a1.7 1.7 0 0 1-1.7 1.7H6.2a1.7 1.7 0 0 1-1.7-1.7z",c(12,12.6,3.1)],
+  photos:["M5 7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z","M5 15.5l4-3.4 4.5 3.9 2.4-2 3.1 2.6"],
+  calendar:["M5 7.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z","M5 10h14M9 3.6v3.4M15 3.6v3.4"],
+  clock:[c(12,12,7.5),"M12 8v4l2.6 1.6"],
+  maps:["M12 19.5s-5.5-5-5.5-9.3a5.5 5.5 0 0 1 11 0c0 4.3-5.5 9.3-5.5 9.3z",c(12,10.2,1.8)],
+  contacts:[c(12,9,3.2),"M5.8 19c.7-3.2 3.2-5 6.2-5s5.5 1.8 6.2 5"],
+  settings:[c(15,8.5,2),c(9,15.5,2),"M5 8.5h8M17 8.5h2M5 15.5h2M11 15.5h8"],
+  candle:["M10 11h4v8.5h-4z","M12 8.6c-1.3 0-1.7-1.4 0-4 1.7 2.6 1.3 4 0 4zM8 19.5h8"],
+  father:[c(12,8.8,2.4),c(12,8.6,4.7),"M6.5 19.5c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"],
+  bible:["M6.5 5.5A1.5 1.5 0 0 1 8 4h10v14H8a1.5 1.5 0 0 0-1.5 1.5z","M6.5 19.5A1.5 1.5 0 0 0 8 21h10M12 7.5v6M9.8 9.6h4.4"],
+  wards:["M12 4l6 2.5V11c0 4.2-2.6 7.2-6 8.5-3.4-1.3-6-4.3-6-8.5V6.5z"],
+  down:["M8 10.5l4 4 4-4"],
+  bubble:["M12 6c3.6 0 6 2.2 6 5s-2.4 5-6 5c-.7 0-1.4-.1-2-.3L7 17l.7-2.5C6.6 13.6 6 12.4 6 11c0-2.8 2.4-5 6-5z"],
+  ring:[c(12,12,5.5),"M12 6.5v11"],
+  play:["M10 8.5l5.5 3.5-5.5 3.5z"]
+};
+const icon=(n,s,col,sw,duo)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${G[n].map((d,i)=>`<path d="${d}" ${duo&&i==0?`fill="${duo}"`:''}/>`).join('')}</svg>`;
+
+// Crosses on a 200 box, centre 100,100.
+const latin=(w,top,bot,armY,armW)=>{const l=100-w/2,r=100+w/2,a=100-armW/2,b=100+armW/2;return `M${l} ${top}H${r}V${armY}H${b}V${armY+w}H${r}V${bot}H${l}V${armY+w}H${a}V${armY}H${l}Z`};
+const flared="M48 16L52 16L51.2 35L68 33.6L68 39.4L51.2 38L52.4 85L47.6 85L48.8 38L32 39.4L32 33.6L48.8 35Z";
+const crosses={
+  vellum:(p)=>`<defs><radialGradient id="vw"><stop offset="0" stop-color="${p.accent}" stop-opacity=".16"/><stop offset="1" stop-color="${p.accent}" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="100" cy="100" r="96" fill="url(#vw)"/><circle cx="100" cy="100" r="58" fill="none" stroke="${p.accent}" stroke-opacity=".55" stroke-width=".9"/>
+    <path d="${latin(5,56,150,80,52)}" fill="none" stroke="${p.ink}" stroke-width="1.1" stroke-linejoin="round"/>`,
+  gilt:(p)=>`<defs><radialGradient id="gh"><stop offset="0" stop-color="#e9c779" stop-opacity=".42"/><stop offset=".5" stop-color="#e9c779" stop-opacity=".12"/><stop offset="1" stop-color="#e9c779" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4af62"/><stop offset="1" stop-color="#a8813a"/></linearGradient></defs>
+    <circle cx="100" cy="100" r="90" fill="url(#gh)"/><g transform="translate(25 22) scale(1.5)"><path d="${flared}" fill="url(#gg)"/></g>`,
+  stone:(p)=>`<circle cx="100" cy="90" r="30" fill="none" stroke="${p.accent}" stroke-width="1.1"/>
+    <path d="${latin(4,40,158,88,76)}" fill="${p.ink}" fill-opacity=".82"/>`,
+  lumen:(p)=>`<defs><radialGradient id="ld"><stop offset="0" stop-color="#f7dfa4"/><stop offset=".55" stop-color="#f3d996" stop-opacity=".55"/><stop offset="1" stop-color="#f3d996" stop-opacity="0"/></radialGradient>
+    <filter id="lb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+    <circle cx="100" cy="100" r="80" fill="url(#ld)"/>
+    <path d="${latin(9,52,150,78,56)}" fill="#fff" filter="url(#lb)" opacity=".9"/><path d="${latin(7,54,148,79,52)}" fill="#fff"/>`,
+  rubric:(p)=>`<path d="M20 100H78M122 100H180" stroke="${p.muted}" stroke-opacity=".5" stroke-width=".8"/>
+    <g transform="translate(78 64.5) scale(.86)"><path d="${flared}" fill="${p.accent}"/></g>`
+};
+
+const dirs=[
+ {key:"vellum",name:"Vellum",idea:"Nothing on the page but ink.",
+  page:"Warm cream, flat, the faintest wash of gold round the cross.",cross:"Drawn in outline with one hairline, inside one thin gold ring. It doesn't move.",
+  icons:"1.1 stroke in warm ink, bare on the page: no tiles, no shadows.",type:"Inter Light for the hour; labels in muted ink.",
+  bg:"linear-gradient(#f8f4eb,#f3ede1)",ink:"#2b261e",muted:"#8a8173",accent:"#b89a5e",hour:"300 46px Inter",tile:"bare",sw:1.1,isz:28},
+ {key:"gilt",name:"Gilt",idea:"One soft gold, used once.",
+  page:"Near-white, warming slightly to the foot.",cross:"Today's flared cross, solid gold, smaller, in a soft halo that only breathes. No rays or rings.",
+  icons:"1.3 stroke in bronze, each in a white disc with a shadow you barely see.",type:"Cormorant Garamond Light for the hour.",
+  bg:"linear-gradient(#fffdf8,#fbf5ea)",ink:"#2a2218",muted:"#9a8c74",accent:"#b08a3e",hour:"300 52px 'Cormorant Garamond'",tile:"disc",sw:1.3,isz:24},
+ {key:"stone",name:"Stone",idea:"Limewashed walls of a monastery.",
+  page:"Flat oatmeal, no gradient at all.",cross:"Thin charcoal Latin cross with a Celtic ring through it, one gold hairline.",
+  icons:"Geometric, circles and straight lines only, 1.5 stroke, in hairline squircles with no fill.",type:"Jost Light, geometric to match the glyphs.",
+  bg:"#f1ede5",ink:"#2e2b27",muted:"#8c867c",accent:"#b49a68",hour:"300 48px Jost",tile:"squircle",sw:1.5,isz:24},
+ {key:"lumen",name:"Lumen",idea:"The light is the page.",
+  page:"White that warms towards the cross, as if lit from it.",cross:"White, with no outline, cut out of a pale gold glow. The glow breathes slowly.",
+  icons:"Duotone: a 1.5 line with its body washed in gold, sitting in soft tinted wells with no border.",type:"Inter Light.",
+  bg:"radial-gradient(120% 70% at 50% 42%,#fff6df 0%,#fcf9f2 55%,#f8f4ec 100%)",ink:"#3a3226",muted:"#9c907c",accent:"#c9a258",hour:"300 46px Inter",tile:"well",sw:1.5,isz:24,duo:"#e8cf94"},
+ {key:"rubric",name:"Rubric",idea:"Set like a book of hours.",
+  page:"Paper cream, flat.",cross:"Small, in rubric red between two rules: the same red as the engraved pages of the pit, so above and below are one book.",
+  icons:"1.2 stroke at 16px, set as the first letter of a line. The first tier is a list of names.",type:"EB Garamond for the hour and the names.",
+  bg:"#faf6ee",ink:"#1f1b16",muted:"#857c6e",accent:"#8e2b1c",hour:"400 54px 'EB Garamond'",tile:"list",sw:1.2,isz:16}
+];
+
+const basics=[["phone","Phone"],["messages","Messages"],["camera","Camera"],["photos","Photos"],["calendar","Calendar"],["clock","Clock"],["maps","Maps"],["contacts","Contacts"],["settings","Settings"]];
+const third=[["bubble","WhatsApp"],["ring","Signal"]];
+const dark=(n,s)=>`<div style="width:${s}px;height:${s}px;border-radius:50%;background:#2a241b;display:grid;place-items:center">${icon(n,s*.55,"#f2ead8",1.4)}</div>`;
+
+function tile(d,n,label,isThird){
+  const sz=d.tile=="bare"?44:46, ic=isThird?dark(n,d.tile=="bare"?36:40):icon(n,d.isz,d.tile=="disc"?"#8a6a2e":d.ink,d.sw,d.duo);
+  const box={bare:"",disc:`background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(120,90,30,.10)`,
+    squircle:`border:1px solid rgba(46,43,39,.16);border-radius:15px`,well:`background:#f2e9d6;border-radius:16px`}[d.tile];
+  const b=isThird?"":box;
+  return `<div style="display:flex;flex-direction:column;align-items:center"><div style="width:${sz}px;height:${sz}px;display:grid;place-items:center;${b}">${ic}</div>
+    <div class="cap lbl" style="position:static;margin-top:6px;color:${d.muted};font-family:${d.tile=='squircle'?'Jost':'Inter'};max-width:72px">${label}</div></div>`;
+}
+function risen(d){
+  const s=46,r=21,C=2*Math.PI*r;
+  return `<div style="display:flex;flex-direction:column;align-items:center"><div style="position:relative;width:${s}px;height:${s}px">
+    <svg width="${s}" height="${s}" style="position:absolute;inset:0"><circle cx="23" cy="23" r="${r}" fill="none" stroke="${d.accent}" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="${C*.62} ${C}" transform="rotate(-90 23 23)"/></svg>
+    <div style="position:absolute;inset:5px">${dark("play",36)}</div></div>
+    <div class="cap lbl" style="position:static;margin-top:6px;color:${d.accent}">12 min</div></div>`;
+}
+
+function home(d){
+  const big=d.key=="rubric"?110:180, cy=d.key=="rubric"?236:232;
+  const sacred=[["candle","Daily Prayer"],["father","Church Fathers"],["bible","Bible"]];
+  const row=d.tile=="list"
+    ? `<div style="position:absolute;left:0;right:0;bottom:70px;display:flex;flex-direction:column;align-items:center;gap:10px;font:italic 400 17px 'EB Garamond';color:${d.ink}">
+        ${sacred.map(([n,l])=>`<div style="display:flex;align-items:center;gap:9px">${icon(n,16,d.accent,d.sw)}${l}</div>`).join('')}</div>`
+    : `<div style="position:absolute;left:10px;right:10px;bottom:62px;display:grid;grid-template-columns:repeat(3,1fr)">${sacred.map(([n,l])=>tile({...d,isz:d.tile=='bare'?30:26},n,l)).join('')}</div>`;
+  return `<div class="phone" style="background:${d.bg}">
+    <div style="position:absolute;top:22px;right:18px">${icon("wards",18,d.muted,d.sw)}</div>
+    <div class="cap" style="top:52px;font:${d.hour};color:${d.ink};line-height:1">7:12</div>
+    <div class="cap" style="top:${d.key=='rubric'?112:106}px;font:400 12px Inter;color:${d.muted}">Saturday, 5 December</div>
+    <svg width="${big}" height="${big}" viewBox="0 0 200 200" style="position:absolute;left:${124-big/2}px;top:${cy-big/2}px">${crosses[d.key](d)}</svg>
+    ${row}
+    <div style="position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center">${icon("down",22,d.muted,d.sw+.2)}</div>
+  </div>`;
+}
+
+function first(d){
+  const cross=`<svg width="${d.key=='rubric'?84:104}" height="${d.key=='rubric'?84:104}" viewBox="0 0 200 200" style="position:absolute;left:${124-(d.key=='rubric'?42:52)}px;top:${d.key=='rubric'?16:10}px">${crosses[d.key](d).replace(/id="(\w+)"/g,'id="$1f"').replace(/url\(#(\w+)\)/g,'url(#$1f)')}</svg>`;
+  let body;
+  if(d.tile=="list"){
+    const items=[...basics.map(([n,l])=>`<div style="display:flex;align-items:center;gap:9px;height:34px">${icon(n,16,d.ink,d.sw)}<span>${l}</span></div>`),
+      ...third.map(([n,l])=>`<div style="display:flex;align-items:center;gap:9px;height:34px">${dark(n,18)}<span>${l}</span></div>`),
+      `<div style="display:flex;align-items:center;gap:9px;height:34px;color:${d.accent}">${dark("play",18)}<span style="white-space:nowrap">YouTube <small>12′</small></span></div>`];
+    body=`<div style="position:absolute;top:118px;left:26px;right:18px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px;font:400 16px 'EB Garamond';color:${d.ink}">${items.join('')}</div>
+      <div style="position:absolute;top:110px;left:26px;right:26px;border-top:.8px solid ${d.muted};opacity:.35"></div>`;
+  } else {
+    body=`<div style="position:absolute;top:124px;left:8px;right:8px;display:grid;grid-template-columns:repeat(3,1fr);row-gap:14px">
+      ${basics.map(([n,l])=>tile(d,n,l)).join('')}${third.map(([n,l])=>tile(d,n,l,true)).join('')}${risen(d)}</div>`;
+  }
+  return `<div class="phone" style="background:${d.bg}">${cross}${body}
+    <div style="position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center">${icon("down",22,d.muted,d.sw+.2)}</div></div>`;
+}
+
+document.getElementById('dirs').innerHTML=dirs.map((d,i)=>`<section class="dir band" id="${d.key}">
+  <div class="notes"><h2>${d.name}<span>${i+1} of 5</span></h2><p class="idea">${d.idea}</p>
+    <dl><dt>Page</dt><dd>${d.page}</dd><dt>Cross</dt><dd>${d.cross}</dd><dt>Icons</dt><dd>${d.icons}</dd><dt>Type</dt><dd>${d.type}</dd></dl>
+    <div class="sw">${[["Page",d.bg.match(/#\w{6}/)[0]],["Ink",d.ink],["Accent",d.accent]].map(([l,c])=>`<span><i style="background:${c}"></i>${l} ${c}</span>`).join('')}</div></div>
+  <div><div class="phones">${home(d)}${first(d)}</div><div class="tag">The light · the first tier</div></div>
+</section>`).join('');
+}
+</script>
+</body>
+</html>

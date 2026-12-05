@@ -150,7 +150,7 @@ private fun Card(content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(24.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, Daybreak.Gold.copy(alpha = 0.2f), shape).padding(vertical = 6.dp),
+            .border(1.dp, Daybreak.Hairline, shape).padding(vertical = 6.dp),
         content = content,
     )
 }
@@ -226,7 +226,7 @@ fun WriteTagScreen(
                     }
                 }
             }
-            SunCross(disc = (84f + 36f * lit).dp, modifier = Modifier.fillMaxSize())
+            Cross(disc = (84f + 36f * lit).dp, modifier = Modifier.fillMaxSize())
         }
         Spacer(Modifier.height(28.dp))
         Text(

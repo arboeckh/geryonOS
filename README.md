@@ -27,7 +27,7 @@ extensions and how it differs from Android are in [ios/README.md](ios/README.md)
 
 Nothing to configure: what is blocked, and what the two tags do, is fixed in `block/Defaults.kt`. On Android geryon can also be the phone's home screen (Settings → Apps → Default apps → Home app, or **Home screen → Set** on the wards page).
 
-The home screen goes down in layers, one swipe at a time, with the same cross in its circle of light over all of them (`ui/HomeScreen.kt`, `ui/SunCross.kt`). The page grows dimmer the further down it is.
+The home screen goes down in layers, one swipe at a time, with the same cross pattée in its double gold ring over all of them (`ui/HomeScreen.kt`, `ui/Cross.kt`). The stone grows darker the further down it is.
 
 - **The light**: the hour, the cross, and three places kept for what is to come: Daily Prayer, Church Fathers and Bible. They do nothing yet.
 - **The first tier**: what a phone is for. It starts with the phone's basics (telephone, messages, calendar, camera and the like) and the messengers installed, never mail, a browser or a store (`ui/Tiers.kt`, `ui/HomeApps.kt`). Holding an app moves it a tier.
@@ -68,11 +68,11 @@ Tag actions: start a profile on a timer, toggle a profile, grant (pick one targe
 
 ## Look
 
-Two looks. Home, the wards and the block page are daybreak: warm light, gold and dark ink (`ui/Daybreak.kt`), with each app's own icon on its tile, toned from dark bronze through gold to the page (`ui/HomeApps.kt`), and geryon's own line symbols (`ui/Glyphs.kt`) for its own buttons. The way down and what happens there are an engraved page: ink on paper with red rubrics (`ui/Theme.kt`, `ui/Plates.kt`, `ui/Paper.kt`). The held apps' icons are drawn in `design/icons/` and converted to `res/drawable/app_*.xml`.
+Two looks. Home, the wards and the block page are daybreak: flat limewashed stone, charcoal and one gold (`ui/Daybreak.kt`). Every app on the tiers shows its own icon reprinted in the stone's two tones, charcoal and pale stone; geryon's own line symbols (`ui/Glyphs.kt`) sit in hairline circles. The way down and what happens there are an engraved page: ink on paper with red rubrics (`ui/Theme.kt`, `ui/Plates.kt`, `ui/Paper.kt`). The held apps' icons are drawn in `design/icons/` and converted to `res/drawable/app_*.xml`.
 
 Doré's plate is cropped from the BnF's copy of *La Sainte Bible* (Tours, Mame, 1866), vol. 2, as scanned on the Internet Archive (`bnf-bpt6k10443187`, leaf 368); it is in the public domain.
 
-Credits: [IM Fell English](https://github.com/google/fonts/tree/main/ofl/imfellenglish) by Igino Marini (SIL OFL); [The Transfiguration](https://commons.wikimedia.org/wiki/File:Gustave_Dore_-_The_Transfiguration.jpg) by Gustave Doré (public domain).
+Credits: [IM Fell English](https://github.com/google/fonts/tree/main/ofl/imfellenglish) by Igino Marini (SIL OFL); [Jost](https://github.com/google/fonts/tree/main/ofl/jost) by the Jost Project Authors (SIL OFL); [The Transfiguration](https://commons.wikimedia.org/wiki/File:Gustave_Dore_-_The_Transfiguration.jpg) by Gustave Doré (public domain).
 
 ## Unlocking with the prayer
 

@@ -7,35 +7,24 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
-/** geryon's own symbols: fine lines on a grid of 24, tinted wherever they are used. */
+/** geryon's own symbols: simple fine lines on a grid of 24, tinted wherever they are used. */
 object Glyphs {
     // The three at home.
-    val Candle by line("M9 11h6v10H9zM7 21h10", "M12 8c-2 0-2.5-2.2 0-6 2.5 3.8 2 6 0 6z")
-    val Father by line(dotted(12f, 9f, 7f, 12), circle(12f, 9f, 3.2f), "M6 21c0-4.5 2.5-7 6-7s6 2.5 6 7", "M9.8 11c.4 3 1.4 4.5 2.2 5 .8-.5 1.8-2 2.2-5")
-    val Bible by line("M6 3h13v18H7a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1zM5 19a2 2 0 0 1 2-2h12", "M12 6v8M9 9h6")
+    val Candle by line("M10 11h4v8.5h-4z", "M12 8.6c-1.3 0-1.7-1.4 0-4 1.7 2.6 1.3 4 0 4zM8 19.5h8")
+    val Father by line(circle(12f, 8.8f, 2.4f), circle(12f, 8.6f, 4.7f), "M6.5 19.5c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5")
+    val Bible by line("M6.5 5.5A1.5 1.5 0 0 1 8 4h10v14H8a1.5 1.5 0 0 0-1.5 1.5z", "M6.5 19.5A1.5 1.5 0 0 0 8 21h10M12 7.5v6M9.8 9.6h4.4")
 
     // The page's own.
-    val Down by line("M6 9l6 6 6-6")
-    val Close by line("M6 6l12 12M18 6L6 18")
-    val Back by line("M20 12H5M11 6l-6 6 6 6")
-    val Search by line(circle(10.5f, 10.5f, 6f), "M15 15l5 5")
-    val Wards by line("M12 3l7 3v5c0 5-3 8.5-7 10-4-1.500-7-5-7-10V6z")
-    val Microphone by line("M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z", "M5 11a7 7 0 0 0 14 0M12 18v3")
+    val Down by line("M8 10.5l4 4 4-4")
+    val Close by line("M7 7l10 10M17 7L7 17")
+    val Back by line("M19 12H5.5M11 6.5L5.5 12l5.5 5.5")
+    val Search by line(circle(11f, 11f, 6f), "M15.5 15.5l4 4")
+    val Wards by line("M12 4l6 2.5V11c0 4.2-2.6 7.2-6 8.5-3.4-1.3-6-4.3-6-8.5V6.5z")
+    val Microphone by line("M12 4a2.5 2.5 0 0 1 2.5 2.5V11a2.5 2.5 0 0 1-5 0V6.5A2.5 2.5 0 0 1 12 4z", "M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20")
 }
 
 private fun circle(x: Float, y: Float, r: Float) = "M${x - r} ${y}a$r $r 0 1 0 ${r * 2} 0a$r $r 0 1 0 ${-r * 2} 0z"
-
-/** A circle broken into [dashes] short strokes: a halo. */
-private fun dotted(x: Float, y: Float, r: Float, dashes: Int) = (0 until dashes).joinToString("") { i ->
-    val step = 2 * PI.toFloat() / dashes
-    val a = i * step
-    val b = a + step * 0.22f
-    "M${x + r * cos(a)} ${y + r * sin(a)}A$r $r 0 0 1 ${x + r * cos(b)} ${y + r * sin(b)}"
-}
 
 private fun line(vararg paths: String): Lazy<ImageVector> = lazy {
     ImageVector.Builder("glyph", 24.dp, 24.dp, 24f, 24f).apply {
@@ -43,7 +32,7 @@ private fun line(vararg paths: String): Lazy<ImageVector> = lazy {
             addPath(
                 pathData = addPathNodes(it),
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.35f,
+                strokeLineWidth = 1.5f,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             )

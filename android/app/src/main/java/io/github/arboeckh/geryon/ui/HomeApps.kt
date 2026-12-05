@@ -4,8 +4,6 @@ import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.Drawable
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
@@ -14,22 +12,17 @@ import android.telecom.TelecomManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.edit
-import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import io.github.arboeckh.geryon.block.Catalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * An app of the first two tiers, shown by its own launcher icon toned into the page's gold
- * ([toned]). [whole] is an adaptive icon drawn edge to edge, for the tile to give it its shape.
- */
+/** An app of the first two tiers, with its own [icon], which the tiers reprint in the two tones of the stone. */
 class HomeApp(
     val packageName: String,
     val label: String,
     val icon: ImageBitmap? = null,
-    val whole: Boolean = false,
 )
 
 /** Every app on the phone that can be opened and isn't held, by name. Reads icons: slow. */
@@ -41,53 +34,9 @@ suspend fun loadHomeApps(context: Context, catalog: Catalog, iconPx: Int): List<
     goodPackages(byPackage.keys, held, context.packageName).mapNotNull { pkg ->
         val info = byPackage.getValue(pkg)
         runCatching {
-            val drawable = info.loadIcon(pm)
-            HomeApp(pkg, info.loadLabel(pm).toString(), toned(drawable, iconPx), whole = drawable is AdaptiveIconDrawable)
+            HomeApp(pkg, info.loadLabel(pm).toString(), icon = info.loadIcon(pm).toBitmap(iconPx, iconPx).asImageBitmap())
         }.getOrNull()
     }.sortedBy { it.label.lowercase() }
-}
-
-/**
- * The app's icon as it is, its colours mapped onto the page's: shadows to [Daybreak.Ink]'s
- * bronze, the middle to [Daybreak.Gold], light to the page. An adaptive icon is drawn without the
- * launcher's mask, cropped to the part a launcher shows, so every tile can share one shape.
- */
-private fun toned(drawable: Drawable, px: Int): ImageBitmap {
-    val bitmap = if (drawable is AdaptiveIconDrawable) {
-        createBitmap(px, px).also { out ->
-            // The layers are 108 units square, of which the middle 72 are seen.
-            val over = px / 4
-            val canvas = android.graphics.Canvas(out)
-            listOfNotNull(drawable.background, drawable.foreground).forEach {
-                it.setBounds(-over, -over, px + over, px + over)
-                it.draw(canvas)
-            }
-        }
-    } else {
-        drawable.toBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888).copy(android.graphics.Bitmap.Config.ARGB_8888, true)
-    }
-    val pixels = IntArray(px * px)
-    bitmap.getPixels(pixels, 0, px, 0, 0, px, px)
-    for (i in pixels.indices) pixels[i] = tone(pixels[i])
-    bitmap.setPixels(pixels, 0, px, 0, 0, px, px)
-    return bitmap.asImageBitmap()
-}
-
-private val ToneShadow = intArrayOf(0x4A, 0x34, 0x12)
-private val ToneMiddle = intArrayOf(0xB8, 0x8C, 0x34)
-private val ToneLight = intArrayOf(0xFC, 0xF5, 0xE4)
-
-/** One pixel of [toned]: its lightness, read off the three tones. Transparency is kept. */
-internal fun tone(argb: Int): Int {
-    val a = argb ushr 24
-    if (a == 0) return 0
-    val r = (argb shr 16) and 0xFF
-    val g = (argb shr 8) and 0xFF
-    val b = argb and 0xFF
-    val l = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
-    val (from, to, t) = if (l < 0.5f) Triple(ToneShadow, ToneMiddle, l * 2) else Triple(ToneMiddle, ToneLight, (l - 0.5f) * 2)
-    fun mix(c: Int) = (from[c] + (to[c] - from[c]) * t).toInt().coerceIn(0, 255)
-    return (a shl 24) or (mix(0) shl 16) or (mix(1) shl 8) or mix(2)
 }
 
 /** The parts a phone's apps play. */
