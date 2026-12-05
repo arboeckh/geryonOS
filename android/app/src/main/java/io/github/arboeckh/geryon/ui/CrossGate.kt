@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -147,35 +146,17 @@ private fun strokesOf(sign: Sign): List<List<Touch>> = when (sign) {
     is Sign.Made -> listOf(sign.down, sign.across)
 }
 
-/** A faint cross to trace, the stroke still to be drawn a little clearer, with its direction. */
+/** A faint cross to trace, the stroke still to be drawn a little clearer than the other. */
 private fun DrawScope.guide(sign: Sign) {
     if (sign is Sign.Made) return
-    val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 10.dp.toPx()))
-    val wide = 2.dp.toPx()
+    val wide = 14.dp.toPx()
     val tall = minOf(size.height * 0.7f, 360.dp.toPx())
     val top = (size.height - tall) / 2
     val arm = tall * 0.32f
     val beam = top + tall * 0.3f
     val downNext = sign is Sign.Unbegun
-    val downEnd = Offset(center.x, top + tall)
-    val acrossEnd = Offset(center.x + arm, beam)
-    drawLine(Ink.copy(alpha = if (downNext) 0.4f else 0.15f), Offset(center.x, top), downEnd, wide, pathEffect = dash)
-    drawLine(Ink.copy(alpha = if (downNext) 0.15f else 0.4f), Offset(center.x - arm, beam), acrossEnd, wide, pathEffect = dash)
-
-    // A chevron at the end of the stroke to draw next, pointing the way.
-    val head = 12.dp.toPx()
-    val chevron = Path().apply {
-        if (downNext) {
-            moveTo(downEnd.x - head, downEnd.y - head)
-            lineTo(downEnd.x, downEnd.y)
-            lineTo(downEnd.x + head, downEnd.y - head)
-        } else {
-            moveTo(acrossEnd.x - head, acrossEnd.y - head)
-            lineTo(acrossEnd.x, acrossEnd.y)
-            lineTo(acrossEnd.x - head, acrossEnd.y + head)
-        }
-    }
-    drawPath(chevron, Ink.copy(alpha = 0.45f), style = Stroke(wide, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawLine(Ink.copy(alpha = if (downNext) 0.13f else 0.06f), Offset(center.x, top), Offset(center.x, top + tall), wide, StrokeCap.Round)
+    drawLine(Ink.copy(alpha = if (downNext) 0.06f else 0.13f), Offset(center.x - arm, beam), Offset(center.x + arm, beam), wide, StrokeCap.Round)
 }
 
 /** A stroke of light along [stroke], seen at [alpha], its halo [glow] times its usual width. */
