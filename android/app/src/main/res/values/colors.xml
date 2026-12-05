@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Daylight; ui/Daybreak.kt holds the same values for Compose. -->
-    <color name="page">#FBF6EA</color>
-    <color name="ink">#2A1F0E</color>
+    <!-- Stone; ui/Daybreak.kt holds the same values for Compose. -->
+    <color name="page">#F1EDE5</color>
+    <color name="ink">#2E2B27</color>
 </resources>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stone, five crosses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=EB+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, exacting — a second review round narrowing one direction.
+   IDEA: specimen plates again, one per Maltese cross, so the five can be held side by side.
+   PICTURE: each variant's two screens at true scale, and the cross itself drawn large on its own.
+   COLOUR and TYPE: neutral paper around Stone's own oatmeal and charcoal; EB Garamond titles, Inter text.
+   LAYOUT: one band per variant, notes and the large cross left, the two screens right; stacks below 980px. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#16140f);--ink:light-dark(#1d1a15,#ece6da);--mute:light-dark(#6f685c,#a89f8f);--rule:light-dark(#dcd6cb,#2c2820)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+header.band{max-width:1240px;margin:0 auto;padding-bottom:8px}
+h1{font:400 clamp(34px,5vw,52px)/1.05 "EB Garamond",serif;margin:0 0 14px;text-wrap:balance}
+header p{max-width:68ch;color:var(--mute);margin:0 0 10px}
+.strip{display:flex;flex-wrap:wrap;gap:14px;margin-top:22px}
+.strip a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--mute);font-size:13px;padding:10px 12px;border-radius:14px;background:#f1ede5;width:104px}
+.strip a span{color:#5c564c}
+section.v{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(20px,4vw,56px);align-items:center;border-top:1px solid var(--rule)}
+.notes h2{font:400 34px/1.05 "EB Garamond",serif;margin:0 0 4px;display:flex;gap:14px;align-items:baseline}
+.notes h2 span{font:500 14px Inter,sans-serif;color:var(--mute)}
+.idea{font:italic 400 20px/1.3 "EB Garamond",serif;margin:0 0 16px;color:var(--mute)}
+.plate{width:168px;height:168px;border-radius:24px;display:grid;place-items:center;margin:0 0 18px}
+dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px 14px;margin:0 0 16px;font-size:15px}
+dt{color:var(--mute)}dd{margin:0}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw span{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute)}
+.sw i{width:22px;height:22px;border-radius:50%;border:1px solid var(--rule);display:block}
+.phones{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+.phone{width:248px;height:520px;border-radius:36px;position:relative;overflow:hidden;box-shadow:0 0 0 7px #1a1814,0 0 0 8px #3a352c,0 18px 40px rgba(20,15,5,.2);flex:none;margin:8px}
+.phone .cap{position:absolute;left:0;right:0;text-align:center}
+.phone svg{display:block}
+.lbl{font:400 10.5px/13px Jost,Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72px;margin-top:6px}
+.tag{font-size:12px;color:var(--mute);text-align:center;margin-top:12px}
+footer{max-width:1240px;margin:0 auto;color:var(--mute);font-size:14px;border-top:1px solid var(--rule)}
+@media(max-width:980px){section.v{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.phones{gap:10px}.plate{width:132px;height:132px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Stone, five crosses</h1>
+  <p>Stone stays as it was: flat limewash, Jost, geometric glyphs in hairline frames, dark circles for other apps. What changes is the cross, now Maltese, and with it a few small things that echo it: the page's tone, the frame round each glyph, where the gold goes.</p>
+  <nav class="strip" id="strip"></nav>
+</header>
+<main id="vs"></main>
+<footer class="band">Mock-ups drawn in the browser, not screenshots from the phone. Each cross would be a path in <code>SunCross.kt</code> in place of <code>crossPath()</code>, and Jost would be bundled in <code>res/font</code>.</footer>
+<script>
+{
+const c=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${r*2} 0a${r} ${r} 0 1 0 ${-r*2} 0z`;
+const G={
+  phone:["M8.6 4.5H6.3a1.8 1.8 0 0 0-1.8 1.9c.5 7.2 5.9 12.6 13.1 13.1a1.8 1.8 0 0 0 1.9-1.8v-2.3l-3.7-1.5-1.8 1.8a10 10 0 0 1-5-5l1.8-1.8z"],
+  messages:["M12 5c4.4 0 7.5 2.7 7.5 6.2s-3.1 6.2-7.5 6.2c-.9 0-1.8-.1-2.6-.3L5.5 19l.9-3.2C5.2 14.6 4.5 13 4.5 11.2 4.5 7.7 7.6 5 12 5z"],
+  camera:["M4.5 8.7A1.7 1.7 0 0 1 6.2 7h2l1.4-2h4.8l1.4 2h2A1.7 1.7 0 0 1 19.5 8.7v8.1a1.7 1.7 0 0 1-1.7 1.7H6.2a1.7 1.7 0 0 1-1.7-1.7z",c(12,12.6,3.1)],
+  photos:["M5 7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z","M5 15.5l4-3.4 4.5 3.9 2.4-2 3.1 2.6"],
+  calendar:["M5 7.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z","M5 10h14M9 3.6v3.4M15 3.6v3.4"],
+  clock:[c(12,12,7.5),"M12 8v4l2.6 1.6"],
+  maps:["M12 19.5s-5.5-5-5.5-9.3a5.5 5.5 0 0 1 11 0c0 4.3-5.5 9.3-5.5 9.3z",c(12,10.2,1.8)],
+  contacts:[c(12,9,3.2),"M5.8 19c.7-3.2 3.2-5 6.2-5s5.5 1.8 6.2 5"],
+  settings:[c(15,8.5,2),c(9,15.5,2),"M5 8.5h8M17 8.5h2M5 15.5h2M11 15.5h8"],
+  candle:["M10 11h4v8.5h-4z","M12 8.6c-1.3 0-1.7-1.4 0-4 1.7 2.6 1.3 4 0 4zM8 19.5h8"],
+  father:[c(12,8.8,2.4),c(12,8.6,4.7),"M6.5 19.5c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5"],
+  bible:["M6.5 5.5A1.5 1.5 0 0 1 8 4h10v14H8a1.5 1.5 0 0 0-1.5 1.5z","M6.5 19.5A1.5 1.5 0 0 0 8 21h10M12 7.5v6M9.8 9.6h4.4"],
+  wards:["M12 4l6 2.5V11c0 4.2-2.6 7.2-6 8.5-3.4-1.3-6-4.3-6-8.5V6.5z"],
+  down:["M8 10.5l4 4 4-4"],
+  bubble:["M12 6c3.6 0 6 2.2 6 5s-2.4 5-6 5c-.7 0-1.4-.1-2-.3L7 17l.7-2.5C6.6 13.6 6 12.4 6 11c0-2.8 2.4-5 6-5z"],
+  ring:[c(12,12,5.5),"M12 6.5v11"],
+  play:["M10 8.5l5.5 3.5-5.5 3.5z"]
+};
+const icon=(n,s,col,sw)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${G[n].map(d=>`<path d="${d}"/>`).join('')}</svg>`;
+
+// The crosses, on a 200 box about 100,100. Each arm is drawn pointing up and turned four ways.
+const four=(d,attrs)=>[0,90,180,270].map(a=>`<path d="${d}" transform="rotate(${a} 100 100)" ${attrs}/>`).join('');
+const MALTESE="M100 100L128 34L100 50L72 34Z";                       // eight points, arms meeting at a point
+const MALTESE_SOFT="M100 100L126 36Q100 46 74 36Z";                 // the notch drawn as a shallow curve
+const PATTEE="M94 94Q91 62 75 38Q100 31 125 38Q109 62 106 94Z";      // curved flaring arms, flat ends
+const inset=s=>`translate(100 100) scale(${s}) translate(-100 -100)`;
+const crosses={
+  hospitaller:p=>`<circle cx="100" cy="100" r="56" fill="none" stroke="${p.gold}" stroke-width="2"/>${four(MALTESE,`fill="${p.ink}" fill-opacity=".86"`)}`,
+  hairline:p=>`${four(MALTESE,`fill="none" stroke="${p.ink}" stroke-width="1.3" stroke-linejoin="miter"`)}<circle cx="100" cy="100" r="4" fill="${p.gold}"/>`,
+  pattee:p=>`<circle cx="100" cy="100" r="78" fill="none" stroke="${p.gold}" stroke-width="1.8"/><circle cx="100" cy="100" r="72" fill="none" stroke="${p.gold}" stroke-opacity=".6" stroke-width="1"/>
+    ${four(PATTEE,`fill="${p.ink}" fill-opacity=".86"`)}<path d="M94 94H106V106H94Z" fill="${p.ink}" fill-opacity=".86"/>`,
+  inlaid:p=>`${four(MALTESE,`fill="none" stroke="${p.gold}" stroke-width="1.8" stroke-linejoin="miter"`)}<g transform="${inset(.78)}">${four(MALTESE,`fill="${p.ink}" fill-opacity=".86"`)}</g>`,
+  gilt:p=>`<circle cx="100" cy="100" r="80" fill="none" stroke="${p.ink}" stroke-opacity=".6" stroke-width="1.4"/>
+    <defs><linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfae6c"/><stop offset="1" stop-color="#a58648"/></linearGradient></defs>${four(MALTESE_SOFT,`fill="url(#gm)"`)}`
+};
+
+const vs=[
+ {key:"hospitaller",name:"Hospitaller",idea:"The knights' cross, with Stone's ring kept.",
+  cross:"Classic eight-pointed Maltese cross in solid charcoal. The thin gold ring from Stone runs through its arms.",
+  page:"Oatmeal, as in Stone.",frames:"Hairline rounded squares.",gold:"The ring, and the time left on a risen app.",
+  bg:"#f1ede5",ink:"#2e2b27",muted:"#8c867c",gold:"#b49a68",frame:"sq",sw:1.5},
+ {key:"hairline",name:"Hairline",idea:"Only the outline, like a mason's setting-out.",
+  cross:"The same eight points drawn as a single charcoal line, larger, with a gold point where the arms meet. No ring.",
+  page:"Paler limestone, almost white.",frames:"No frames: the glyphs stand bare, as thin as the cross.",gold:"The centre point only.",
+  bg:"#f5f2ec",ink:"#2e2b27",muted:"#8f897f",gold:"#b49a68",frame:"none",sw:1.3},
+ {key:"pattee",name:"Pattée",idea:"Softer: curved arms in a medallion.",
+  cross:"A cross pattée, its arms curving out to flat ends, in solid charcoal inside a double gold ring like a struck coin.",
+  page:"Oatmeal.",frames:"Hairline circles, to echo the medallion.",gold:"The two rings.",
+  bg:"#f1ede5",ink:"#2e2b27",muted:"#8c867c",gold:"#b49a68",frame:"circle",sw:1.5},
+ {key:"inlaid",name:"Inlaid",idea:"Charcoal set into a gold outline, like inlaid stone.",
+  cross:"A solid charcoal Maltese cross sitting inside a gold outline of itself, with a narrow channel between them.",
+  page:"Warmer sandstone.",frames:"Hairline rounded squares, a shade warmer.",gold:"The outline round the cross.",
+  bg:"#efe8dc",ink:"#2f2a24",muted:"#8d8477",gold:"#b0925a",frame:"sq",sw:1.5},
+ {key:"gilt",name:"Gilt Maltese",idea:"The gold moves into the cross itself.",
+  cross:"Maltese cross with softly curved notches, in matt gold, inside one thin charcoal circle.",
+  page:"Cooler grey stone.",frames:"Hairline rounded squares.",gold:"The cross, and nothing else.",
+  bg:"#eeece7",ink:"#2d2c29",muted:"#8a877f",gold:"#b39558",frame:"sq",sw:1.5}
+];
+
+const basics=[["phone","Phone"],["messages","Messages"],["camera","Camera"],["photos","Photos"],["calendar","Calendar"],["clock","Clock"],["maps","Maps"],["contacts","Contacts"],["settings","Settings"]];
+const third=[["bubble","WhatsApp"],["ring","Signal"]];
+const dark=(n,s)=>`<div style="width:${s}px;height:${s}px;border-radius:50%;background:#2a2723;display:grid;place-items:center">${icon(n,s*.55,"#efeae0",1.4)}</div>`;
+const svgCross=(v,s,suffix)=>`<svg width="${s}" height="${s}" viewBox="0 0 200 200">${crosses[v.key](v).replace(/id="(\w+)"/g,`id="$1${suffix}"`).replace(/url\(#(\w+)\)/g,`url(#$1${suffix})`)}</svg>`;
+
+function tile(v,n,label,isThird,isz=24){
+  const frame={sq:`border:1px solid ${v.ink}29;border-radius:15px`,circle:`border:1px solid ${v.ink}29;border-radius:50%`,none:""}[v.frame];
+  const inner=isThird?dark(n,40):icon(n,v.frame=="none"?isz+4:isz,v.ink,v.sw);
+  return `<div style="display:flex;flex-direction:column;align-items:center"><div style="width:46px;height:46px;display:grid;place-items:center;${isThird?"":frame}">${inner}</div>
+    <div class="lbl" style="color:${v.muted}">${label}</div></div>`;
+}
+function risen(v){
+  const r=21,C=2*Math.PI*r;
+  return `<div style="display:flex;flex-direction:column;align-items:center"><div style="position:relative;width:46px;height:46px">
+    <svg width="46" height="46" style="position:absolute;inset:0"><circle cx="23" cy="23" r="${r}" fill="none" stroke="${v.gold}" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="${C*.62} ${C}" transform="rotate(-90 23 23)"/></svg>
+    <div style="position:absolute;inset:5px">${dark("play",36)}</div></div><div class="lbl" style="color:${v.gold}">12 min</div></div>`;
+}
+const chevron=v=>`<div style="position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center">${icon("down",22,v.muted,v.sw+.2)}</div>`;
+
+function home(v,i){
+  const sacred=[["candle","Daily Prayer"],["father","Church Fathers"],["bible","Bible"]];
+  return `<div class="phone" style="background:${v.bg}">
+    <div style="position:absolute;top:22px;right:18px">${icon("wards",18,v.muted,v.sw)}</div>
+    <div class="cap" style="top:52px;font:300 48px/1 Jost,Inter,sans-serif;color:${v.ink}">7:12</div>
+    <div class="cap" style="top:106px;font:400 12px Jost,Inter,sans-serif;color:${v.muted}">Saturday, 5 December</div>
+    <div style="position:absolute;left:44px;top:152px">${svgCross(v,160,"h"+i)}</div>
+    <div style="position:absolute;left:10px;right:10px;bottom:62px;display:grid;grid-template-columns:repeat(3,1fr)">${sacred.map(([n,l])=>tile(v,n,l,false,26)).join('')}</div>
+    ${chevron(v)}</div>`;
+}
+function first(v,i){
+  return `<div class="phone" style="background:${v.bg}">
+    <div style="position:absolute;left:78px;top:14px">${svgCross(v,92,"f"+i)}</div>
+    <div style="position:absolute;top:124px;left:8px;right:8px;display:grid;grid-template-columns:repeat(3,1fr);row-gap:14px">
+      ${basics.map(([n,l])=>tile(v,n,l)).join('')}${third.map(([n,l])=>tile(v,n,l,true)).join('')}${risen(v)}</div>
+    ${chevron(v)}</div>`;
+}
+
+document.getElementById('strip').innerHTML=vs.map((v,i)=>`<a href="#${v.key}" style="background:${v.bg}">${svgCross(v,64,"s"+i)}<span>${v.name}</span></a>`).join('');
+document.getElementById('vs').innerHTML=vs.map((v,i)=>`<section class="v band" id="${v.key}">
+  <div class="notes"><h2>${v.name}<span>${i+1} of 5</span></h2><p class="idea">${v.idea}</p>
+    <div class="plate" style="background:${v.bg}">${svgCross(v,140,"p"+i)}</div>
+    <dl><dt>Cross</dt><dd>${v.cross}</dd><dt>Page</dt><dd>${v.page}</dd><dt>Frames</dt><dd>${v.frames}</dd><dt>Gold</dt><dd>${v.gold}</dd></dl>
+    <div class="sw">${[["Page",v.bg],["Ink",v.ink],["Gold",v.gold]].map(([l,c])=>`<span><i style="background:${c}"></i>${l} ${c}</span>`).join('')}</div></div>
+  <div><div class="phones">${home(v,i)}${first(v,i)}</div><div class="tag">The light · the first tier</div></div>
+</section>`).join('');
+}
+</script>
+</body>
+</html>

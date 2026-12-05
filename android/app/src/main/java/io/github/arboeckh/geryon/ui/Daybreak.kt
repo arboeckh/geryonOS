@@ -8,6 +8,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -15,29 +16,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The look of everything above the pit: daylight round a cross. The further down, the dimmer the
- * page; the pit itself keeps the engraved look of [Engraved].
+ * The look of everything above the pit: limewashed stone, charcoal and one gold, round a cross
+ * pattée. The further down, the darker the stone; the pit itself keeps the engraved look of [Engraved].
  */
 object Daybreak {
-    val Ink = Color(0xFF2A1F0E)
-    val Muted = Color(0xFF6E5F42)
-    /** The gold-brown the symbols are cut in. */
-    val Bronze = Color(0xFF664A14)
-    val Gold = Color(0xFFB0842A)
-    val Page = Color(0xFFFBF6EA)
+    val Ink = Color(0xFF2E2B27)
+    /** Names under symbols: quieter than [Ink], still easy to read. */
+    val Quiet = Color(0xFF5F5A52)
+    val Muted = Color(0xFF8C867C)
+    /** The gold, dark enough to read as words. */
+    val Bronze = Color(0xFF7D6A45)
+    /** The gold of the rings round the cross. */
+    val Gold = Color(0xFFB49A68)
+    val Page = Color(0xFFF1EDE5)
+    /** A shade darker than the page, for what sits in it. */
+    val Well = Color(0xFFE4DDD0)
     val Alarm = Color(0xFF9A3412)
+    /** The fine line round a symbol. */
+    val Hairline = Color(0x292E2B27)
 
     /** Ink on the darker pages, and the light on them. */
-    val DuskInk = Color(0xFF241908)
-    val DuskBronze = Color(0xFF43300C)
-    val Glow = Color(0xFFFFFDF6)
+    val DuskInk = Color(0xFF2A2723)
+    val DuskBronze = Color(0xFF4A443B)
+    val Glow = Color(0xFFFBF8F2)
 
-    /** Home: the brightest page. */
-    val Morning = Brush.verticalGradient(listOf(Color(0xFFFDFBF6), Color(0xFFF8F0DE)))
-    /** Where the prayer is said, between the first tier and the second. */
-    val Threshold = Brush.verticalGradient(0f to Color(0xFFBDA578), 0.45f to Color(0xFF937B52), 1f to Color(0xFF6E5B3D))
-    /** The second tier. */
-    val Evening = Brush.verticalGradient(0f to Color(0xFFD2BF99), 0.55f to Color(0xFFBCA57B), 1f to Color(0xFFAA936A))
+    /** Home: the page, flat. */
+    val Morning: Brush = SolidColor(Page)
 
     // The phone's own faces. Bundled ones would be swapped in here.
     val Sans: FontFamily = FontFamily.SansSerif
@@ -52,10 +56,10 @@ private val Colors = lightColorScheme(
     onBackground = Daybreak.Ink,
     surface = Daybreak.Page,
     onSurface = Daybreak.Ink,
-    surfaceVariant = Color.White,
+    surfaceVariant = Color(0xFFF7F4EE),
     onSurfaceVariant = Daybreak.Muted,
     surfaceContainer = Color.White,
-    outline = Daybreak.Gold,
+    outline = Daybreak.Hairline,
     error = Daybreak.Alarm,
 )
 
@@ -64,8 +68,8 @@ private fun sans(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
 
 private val Type = Typography(
     displayMedium = sans(44, 50, FontWeight.Light),
-    headlineSmall = TextStyle(fontFamily = Daybreak.Serif, fontSize = 26.sp, lineHeight = 32.sp),
-    titleLarge = TextStyle(fontFamily = Daybreak.Serif, fontSize = 24.sp, lineHeight = 30.sp),
+    headlineSmall = sans(25, 31, FontWeight.Light),
+    titleLarge = sans(23, 29, FontWeight.Light),
     titleMedium = sans(17, 23, FontWeight.Medium),
     bodyLarge = sans(16, 22),
     bodyMedium = sans(14, 20),
