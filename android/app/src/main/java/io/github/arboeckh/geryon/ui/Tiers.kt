@@ -3,7 +3,7 @@ package io.github.arboeckh.geryon.ui
 // Which apps stand where. Kept free of Compose and Android so it can be unit tested.
 //
 // Below the light there are three tiers. The first is what a phone is for, and is simply there.
-// The second is everything else that can be opened, and waits behind the Jesus Prayer. The third
+// The second is everything else that can be opened, and waits behind the sign of the cross. The third
 // is what the catalogue holds: it appears in neither, and only an unlock tag opens the way down to it.
 
 /** The messengers that start in the first tier, when they are installed. */

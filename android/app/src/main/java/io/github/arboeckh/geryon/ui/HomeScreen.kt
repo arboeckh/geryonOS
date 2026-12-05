@@ -128,7 +128,7 @@ fun risenOf(tiles: List<LockTile>): List<LockTile> =
 /**
  * The phone's home screen, read from top to bottom. At the top, the cross in its light, the hour
  * and the three that belong there. A swipe down brings the first tier: what a phone is for.
- * Another brings the threshold, where the Jesus Prayer opens the second: mail, the store and
+ * Another brings the threshold, where the sign of the cross, drawn down and then across, opens the second: mail, the store and
  * whatever else is reached for out of boredom. The cross stays over all of it, and the page grows
  * dimmer the further down. What is held is not here at all, except while a prayer has it up.
  *
@@ -143,7 +143,7 @@ fun HomeScreen(
     onLayer: (Int) -> Unit,
     resets: Int,
     secondOpen: Boolean,
-    onPrayed: () -> Unit,
+    onSigned: () -> Unit,
     risen: List<LockTile>,
     now: Long,
     onOpen: (HomeApp) -> Unit,
@@ -195,7 +195,7 @@ fun HomeScreen(
                             SecondPage(second, query, { query = it }, searching, { focused = it }, onOpen, onAppInfo, onMove)
                         } else {
                             Box(Modifier.fillMaxSize()) {
-                                PrayerGate(active = !secondOpen && pager.settledPage == SecondTier, onPrayed = onPrayed)
+                                CrossGate(active = !secondOpen && pager.settledPage == SecondTier, onSigned = onSigned)
                                 RoundButton(Glyphs.Close, "Back up", { goTo(FirstTier) }, tint = Daybreak.DuskInk, modifier = Modifier.padding(4.dp))
                             }
                         }
@@ -538,7 +538,7 @@ private fun Risen(tile: LockTile, now: Long, onOpen: () -> Unit) {
     }
 }
 
-/** The second tier, once prayed for: everything else, with a line to find it by. */
+/** The second tier, once the cross is signed: everything else, with a line to find it by. */
 @Composable
 private fun SecondPage(
     apps: List<HomeApp>,
@@ -617,7 +617,7 @@ private fun HomePreview() {
         HomeScreen(
             first = listOf(HomeApp("a", "Phone"), HomeApp("b", "Messages")),
             second = emptyList(),
-            layer = AtLight, onLayer = {}, resets = 0, secondOpen = false, onPrayed = {},
+            layer = AtLight, onLayer = {}, resets = 0, secondOpen = false, onSigned = {},
             risen = listOf(
                 LockTile(SampleData.catalog.targets[0], Decision(false, Layer.Grant, "youtube", "YouTube", SampleData.NOW + 300_000), SampleData.NOW - 300_000),
             ),
