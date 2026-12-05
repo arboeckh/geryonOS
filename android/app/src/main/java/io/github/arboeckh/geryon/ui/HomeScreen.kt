@@ -319,10 +319,7 @@ private fun LightPage(now: Long, notice: String?, wardsAttention: Boolean, onWar
                 )
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                // Places kept for what is to come.
-                Sacred(Glyphs.Candle, "Daily Prayer")
-                Sacred(Glyphs.Father, "Church Fathers")
-                Sacred(Glyphs.Bible, "Bible")
+                Places.All.forEach { Sacred(it) }
             }
             Spacer(Modifier.height(12.dp))
             RoundButton(Glyphs.Down, "Go down", onDown, tint = Daybreak.Muted)
@@ -360,8 +357,9 @@ private fun pressed(interaction: MutableInteractionSource): Float {
 }
 
 @Composable
-private fun Sacred(icon: ImageVector, name: String) {
+private fun Sacred(place: Place) {
     val view = LocalView.current
+    val context = LocalContext.current
     val interaction = remember { MutableInteractionSource() }
     val press = pressed(interaction)
     Column(
@@ -369,6 +367,7 @@ private fun Sacred(icon: ImageVector, name: String) {
             .width(108.dp)
             .clickable(interaction, indication = null, role = Role.Button) {
                 view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                openPlace(context, place)
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -379,9 +378,9 @@ private fun Sacred(icon: ImageVector, name: String) {
                 .border(1.dp, Daybreak.Hairline, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = Daybreak.Ink, modifier = Modifier.size(36.dp))
+            Icon(place.glyph, contentDescription = null, tint = Daybreak.Ink, modifier = Modifier.size(36.dp))
         }
-        Label(name, Daybreak.Quiet)
+        Label(place.name, Daybreak.Quiet)
     }
 }
 
