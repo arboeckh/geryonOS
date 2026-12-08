@@ -68,6 +68,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import io.github.arboeckh.geryon.block.Decision
 import io.github.arboeckh.geryon.block.Layer
@@ -148,6 +149,8 @@ fun DescentScreen(
         },
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+            // On a tablet on its side, the wheel is small enough to leave the words above and below it on the page.
+            val wheelWidth = (maxHeight - WheelRoom).coerceIn(260.dp, 560.dp)
             Column(
                 Modifier
                     .fillMaxSize()
@@ -193,7 +196,7 @@ fun DescentScreen(
                     now = now,
                     onPray = answer,
                     onLockAgain = onLockAgain,
-                    modifier = Modifier.padding(vertical = 10.dp).widthIn(max = 440.dp),
+                    modifier = Modifier.padding(vertical = 10.dp).widthIn(max = wheelWidth),
                 )
 
                 Column(
@@ -229,6 +232,9 @@ fun DescentScreen(
         Canvas(Modifier.fillMaxSize()) { drawFallingLight(light.value) }
     }
 }
+
+/** The height the words above and below the wheel take. */
+private val WheelRoom = 390.dp
 
 /** How far down you are: a mark for the wood and one for each circle, the one you stand on in red. */
 @Composable

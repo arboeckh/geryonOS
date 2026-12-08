@@ -182,6 +182,7 @@ private fun HomeRoute(model: AppModel, now: Long, notice: String?) {
         onWards = { model.nav.push(Screen.Wards) },
         wardsAttention = !model.isHomeApp,
         notice = notice,
+        onUnlockByHand = if (model.nfcStatus == NfcStatus.Unavailable) ({ model.unlockByHand(context.geryon.blocks) }) else null,
     )
 }
 

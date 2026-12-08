@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -79,72 +80,79 @@ fun WardsScreen(
     Column(
         modifier.fillMaxSize().background(Daybreak.Morning).safeDrawingPadding()
             .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        PageHead("Wards", onBack)
+        // On a tablet the page keeps to a column a phone's width or so, down the middle.
+        Column(Modifier.widthIn(max = PageWidth)) {
+            PageHead("Wards", onBack)
 
-        Card {
-            if (paused) {
-                Entry("The block is paused", "Only what is always locked is held.", standing = false, action = "Resume", onAction = onResume)
-            }
-            wards.forEach { ward ->
-                val standing = ward.status == EnforcerStatus.Running
-                Entry(
-                    title = ward.name,
-                    about = when (ward.status) {
-                        EnforcerStatus.Running -> "On. ${ward.about}"
-                        EnforcerStatus.NeedsSetup -> "Off. ${ward.about}"
-                        EnforcerStatus.Unsupported -> "Not possible on this phone."
-                    },
-                    standing = standing,
-                    action = "Turn on".takeIf { ward.canSetUp && ward.status == EnforcerStatus.NeedsSetup },
-                    onAction = { onSetUp(ward.id) },
-                )
-                ward.problems.forEach { p ->
-                    Entry(p.title, p.body, standing = false, action = p.fixLabel.takeIf { p.fix != null }, onAction = { onFix(p) })
+            Card {
+                if (paused) {
+                    Entry("The block is paused", "Only what is always locked is held.", standing = false, action = "Resume", onAction = onResume)
                 }
+                wards.forEach { ward ->
+                    val standing = ward.status == EnforcerStatus.Running
+                    Entry(
+                        title = ward.name,
+                        about = when (ward.status) {
+                            EnforcerStatus.Running -> "On. ${ward.about}"
+                            EnforcerStatus.NeedsSetup -> "Off. ${ward.about}"
+                            EnforcerStatus.Unsupported -> "Not possible on this phone."
+                        },
+                        standing = standing,
+                        action = "Turn on".takeIf { ward.canSetUp && ward.status == EnforcerStatus.NeedsSetup },
+                        onAction = { onSetUp(ward.id) },
+                    )
+                    ward.problems.forEach { p ->
+                        Entry(p.title, p.body, standing = false, action = p.fixLabel.takeIf { p.fix != null }, onAction = { onFix(p) })
+                    }
+                }
+                Entry(
+                    title = "Tag reader",
+                    about = when (nfcStatus) {
+                        NfcStatus.Ready -> "On. Tags are read whenever the phone is unlocked."
+                        NfcStatus.Off -> "NFC is off, so tags do nothing."
+                        NfcStatus.Unavailable -> "This device has no NFC, so tags can't be read. Instead, pull up past the last app of the second tier to take the way down."
+                    },
+                    standing = nfcStatus == NfcStatus.Ready,
+                    action = "Turn on".takeIf { nfcStatus == NfcStatus.Off },
+                    onAction = onOpenNfcSettings,
+                )
+                Entry(
+                    title = "Home screen",
+                    about = if (isHome) "The Home button comes here." else "The Home button goes elsewhere.",
+                    standing = isHome,
+                    action = "Set".takeIf { !isHome },
+                    onAction = onMakeHome,
+                )
+                Entry(
+                    title = "Lock screen",
+                    about = if (lockScreenSet) "Stone and the cross, as at home." else "Another picture. Set it to the stone and the cross.",
+                    standing = lockScreenSet,
+                    action = "Set".takeIf { !lockScreenSet },
+                    onAction = onSetLockScreen,
+                )
             }
-            Entry(
-                title = "Tag reader",
-                about = when (nfcStatus) {
-                    NfcStatus.Ready -> "On. Tags are read whenever the phone is unlocked."
-                    NfcStatus.Off -> "NFC is off, so tags do nothing."
-                    NfcStatus.Unavailable -> "This phone has no NFC, so tags can't be read."
-                },
-                standing = nfcStatus == NfcStatus.Ready,
-                action = "Turn on".takeIf { nfcStatus == NfcStatus.Off },
-                onAction = onOpenNfcSettings,
-            )
-            Entry(
-                title = "Home screen",
-                about = if (isHome) "The Home button comes here." else "The Home button goes elsewhere.",
-                standing = isHome,
-                action = "Set".takeIf { !isHome },
-                onAction = onMakeHome,
-            )
-            Entry(
-                title = "Lock screen",
-                about = if (lockScreenSet) "Stone and the cross, as at home." else "Another picture. Set it to the stone and the cross.",
-                standing = lockScreenSet,
-                action = "Set".takeIf { !lockScreenSet },
-                onAction = onSetLockScreen,
-            )
-        }
 
-        Spacer(Modifier.height(24.dp))
-        Text("Tags", style = MaterialTheme.typography.titleLarge, color = Daybreak.Ink, modifier = Modifier.padding(start = 6.dp, bottom = 10.dp))
-        Card {
-            Entry("Unlock tag", "Opens the way down, to raise one app by the prayer.", standing = null, action = "Write", onAction = { onWrite(Defaults.GRANT_TAG_ID) })
-            Entry("Restore tag", "Casts everything down and locks it again.", standing = null, action = "Write", onAction = { onWrite(Defaults.RESTORE_TAG_ID) })
+            Spacer(Modifier.height(24.dp))
+            Text("Tags", style = MaterialTheme.typography.titleLarge, color = Daybreak.Ink, modifier = Modifier.padding(start = 6.dp, bottom = 10.dp))
+            Card {
+                Entry("Unlock tag", "Opens the way down, to raise one app by the prayer.", standing = null, action = "Write", onAction = { onWrite(Defaults.GRANT_TAG_ID) })
+                Entry("Restore tag", "Casts everything down and locks it again.", standing = null, action = "Write", onAction = { onWrite(Defaults.RESTORE_TAG_ID) })
+            }
+            Text(
+                "Any NFC tag will do. Writing one replaces whatever it held.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Daybreak.Muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+            )
         }
-        Text(
-            "Any NFC tag will do. Writing one replaces whatever it held.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Daybreak.Muted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
-        )
     }
 }
+
+/** How wide the wards grow on a tablet. */
+private val PageWidth = 560.dp
 
 @Composable
 private fun PageHead(title: String, onBack: () -> Unit) {

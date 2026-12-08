@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import io.github.arboeckh.geryon.block.BlockRepository
+import io.github.arboeckh.geryon.block.Defaults
 import io.github.arboeckh.geryon.block.ScanOutcome
 import io.github.arboeckh.geryon.block.TagAction
 import io.github.arboeckh.geryon.nfc.TagScan
@@ -199,6 +200,15 @@ class AppModel : ViewModel() {
                 nav.push(Screen.Descent)
             }
         }
+    }
+
+    /**
+     * On a device with no tag reader, until there is another way: the same as tapping the unlock tag.
+     * Binds the tag's id first, as writing the tag would, so that it means what it does on a phone.
+     */
+    fun unlockByHand(blocks: BlockRepository) {
+        Defaults.presetBindings.firstOrNull { it.tagId == Defaults.GRANT_TAG_ID }?.let(blocks::bindTag)
+        onTagRead(TagScan(uid = "", geryonId = Defaults.GRANT_TAG_ID, uri = null, source = TagScan.Source.ByHand), blocks)
     }
 
     /** A tag was held to the phone while the write screen was up, and written (or not). Main thread. */

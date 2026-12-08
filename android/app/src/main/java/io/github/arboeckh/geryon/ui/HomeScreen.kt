@@ -84,6 +84,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -157,6 +158,8 @@ fun HomeScreen(
     wardsAttention: Boolean = false,
     /** What the last tag did, shown for a moment. */
     notice: String? = null,
+    /** Where there is no tag reader: pulling up past the last app of the second tier stands in for the unlock tag. */
+    onUnlockByHand: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val pager = remember(resets) { PagerState(currentPage = layer) { Layers } }
@@ -192,7 +195,7 @@ fun HomeScreen(
                     FirstTier -> FirstPage(first, risen, now, onOpen, onAppInfo, onMove, onOpenRisen, onDown = { goTo(SecondTier) })
                     else -> Crossfade(secondOpen, animationSpec = tween(700), label = "second") { open ->
                         if (open) {
-                            SecondPage(second, query, { query = it }, searching, { focused = it }, onOpen, onAppInfo, onMove)
+                            SecondPage(second, query, { query = it }, searching, { focused = it }, onOpen, onAppInfo, onMove, onUnlockByHand)
                         } else {
                             Box(Modifier.fillMaxSize()) {
                                 CrossGate(active = !secondOpen && pager.settledPage == SecondTier, onSigned = onSigned)
@@ -277,9 +280,9 @@ private fun Descending(pager: PagerState, opened: () -> Float, crossSeen: () -> 
     ) {
         val at = place()
         val room = size.height - top.toPx() - foot.toPx()
-        // At home it has the room between the hour and the three apps.
+        // At home it has the room between the hour and the three apps. A phone's width holds it in; on a tablet it may grow.
         val free = room - 112.dp.toPx() - 184.dp.toPx()
-        val home = Stand(112.dp.toPx() + free * 0.46f, minOf(240.dp.toPx(), free * 0.62f, size.width * 0.6f), Light.Day)
+        val home = Stand(112.dp.toPx() + free * 0.46f, minOf(340.dp.toPx(), free * 0.62f, size.width * 0.6f), Light.Day)
         val first = Stand(100.dp.toPx(), 140.dp.toPx(), Light.Day)
         val gate = Stand(108.dp.toPx(), 136.dp.toPx(), Light.Dusk)
         val second = Stand(100.dp.toPx(), 124.dp.toPx(), Light.Evening)
@@ -318,7 +321,7 @@ private fun LightPage(now: Long, notice: String?, wardsAttention: Boolean, onWar
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                 )
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Row(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 Places.All.forEach { Sacred(it) }
             }
             Spacer(Modifier.height(12.dp))
@@ -472,6 +475,12 @@ private fun AppTile(app: HomeApp, face: Face, move: String, onOpen: () -> Unit, 
 
 private val GridPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 16.dp)
 
+/** The least room an app's tile is given: three to a row on a phone, more on a tablet. */
+private val TileCell = 104.dp
+
+/** How wide the tiers grow on a tablet, so that their apps stay together under the cross. */
+private val TierWidth = 640.dp
+
 /** The first tier, simply there. What a prayer has let up out of the pit stands here for its time. */
 @Composable
 private fun FirstPage(
@@ -487,8 +496,8 @@ private fun FirstPage(
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(LayerHeader))
         LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            columns = GridCells.Adaptive(TileCell),
+            modifier = Modifier.weight(1f).widthIn(max = TierWidth).fillMaxWidth(),
             contentPadding = GridPadding,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -549,8 +558,10 @@ private fun SecondPage(
     onOpen: (HomeApp) -> Unit,
     onAppInfo: (HomeApp) -> Unit,
     onMove: (HomeApp, Boolean) -> Unit,
+    onUnlockByHand: (() -> Unit)?,
 ) {
     val focus = LocalFocusManager.current
+    val (pull, pullPastEnd) = rememberPullPastEnd { onUnlockByHand?.invoke() }
     val shown = remember(apps, query) { searchByName(apps, query) { it.label } }
     val header by animateDpAsState(if (searching) 12.dp else LayerHeader, label = "header")
     BackHandler(enabled = searching) {
@@ -564,13 +575,21 @@ private fun SecondPage(
         Spacer(Modifier.height(header))
         Search(query, onQuery, onFocus, onGo = { shown.firstOrNull()?.let(onOpen) })
         LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp),
+            columns = GridCells.Adaptive(TileCell),
+            modifier = Modifier
+                .weight(1f)
+                .widthIn(max = TierWidth)
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .then(if (onUnlockByHand != null) Modifier.nestedScroll(pullPastEnd) else Modifier),
             contentPadding = GridPadding,
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             items(shown, key = { it.packageName }) { app ->
                 AppTile(app, EveningFace, "Move up", { onOpen(app) }, { onMove(app, true) }, { onAppInfo(app) })
+            }
+            if (onUnlockByHand != null && !searching) {
+                item(key = "way-down", span = { GridItemSpan(maxLineSpan) }) { WayDownByHand(pull) }
             }
         }
     }
