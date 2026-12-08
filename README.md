@@ -25,7 +25,7 @@ extensions and how it differs from Android are in [ios/README.md](ios/README.md)
 
 ## The app
 
-Nothing to configure: what is blocked, and what the two tags do, is fixed in `block/Defaults.kt`. On Android geryon can also be the phone's home screen (Settings → Apps → Default apps → Home app, or **Home screen → Set** on the wards page).
+Nothing to configure: what is blocked, and what the two tags do, is fixed in `block/Defaults.kt`. It runs on Android tablets too, in either orientation: the tiers take more apps to a row and the pages keep to the middle. On Android geryon can also be the phone's home screen (Settings → Apps → Default apps → Home app, or **Home screen → Set** on the wards page).
 
 The home screen goes down in layers, one swipe at a time, with the same cross pattée in its double gold ring over all of them (`ui/HomeScreen.kt`, `ui/Cross.kt`). The stone grows darker the further down it is.
 
@@ -33,6 +33,7 @@ The home screen goes down in layers, one swipe at a time, with the same cross pa
 - **The first tier**: what a phone is for. It starts with the phone's basics (telephone, messages, calendar, camera and the like) and the messengers installed, never mail, a browser or a store (`ui/Tiers.kt`, `ui/HomeApps.kt`). Holding an app moves it a tier.
 - **The second tier**: everything else that isn't held, the store included, with a search by name. It opens to the sign of the cross drawn on the screen, a stroke down and then one across from left to right (`ui/CrossGate.kt`, read by `ui/CrossSign.kt`), and stays open until home is returned to the light or geryon is left. This is friction in the launcher only: those apps are not blocked, so a notification or the recent apps still reach them.
 - **The third tier** is what the catalogue holds. It is nowhere on the home screen and no swipe reaches it: only an unlock tag opens **the way down** (`ui/DescentScreen.kt`, drawn by `ui/DescentArt.kt`). From the dark wood you look down the mouth of hell and turn the wheel (clockwise) to go down it, three quarters of a turn to a circle. Each of Dante's nine circles comes up round you with what is held there standing on it; `ui/Circles.kt` says which app is held where, the worse the deeper. Tap one and say the prayer (`ui/PrayerScreen.kt`, `ui/Risen.kt`) to let it up for 5 to 30 minutes; tap a risen one to cast it down again. While it is up it also stands on the first tier, ringed by its time. Leaving the app, or pressing Home, closes the way down.
+- **Without a tag reader** (most tablets have no NFC): pulling up past the last app of the second tier, and letting go, does what the unlock tag does (`ui/ByHand.kt`). It is only offered where the device has no NFC at all; there is no stand-in for the restore tag yet.
 - **Restore** (`ui/RestoredScreen.kt`): a restore tag spins the circle up, casts everything down and breaks it with light, leaving Doré's Transfiguration.
 - **Wards** (`ui/WardsScreen.kt`), behind the shield on the first page: whether the website blocker, tag reader and home screen are on, whether the lock screen shows the stone and the cross (`ui/Wallpaper.kt`, set as the phone's wallpaper), and where the unlock and restore tags are written.
 

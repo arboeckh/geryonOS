@@ -102,7 +102,7 @@ fun RisenScreen(
             Modifier.graphicsLayer { alpha = phase(elapsed, 1_900f, 2_500f) },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (error == null) InkButton("Open ${target.name}", onOpen, Modifier.fillMaxWidth())
+            if (error == null) InkButton("Open ${target.name}", onOpen, Modifier.widthIn(max = 400.dp).fillMaxWidth())
             QuietButton("Done", onDone)
         }
     }

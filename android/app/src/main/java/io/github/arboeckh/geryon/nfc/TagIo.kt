@@ -21,7 +21,7 @@ data class TagScan(
     val source: Source,
     val at: Long = System.currentTimeMillis(),
 ) {
-    enum class Source { LaunchedApp, ForegroundRead, Written }
+    enum class Source { LaunchedApp, ForegroundRead, Written, ByHand }
 }
 
 fun ByteArray.toHex(): String = joinToString(":") { "%02X".format(it) }
