@@ -64,7 +64,7 @@ struct SetupScreen: View {
                 title: "geryon",
                 text: "Choose the apps that take your time. geryon holds them below, in the circles of hell, and only your tag and the Jesus Prayer let one up for a while."
             ) {
-                Glory(disc: 160, height: 300)
+                Cross(disc: 220).frame(height: 240)
             } actions: {
                 DayButton(title: "Begin", prominent: true) { next() }
             }
@@ -180,7 +180,7 @@ private struct Page<Picture: View, Actions: View>: View {
             picture.frame(maxWidth: .infinity)
             Spacer(minLength: 16)
             Text(title)
-                .font(DayType.serif(30))
+                .font(DayType.light(30))
                 .foregroundStyle(Daybreak.ink)
                 .multilineTextAlignment(.center)
             Text(text)
@@ -215,18 +215,13 @@ private struct StepDots: View {
     }
 }
 
-/// A page's picture when it has nothing better: one symbol on a tile, ringed in gold when done.
+/// A page's picture when it has nothing better: one symbol in a hairline circle, ringed in gold
+/// when done.
 private struct Mark: View {
     var glyph: Glyph
     var done: Bool
     var body: some View {
-        RoundedRectangle(cornerRadius: 34, style: .continuous)
-            .fill(LinearGradient(colors: [.white, Color(hex: 0xFBF0D4)], startPoint: .top, endPoint: .bottom))
-            .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).strokeBorder(Daybreak.gold.opacity(done ? 0.9 : 0.3), lineWidth: done ? 2 : 1))
-            .overlay(GlyphView(glyph: glyph, size: 52, color: Color(hex: 0x6E4B0C)))
-            .frame(width: 112, height: 112)
-            .shadow(color: Color(hex: 0x825A0F, alpha: 0.22), radius: 10, y: 4)
-            .animation(.easeInOut, value: done)
+        RingedGlyph(glyph: glyph, size: 112, done: done)
     }
 }
 

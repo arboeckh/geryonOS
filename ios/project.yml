@@ -67,10 +67,13 @@ targets:
           UIColorName: LaunchPaper
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIStatusBarStyle: UIStatusBarStyleDarkContent
-        UIAppFonts: [fell_regular.ttf, fell_italic.ttf, fell_sc.ttf]
+        UIAppFonts: [fell_regular.ttf, fell_italic.ttf, fell_sc.ttf, jost.ttf]
+        NSPhotoLibraryAddUsageDescription: geryon saves the stone and the cross to Photos, so they can be set on the lock screen.
         NSMicrophoneUsageDescription: geryon listens for the Jesus Prayer while the prayer page is open. Nothing is recorded or sent anywhere.
         NSSpeechRecognitionUsageDescription: The prayer is recognised on this iPhone, so geryon knows when it has been said. Nothing leaves the phone.
-        NFCReaderUsageDescription: geryon reads and writes its unlock and restore tags.
+        NFCReaderUsageDescription: geryon reads and writes its unlock and restore tags, and asks a hardware key to prove it is the one that was set.
+        # The FIDO applet, so iOS hands geryon a hardware key (then the NDEF applet, for type 4 tags).
+        com.apple.developer.nfc.readersession.iso7816.select-identifiers: [A0000006472F0001, D2760000850101]
         CFBundleURLTypes:
           - CFBundleURLName: io.github.arboeckh.geryon
             CFBundleURLSchemes: [geryon]

@@ -65,15 +65,20 @@ stand-ins (with geryon's own icons), tapping the prayer's words says them, and t
 - `GeryonCore/`: Swift package with the rule engine (`Model`, `Policy`, `Actions`, `BlockStore`),
   the prayer follower, display helpers and `Circles` (the circles of hell, the wheel, and where
   the iPhone places what it holds). A port of Android's `block/`, `prayer/PrayerFollower`,
-  `ui/Format` and `ui/Circles.kt`, with the same tests. `catalog.json` must stay identical to
+  `ui/Format` and `ui/Circles.kt`, with the same tests. `Fido` and `Cbor` are Android's
+  `key/` (the hardware key: CTAP2 over APDUs, and where the key is kept), tested against the
+  same software security key as Android's `FidoTest`. `catalog.json` must stay identical to
   Android's; a test checks. On the iPhone the catalogue only supplies the always-blocked
   categories' sites and the simulator's stand-ins.
-- `Geryon/`: the app. `SetupScreen`; `HomeScreen` (the cross, what is up, the tag button);
+- `Geryon/`: the app. `SetupScreen`; `HomeScreen` (the hour, the cross, what is up, the three
+  places from `Places`, the tag button);
   `DescentScreen` and `DescentArt` (the way down); `PrayerScreen` with the risen scene;
   `RestoredScreen` (the casting down, drawn on the same plate and wheel as the way down);
-  `WardsScreen` (what is held and its order, the tags, Screen Time and the DNS) and the shared
-  `Daybreak` (colours, buttons), `Glyphs` (line symbols) and `Held` (a held thing's tile, icon
-  and name). `AppModel` is the state and where tags arrive.
+  `WardsScreen` (what is held and its order, the tags, Screen Time, the DNS and the lock screen
+  picture from `LockScreen`) and the shared `Daybreak` (the stone's colours, Jost, the cross
+  pattée, buttons), `Glyphs` (line symbols) and `Held` (a held thing's tile, icon
+  and name). `AppModel` is the state and where tags arrive. `HardwareKeyScreen` and `KeySession`
+  (the NFC sheet that talks to the key) are the hardware key.
 - `Shared/ScreenTime.swift`: compiled into the app and the extensions. What is held (`Held`, saved
   in the App Group), the shields over it, and the timers that end each grant.
 - `GeryonMonitor/`, `GeryonShield/`, `GeryonShieldAction/`: the Screen Time extensions.
@@ -84,15 +89,23 @@ stand-ins (with geryon's own icons), tapping the prayer's words says them, and t
 iOS gives apps far less reach, so a few things work differently:
 
 - **Home** is one page. iOS can't list or launch other apps and geryon can't be the launcher, so
-  there are no tiers and no app doors: the cross, what a prayer has let up (ringed by its time;
-  hold one to cast it down early), and **Read a tag**, since an iPhone reads tags only when asked.
+  there are no tiers and no app doors: the hour, the cross on the stone, what a prayer has let up
+  (ringed by its time; hold one to cast it down early), the three places, and **Read a tag**,
+  since an iPhone reads tags only when asked. The look is Android's: limewashed stone, charcoal
+  and one gold, set in Jost.
+- **The three places** (Daily Prayer, Church Fathers, Bible) open their websites (universalis.com,
+  New Advent's Fathers, the USCCB Bible). Android opens a Catholic app if one is installed, but an
+  iPhone app can't see which apps are installed.
+- **The lock screen**: iOS doesn't let an app set the wallpaper, so the wards page draws the stone
+  and the cross the size of the screen and offers it to save. It is set from Photos (Share › Use
+  as Wallpaper).
 - **The way down**: an unlock tag, or `geryon://tag/<id>`, opens the descent wheel. Turning it
   goes through the circles to what is held. Picking one leads to the prayer, which lets it up for
   the minutes chosen. Leaving the app closes the descent. geryon can't open the app afterwards;
   it is opened from the phone's own home screen.
 - **The restore** is the way down turning by itself: everything stands round the wood and is
   carried down to its own circle, then the light breaks out of the bottom and clears into the
-  daybreak page, the cross where it stands on home (Android ends on Doré's Transfiguration
+  home page on the stone, the cross where it stands there (Android ends on Doré's Transfiguration
   instead). It also ends setup.
 - **Blocking** is Screen Time; Android only hides held apps from its home screen. iOS never tells an app which apps
   are installed: it hands out an opaque token for each app the user picks, and draws its icon and
@@ -121,3 +134,13 @@ iOS gives apps far less reach, so a few things work differently:
   both phones. A tag tapped while geryon is closed reaches it only if iOS's background tag reading
   hands the custom URL to it (not tested); a Shortcuts automation ("When NFC tag is scanned" →
   open `geryon://tag/restore`) is a reliable way to make that work.
+- **The hardware key** works as on Android (see the main README): set under **Wards → Tags →
+  Hardware key**, after which only the key with its PIN opens the way down, a `geryon://tag/unlock-10`
+  link included, and only it releases itself. The difference is the order: an iPhone reads NFC only
+  in its own sheet, which covers the keyboard, so the PIN is typed on the page first and *Hold the
+  key to the phone* opens the sheet. While a key is set, *Read a tag* takes the key as well as the
+  tags; reading it there opens the page for its PIN. Setting it is two sheets, as it is two taps on
+  Android. The app reads the key through Core NFC's ISO 7816 sessions: `Info.plist` lists the FIDO
+  applet's AID (`A0000006472F0001`), without which iOS never hands the app the key. It is kept in
+  the app's own Application Support folder, not the App Group, and deleting geryon forgets it. Not
+  yet tried with a real key on an iPhone.

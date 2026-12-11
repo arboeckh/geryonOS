@@ -19,6 +19,12 @@ enum Screen: Hashable {
     case held
     /// Waiting for a tag to be held to the phone, to make it the tag with this id.
     case writeTag(String)
+    /// Waiting for a hardware key, its PIN typed first, to make it the one that is needed.
+    case setKey
+    /// Waiting for the hardware key that was set, with its PIN, to stop needing it.
+    case releaseKey
+    /// The hardware key was held to the phone: type its PIN and hold it again to open the way down.
+    case openWithKey
 }
 
 /// The steps of setting geryon up, in order.
@@ -65,6 +71,23 @@ final class AppModel {
     private(set) var written = false
     /// On the write screen: why the last try failed.
     private(set) var writeError: String?
+
+    /// The hardware key that, once set, alone opens the way down (not the unlock tag).
+    private let keys = HardwareKeyStore.appOwn()
+    private let keySession = KeySession()
+    /// A hardware key is set: the unlock tag no longer opens the way down.
+    private(set) var keySet = false
+    /// On a hardware key screen: the key was set, or released.
+    private(set) var keyDone = false
+    /// On a hardware key screen: why the last try failed.
+    private(set) var keyError: String?
+    /// The PIN typed on a hardware key screen, for the key to check when it is held to the phone.
+    /// Never kept: it is cleared after every try and whenever a key screen is left.
+    var keyPin = ""
+    /// On the set-key screen: the credential the key made on the first tap, not kept until a second
+    /// tap shows the key answering for it with its PIN.
+    private(set) var madeKey: HardwareKey?
+    let keyReadingAvailable = KeySession.available
 
     /// Screen Time permission, and what is held below.
     private(set) var screenTimeApproved = false
@@ -114,6 +137,13 @@ final class AppModel {
             }
         }
         tags.onWritten = { [weak self] result in self?.onTagWritten(result) }
+        keySet = keys.isSet
+        keySession.onDone = { [weak self] outcome in
+            Task { @MainActor in
+                await TagSession.sheetGone()
+                self?.onKeySession(outcome)
+            }
+        }
         ticker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -207,6 +237,7 @@ final class AppModel {
 
     /// Something else has the screen. The way down doesn't stay open: it takes another tap of the tag.
     func onLeftForeground() {
+        keyPin = ""
         stack.removeAll { s in
             if case .pray = s { return true }
             return s == .descent
@@ -224,15 +255,31 @@ final class AppModel {
 
     // MARK: Tags
 
-    func readTag() { tags.read() }
+    /// Opens iOS's NFC sheet for a tag. While a hardware key is set the sheet takes the key too.
+    func readTag() {
+        if let key = keys.key, keyReadingAvailable { keySession.begin(.read(key)) } else { tags.read() }
+    }
 
-    /// A geryon tag id was read, however it arrived. Nil when the tag isn't a geryon tag.
+    /// A geryon tag id was read, however it arrived (a tag, or a geryon:// link). Nil when the tag
+    /// isn't a geryon tag. While a hardware key is set the unlock tag doesn't open the way down.
     func onTagRead(_ id: String?) {
+        if (top == .releaseKey || top == .openWithKey) && !keyDone {
+            keyError = "That is not the hardware key."
+            return
+        }
         guard let id else { return report("That is not a geryon tag.") }
         // Until setup is done, a tag only shows that it was read.
         guard setUp else { return report("That tag works once setup is done.") }
+        let outcome = store.onTagScanned(id)
+        if case .pickGrant = outcome, keys.isSet {
+            return report("The unlock tag is not enough now. Hold the hardware key to the phone.")
+        }
+        onOutcome(outcome)
+    }
+
+    private func onOutcome(_ outcome: ScanOutcome) {
         let up = Set(risen.map(\.id))
-        switch store.onTagScanned(id) {
+        switch outcome {
         case .unbound:
             report("That tag does nothing yet. Write it again in the wards.")
         case let .applied(_, binding, message):
@@ -279,6 +326,159 @@ final class AppModel {
         case .failure(let e):
             writeError = (e as? TagSession.Failure)?.message ?? "Couldn't write the tag: \(e.localizedDescription). Hold it still and try again."
         }
+    }
+
+    // MARK: The hardware key
+
+    func startSettingKey() { openKeyScreen(.setKey) }
+
+    func startReleasingKey() { openKeyScreen(.releaseKey) }
+
+    private func openKeyScreen(_ screen: Screen) {
+        keyDone = false
+        keyError = nil
+        keyPin = ""
+        madeKey = nil
+        push(screen)
+    }
+
+    private var onKeyScreen: Bool { top == .setKey || top == .releaseKey || top == .openWithKey }
+
+    /// A key screen is gone: forget anything typed there.
+    func leftKeyScreen() {
+        if !onKeyScreen { keyPin = "" }
+    }
+
+    /// What to say instead of trying the key, if the PIN typed so far can't be right. Nil when it may be.
+    var pinProblem: String? {
+        if keyPin.isEmpty { return "Type the key's PIN first, then hold the key to the phone." }
+        if keyPin.count < Fido.minPinLength { return "A key's PIN is at least \(Fido.minPinLength) characters." }
+        return nil
+    }
+
+    /// On a key screen, with the PIN typed: open iOS's NFC sheet for the key. Setting it takes two
+    /// taps: the first makes the credential, the second sees the key answer for it with its PIN.
+    func holdKey() {
+        guard onKeyScreen, !keyDone else { return }
+        if let problem = pinProblem { keyError = problem; return }
+        keyError = nil
+        switch top {
+        case .setKey:
+            if let madeKey { keySession.begin(.prove(madeKey, pin: keyPin)) } else { keySession.begin(.create(pin: keyPin)) }
+        default:
+            guard let key = keys.key else { return }
+            keySession.begin(.prove(key, pin: keyPin))
+        }
+    }
+
+    private func onKeySession(_ outcome: KeySession.Outcome) {
+        switch outcome {
+        case .tag(let id): onTagRead(id)
+        case .made(let result): onKeyMade(result)
+        case .proof(let proof):
+            if top == .setKey { onMadeKeyProof(proof) } else { onKeyProof(proof) }
+        }
+    }
+
+    /// Something that may be a security key was held to the phone while one is set, and answered
+    /// `proof`. The key opens the way down as the unlock tag would, or, on the release screen, stops
+    /// being needed.
+    private func onKeyProof(_ proof: KeyProof) {
+        if top == .releaseKey || top == .openWithKey {
+            if keyDone { return }
+            // Whatever came of it, the PIN has been used: it is typed again for another try.
+            if proof != .pinNeeded { keyPin = "" }
+            switch proof {
+            case .verified:
+                keyError = nil
+                if top == .releaseKey {
+                    keys.release(proof)
+                    keySet = keys.isSet
+                    keyDone = true
+                } else {
+                    openWithKey()
+                }
+            case .pinNeeded: keyError = pinProblem
+            default: keyError = complaint(proof)
+            }
+            return
+        }
+        switch proof {
+        // The key alone isn't enough: ask for its PIN, then for it again.
+        case .pinNeeded: openKeyScreen(.openWithKey)
+        case .verified: openWithKey()
+        default: report(complaint(proof))
+        }
+    }
+
+    /// The key answered with its PIN: the way down opens, as the unlock tag would open it.
+    private func openWithKey() {
+        guard setUp else {
+            back()
+            return report("The key works once setup is done.")
+        }
+        onOutcome(store.onTagScanned(Defaults.grantTagId))
+    }
+
+    /// The key was held to the phone on the set-key screen for the first time, and made a credential (or not).
+    private func onKeyMade(_ result: Result<HardwareKey, Error>) {
+        guard top == .setKey, !keyDone, madeKey == nil else { return }
+        switch result {
+        case .success(let made):
+            // The PIN stays typed for the second tap.
+            madeKey = made
+            keyError = nil
+        case .failure(let error):
+            keyPin = ""
+            keyError = switch error {
+            case KeyError.wrongPin(let retries): wrongPin(retries)
+            case KeyError.notAKey: "That is not a hardware key."
+            case let e as KeyError: e.localizedDescription
+            default: "Couldn't set the key (\(error.localizedDescription)). Hold it still and try again."
+            }
+        }
+    }
+
+    /// The key was held to the phone again on the set-key screen, and answered `proof` for the credential it made.
+    private func onMadeKeyProof(_ proof: KeyProof) {
+        guard top == .setKey, !keyDone, let made = madeKey else { return }
+        switch proof {
+        case .verified:
+            keyPin = ""
+            do {
+                try keys.set(made)
+                keySet = keys.isSet
+                keyError = nil
+                keyDone = true
+            } catch {
+                keyError = "Couldn't set the key: \(error.localizedDescription)"
+            }
+        case .wrongKey: keyError = "That is another key. Hold the one you just set up."
+        case .wrongPin(let retries):
+            keyPin = ""
+            keyError = wrongPin(retries)
+        default: keyError = complaint(proof)
+        }
+    }
+
+    private func complaint(_ proof: KeyProof) -> String {
+        switch proof {
+        case .verified: ""
+        case .pinNeeded: "Type the key's PIN first, then hold the key to the phone."
+        case .wrongPin(let retries): wrongPin(retries)
+        case .wrongKey: "That is not the hardware key that was set."
+        case .notAKey: "That is not the hardware key."
+        case .failed(let reason): reason
+        }
+    }
+
+    /// Past its last try the key blocks its PIN, and with it the credential geryon needs, for good.
+    private func wrongPin(_ retries: Int?) -> String {
+        guard let retries else { return "Wrong PIN." }
+        if retries <= 3 {
+            return "Wrong PIN. \(retries) \(retries == 1 ? "try" : "tries") left; after that the key blocks its PIN and only resetting it clears that."
+        }
+        return "Wrong PIN. \(retries) tries left."
     }
 
     // MARK: Grants

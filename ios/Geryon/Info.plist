@@ -34,9 +34,11 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NFCReaderUsageDescription</key>
-	<string>geryon reads and writes its unlock and restore tags.</string>
+	<string>geryon reads and writes its unlock and restore tags, and asks a hardware key to prove it is the one that was set.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>geryon listens for the Jesus Prayer while the prayer page is open. Nothing is recorded or sent anywhere.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>geryon saves the stone and the cross to Photos, so they can be set on the lock screen.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>The prayer is recognised on this iPhone, so geryon knows when it has been said. Nothing leaves the phone.</string>
 	<key>UIAppFonts</key>
@@ -44,6 +46,7 @@
 		<string>fell_regular.ttf</string>
 		<string>fell_italic.ttf</string>
 		<string>fell_sc.ttf</string>
+		<string>jost.ttf</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>
@@ -55,6 +58,11 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>com.apple.developer.nfc.readersession.iso7816.select-identifiers</key>
+	<array>
+		<string>A0000006472F0001</string>
+		<string>D2760000850101</string>
 	</array>
 </dict>
 </plist>

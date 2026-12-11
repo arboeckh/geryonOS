@@ -18,8 +18,8 @@ private let ledge = (1 + Descent.shrink) / 2
 /// unlock tag opens. Everything held stands round the wood; the wheel turns by itself, the way it
 /// is turned to go down, faster and faster, and each one is carried down to its own circle, the
 /// red draining out of whatever was up. Then the eye follows them down, light breaks out of the
-/// bottom and takes the whole page, and as it clears Christ transfigured (Doré) stands in an
-/// arch, the light still coming off him. Tap to leave.
+/// bottom and takes the whole page, and as it clears the home page is under it, on the stone,
+/// its cross coming to rest where it stands there. Tap to leave.
 struct RestoredScreen: View {
     var tiles: [HeldTile]
     /// Those that were up when the tag was tapped: they go down red.
@@ -47,38 +47,42 @@ struct RestoredScreen: View {
                 let depth = 2.4 * easeIn(phase(t, 2_200, white), 2.2)
                 ZStack(alignment: .top) {
                     // Morning, under everything until the light has passed: the home page's own
-                    // sky, and its cross coming up in the light.
+                    // frame on the stone, its cross coming to rest where it stands there.
                     if t >= white {
+                        let home = easeOut(phase(t, white, clear), 2)
+                        let words = easeOut(phase(t, clear - 200, clear + 700), 3)
                         Daybreak.morning
-                        VStack(spacing: 0) {
-                            Spacer().frame(height: insets.top + 56)
-                            Spacer(minLength: 8)
-                            Glory(disc: 170, height: 300)
-                                .scaleEffect(mix(1.25, 1, easeOut(phase(t, white, clear + 600), 3)))
-                                .opacity(easeOut(phase(t, white, clear), 2))
-                            Spacer(minLength: 8)
-                            let words = easeOut(phase(t, clear - 200, clear + 700), 3)
+                        HomeFrame {
+                            HomeTop {}.opacity(home)
+                        } cross: {
+                            Cross(disc: HomeRooms.disc)
+                                .scaleEffect(mix(1.15, 1, easeOut(phase(t, white, clear + 600), 3)))
+                                .opacity(home)
+                        } middle: {
                             VStack(spacing: 8) {
                                 Text("The circle is broken")
-                                    .font(DayType.serif(26))
+                                    .font(DayType.headline)
                                     .foregroundStyle(Daybreak.ink)
                                 Text("All is cast down, and held again.")
                                     .font(DayType.body)
                                     .foregroundStyle(Daybreak.muted)
                             }
                             .multilineTextAlignment(.center)
+                            .padding(.horizontal, 24)
                             .opacity(words)
                             .offset(y: (1 - words) * 12)
-                            .frame(minHeight: 120)
-                            Spacer(minLength: 8)
+                        } places: {
+                            PlacesRow().opacity(home)
+                        } foot: {
                             Text("Tap to go on")
                                 .font(DayType.small)
                                 .foregroundStyle(Daybreak.muted)
                                 .opacity(phase(t, clear + 1_300, clear + 2_000))
-                                .frame(minHeight: 56)
-                            Spacer().frame(height: 20 + insets.bottom)
                         }
-                        .padding(.horizontal, 24)
+                        // Taps go through all of it, to close.
+                        .allowsHitTesting(false)
+                        .padding(.top, insets.top)
+                        .padding(.bottom, insets.bottom)
                     }
 
                     if t < white {

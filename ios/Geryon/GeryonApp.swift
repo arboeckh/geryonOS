@@ -56,6 +56,7 @@ struct GeryonRoot: View {
         case .wards: "wards"
         case .held: "held"
         case .writeTag: "write"
+        case .setKey, .releaseKey, .openWithKey: "key"
         }
     }
 
@@ -91,6 +92,18 @@ struct GeryonRoot: View {
                 onRetry: { model.retryWriting() },
                 onBack: { model.back() }
             )
+        case .setKey, .releaseKey, .openWithKey:
+            HardwareKeyScreen(
+                purpose: s == .releaseKey ? .release : s == .openWithKey ? .open : .set,
+                confirming: s == .setKey && model.madeKey != nil,
+                pin: $model.keyPin,
+                nfcAvailable: model.keyReadingAvailable,
+                done: model.keyDone,
+                error: model.keyError,
+                onHold: { model.holdKey() },
+                onBack: { model.back() }
+            )
+            .onDisappear { model.leftKeyScreen() }
         }
     }
 
