@@ -78,12 +78,12 @@ private fun <T> withIsoDep(tag: Tag, block: (ApduChannel) -> T): T? {
     }
 }
 
-/** Makes a credential on the security key held to the phone. Binder thread. */
-fun enrollKey(tag: Tag, now: Long = System.currentTimeMillis()): Result<HardwareKey> =
-    runCatching { withIsoDep(tag) { U2f.enroll(it, now) } ?: Result.failure(NotAKeyException()) }
+/** Makes a credential, behind [pin], on the security key held to the phone. Binder thread. */
+fun enrollKey(tag: Tag, pin: String, now: Long = System.currentTimeMillis()): Result<HardwareKey> =
+    runCatching { withIsoDep(tag) { Fido.enroll(it, pin, now) } ?: Result.failure(NotAKeyException()) }
         .getOrElse { Result.failure(it) }
 
-/** Asks whatever was held to the phone to prove it is [key]. Binder thread. */
-fun proveKey(tag: Tag, key: HardwareKey): KeyProof =
-    runCatching { withIsoDep(tag) { U2f.prove(it, key) } ?: KeyProof.NotAKey }
-        .getOrElse { KeyProof.Failed(it.message ?: it.javaClass.simpleName) }
+/** Asks whatever was held to the phone to prove, with [pin], that it is [key]. Binder thread. */
+fun proveKey(tag: Tag, key: HardwareKey, pin: String?): KeyProof =
+    runCatching { withIsoDep(tag) { Fido.prove(it, key, pin) } ?: KeyProof.NotAKey }
+        .getOrElse { KeyProof.Failed("Couldn't read the key (${it.message ?: it.javaClass.simpleName}). Hold it still and try again.") }

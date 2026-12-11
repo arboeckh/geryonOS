@@ -2,6 +2,22 @@ package io.github.arboeckh.geryon.ui
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -141,7 +157,7 @@ fun WardsScreen(
             if (keySet) {
                 Entry(
                     "Hardware key",
-                    "Set. Only it opens the way down, not the unlock tag, and only it can stop being needed.",
+                    "Set. Only it, with its PIN, opens the way down, not the unlock tag, and only it can stop being needed.",
                     standing = true,
                     action = "Release",
                     onAction = onReleaseKey,
@@ -149,7 +165,7 @@ fun WardsScreen(
             } else {
                 Entry(
                     "Hardware key",
-                    "Optional. A security key such as a YubiKey that, once set, opens the way down in place of the unlock tag.",
+                    "Optional. A security key with a PIN, such as a YubiKey, that once set opens the way down in place of the unlock tag.",
                     standing = null,
                     action = "Set",
                     onAction = onSetKey,
@@ -238,13 +254,18 @@ fun WriteTagScreen(
     )
 }
 
+/** What a hardware key screen is for. */
+enum class KeyPurpose { Set, Release, Open }
+
 /**
- * Waiting for a hardware key to be held to the phone: to make it the one needed ([releasing] false),
- * or, once it is, to stop needing it. Only the key that was set can do the second.
+ * Waiting for the hardware key to be held to the phone, its PIN typed first: to make it the one
+ * needed, to stop needing it (only the key that was set can), or to open the way down.
  */
 @Composable
 fun HardwareKeyScreen(
-    releasing: Boolean,
+    purpose: KeyPurpose,
+    pin: String,
+    onPin: (String) -> Unit,
     nfcStatus: NfcStatus,
     done: Boolean,
     error: String?,
@@ -254,13 +275,14 @@ fun HardwareKeyScreen(
 ) {
     HoldToPhoneScreen(
         title = "Hardware key",
-        prompt = "Hold the key to the back of the phone",
-        doneHeading = if (releasing) "The key is released." else "The key is set.",
-        about = when {
-            releasing && done -> "The unlock tag opens the way down again."
-            releasing -> "Only the key that was set can stop it being needed."
-            done -> "Only this key opens the way down now."
-            else -> "From then on only this key opens the way down, not the unlock tag. Only this key can undo that, so keep it safe."
+        prompt = if (purpose == KeyPurpose.Open) "Hold the key to the phone again" else "Hold the key to the back of the phone",
+        doneHeading = if (purpose == KeyPurpose.Release) "The key is released." else "The key is set.",
+        about = when (purpose) {
+            KeyPurpose.Set -> if (done) "Only this key, with its PIN, opens the way down now."
+            else "Type its PIN first. From then on only this key, with its PIN, opens the way down, not the unlock tag, and only it can undo that."
+            KeyPurpose.Release -> if (done) "The unlock tag opens the way down again."
+            else "Type its PIN first. Only the key that was set, with its PIN, can stop it being needed."
+            KeyPurpose.Open -> "Type its PIN first. Then the way down opens."
         },
         nfcStatus = nfcStatus,
         done = done,
@@ -268,6 +290,38 @@ fun HardwareKeyScreen(
         onOpenNfcSettings = onOpenNfcSettings,
         onBack = onBack,
         modifier = modifier,
+        below = if (done) null else ({ PinField(pin, onPin) }),
+    )
+}
+
+/** The key's own PIN, typed here and sent to the key to check. Hidden as it is typed. */
+@Composable
+private fun PinField(pin: String, onPin: (String) -> Unit) {
+    val focus = LocalFocusManager.current
+    val style = MaterialTheme.typography.titleMedium.copy(color = Daybreak.Ink, textAlign = TextAlign.Center, letterSpacing = 4.sp)
+    val shape = CircleShape
+    BasicTextField(
+        value = pin,
+        onValueChange = { onPin(it.take(63)) },
+        singleLine = true,
+        textStyle = style,
+        cursorBrush = SolidColor(Daybreak.Ink),
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+        // Put the keyboard away, so the key can be held to the phone.
+        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+        modifier = Modifier.padding(top = 20.dp).widthIn(max = 280.dp).fillMaxWidth()
+            .semantics { contentDescription = "The key's PIN" },
+        decorationBox = { field ->
+            Box(
+                Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceVariant).border(1.dp, Daybreak.Hairline, shape)
+                    .heightIn(min = 52.dp).padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (pin.isEmpty()) Text("The key's PIN", style = style.copy(color = Daybreak.Muted, letterSpacing = 0.sp))
+                field()
+            }
+        },
     )
 }
 
@@ -287,9 +341,14 @@ private fun HoldToPhoneScreen(
     onOpenNfcSettings: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Something to fill in before holding it to the phone, under the words. */
+    below: (@Composable () -> Unit)? = null,
 ) {
     val type = MaterialTheme.typography
     val view = LocalView.current
+    // While the keyboard is up there is less room: the rings make way for the words and the field.
+    val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val ring by animateDpAsState(if (keyboardUp) 110.dp else 260.dp, tween(250), label = "ring")
     val elapsed by rememberElapsed()
     val lit by animateFloatAsState(if (done) 1f else 0f, tween(600), label = "lit")
     LaunchedEffect(done) {
@@ -305,7 +364,7 @@ private fun HoldToPhoneScreen(
     ) {
         PageHead(title, onBack)
         Spacer(Modifier.weight(1f))
-        Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(ring), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 // Rings going out from the phone, one after another, thinning as they go.
                 if (nfcStatus == NfcStatus.Ready) {
@@ -319,7 +378,7 @@ private fun HoldToPhoneScreen(
                     }
                 }
             }
-            Cross(disc = (84f + 36f * lit).dp, modifier = Modifier.fillMaxSize())
+            Cross(disc = (84f + 36f * lit).dp * (ring / 260.dp), modifier = Modifier.fillMaxSize())
         }
         Spacer(Modifier.height(28.dp))
         Text(
@@ -341,6 +400,7 @@ private fun HoldToPhoneScreen(
             textAlign = TextAlign.Center,
         )
         if (nfcStatus == NfcStatus.Off) TextButton(onClick = onOpenNfcSettings) { Text("Open NFC settings") }
+        below?.invoke()
         Spacer(Modifier.weight(1.3f))
     }
 }
@@ -373,5 +433,7 @@ private fun WriteTagPreview() {
 @Preview(heightDp = 760)
 @Composable
 private fun HardwareKeyPreview() {
-    DaybreakTheme { HardwareKeyScreen(releasing = false, NfcStatus.Ready, done = false, error = null, onOpenNfcSettings = {}, onBack = {}) }
+    DaybreakTheme {
+        HardwareKeyScreen(KeyPurpose.Set, pin = "", onPin = {}, NfcStatus.Ready, done = false, error = null, onOpenNfcSettings = {}, onBack = {})
+    }
 }

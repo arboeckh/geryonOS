@@ -17,6 +17,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -97,9 +98,16 @@ fun GeryonRoot(model: AppModel) {
                     onBack = { nav.back() },
                 )
             }
-            Screen.SetKey, Screen.ReleaseKey -> DaybreakTheme {
+            Screen.SetKey, Screen.ReleaseKey, Screen.OpenWithKey -> DaybreakTheme {
+                DisposableEffect(Unit) { onDispose { model.leftKeyScreen() } }
                 HardwareKeyScreen(
-                    releasing = top == Screen.ReleaseKey,
+                    purpose = when (top) {
+                        Screen.ReleaseKey -> KeyPurpose.Release
+                        Screen.OpenWithKey -> KeyPurpose.Open
+                        else -> KeyPurpose.Set
+                    },
+                    pin = model.keyPin,
+                    onPin = { model.keyPin = it },
                     nfcStatus = model.nfcStatus,
                     done = model.keyDone,
                     error = model.keyError,

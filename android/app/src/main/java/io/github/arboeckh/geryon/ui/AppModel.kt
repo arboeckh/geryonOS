@@ -14,7 +14,10 @@ import io.github.arboeckh.geryon.block.TagAction
 import io.github.arboeckh.geryon.key.HardwareKey
 import io.github.arboeckh.geryon.key.HardwareKeyStore
 import io.github.arboeckh.geryon.key.KeyProof
+import io.github.arboeckh.geryon.key.Fido
+import io.github.arboeckh.geryon.key.KeyException
 import io.github.arboeckh.geryon.key.NotAKeyException
+import io.github.arboeckh.geryon.key.WrongPinException
 import io.github.arboeckh.geryon.nfc.TagScan
 
 enum class NfcStatus { Unavailable, Off, Ready }
@@ -41,6 +44,9 @@ sealed interface Screen {
 
     /** Waiting for the hardware key that was set to be held to the phone, to stop needing it. */
     data object ReleaseKey : Screen
+
+    /** The hardware key was held to the phone: type its PIN and hold it again to open the way down. */
+    data object OpenWithKey : Screen
 }
 
 class Navigator {
@@ -138,8 +144,20 @@ class AppModel : ViewModel() {
     var keyError by mutableStateOf<String?>(null)
         private set
 
+    /**
+     * The PIN typed on a hardware key screen, for the key to check when it is held to the phone.
+     * Never kept: it is cleared after every try and whenever a key screen is left.
+     */
+    var keyPin by mutableStateOf("")
+
+    private val onKeyScreen: Boolean
+        get() = nav.top.let { it == Screen.SetKey || it == Screen.ReleaseKey || it == Screen.OpenWithKey }
+
     /** Whether the next thing held to the phone should be made the hardware key. */
     val settingKey: Boolean get() = nav.top == Screen.SetKey && !keyDone
+
+    /** The PIN to send to a key held to the phone now, or null if none has been typed (or this isn't the place). */
+    val pinForKey: String? get() = keyPin.takeIf { onKeyScreen && !keyDone && it.isNotEmpty() }
 
     fun onResumed() {
         resumeCount++
@@ -172,6 +190,7 @@ class AppModel : ViewModel() {
      * not the way down, which takes another tap of the tag.
      */
     fun onLeftForeground() {
+        keyPin = ""
         nav.closeDescent()
         tagGrant = null
         toTheLight()
@@ -200,7 +219,25 @@ class AppModel : ViewModel() {
     private fun openKeyScreen(screen: Screen) {
         keyDone = false
         keyError = null
+        keyPin = ""
         nav.push(screen)
+    }
+
+    /** A key screen is gone: forget anything typed there. */
+    fun leftKeyScreen() {
+        if (!onKeyScreen) keyPin = ""
+    }
+
+    /** What to say instead of trying the key, if the PIN typed so far can't be right. Null when it may be. */
+    fun pinProblem(): String? = when {
+        keyPin.isEmpty() -> "Type the key's PIN first, then hold the key to the phone."
+        keyPin.length < Fido.MIN_PIN_LENGTH -> "A key's PIN is at least ${Fido.MIN_PIN_LENGTH} characters."
+        else -> null
+    }
+
+    /** The key was held to the phone on the set-key screen before a PIN could be sent with it. Main thread. */
+    fun onKeyWithoutPin() {
+        keyError = pinProblem()
     }
 
     /**
@@ -208,7 +245,7 @@ class AppModel : ViewModel() {
      * is set ([keyRequired]) the unlock tag doesn't open the way down. Main thread.
      */
     fun onTagRead(scan: TagScan, blocks: BlockRepository, keyRequired: Boolean) {
-        if (nav.top == Screen.ReleaseKey && !keyDone) {
+        if ((nav.top == Screen.ReleaseKey || nav.top == Screen.OpenWithKey) && !keyDone) {
             keyError = "That is not the hardware key."
             return
         }
@@ -231,19 +268,29 @@ class AppModel : ViewModel() {
      * being needed. Main thread.
      */
     fun onKeyProof(proof: KeyProof, keys: HardwareKeyStore, blocks: BlockRepository) {
-        if (nav.top == Screen.ReleaseKey) {
+        val top = nav.top
+        if (top == Screen.ReleaseKey || top == Screen.OpenWithKey) {
             if (keyDone) return
+            // Whatever came of it, the PIN has been used: it is typed again for another try.
+            if (proof != KeyProof.PinNeeded) keyPin = ""
             when (proof) {
                 KeyProof.Verified -> {
-                    keys.release(proof)
                     keyError = null
-                    keyDone = true
+                    if (top == Screen.ReleaseKey) {
+                        keys.release(proof)
+                        keyDone = true
+                    } else {
+                        onOutcome(blocks.onTagScanned(Defaults.GRANT_TAG_ID))
+                    }
                 }
+                KeyProof.PinNeeded -> keyError = pinProblem()
                 else -> keyError = proof.complaint()
             }
             return
         }
         when (proof) {
+            // The key alone isn't enough: ask for its PIN, then for it again.
+            KeyProof.PinNeeded -> openKeyScreen(Screen.OpenWithKey)
             KeyProof.Verified -> onOutcome(blocks.onTagScanned(Defaults.GRANT_TAG_ID))
             else -> report(proof.complaint())
         }
@@ -252,20 +299,33 @@ class AppModel : ViewModel() {
     /** A hardware key was held to the phone on the set-key screen, and made the one needed (or not). Main thread. */
     fun onKeySet(result: Result<HardwareKey>, keys: HardwareKeyStore) {
         if (nav.top != Screen.SetKey || keyDone) return
+        keyPin = ""
         result.mapCatching { keys.set(it) }.onSuccess {
             keyError = null
             keyDone = true
         }.onFailure {
-            keyError = if (it is NotAKeyException) it.message
-            else "Couldn't set the key: ${it.message ?: it.javaClass.simpleName} Hold it still and try again."
+            keyError = when (it) {
+                is WrongPinException -> wrongPin(it.retries)
+                is NotAKeyException, is KeyException -> it.message
+                else -> "Couldn't set the key (${it.message ?: it.javaClass.simpleName}). Hold it still and try again."
+            }
         }
     }
 
     private fun KeyProof.complaint(): String = when (this) {
         KeyProof.Verified -> ""
+        KeyProof.PinNeeded -> "Type the key's PIN first, then hold the key to the phone."
+        is KeyProof.WrongPin -> wrongPin(retries)
         KeyProof.WrongKey -> "That is not the hardware key that was set."
         KeyProof.NotAKey -> "That is not the hardware key."
-        is KeyProof.Failed -> "Couldn't read the key: $reason Hold it still and try again."
+        is KeyProof.Failed -> reason
+    }
+
+    /** Past its last try the key blocks its PIN, and with it the credential geryon needs, for good. */
+    private fun wrongPin(retries: Int?): String = when {
+        retries == null -> "Wrong PIN."
+        retries <= 3 -> "Wrong PIN. $retries ${if (retries == 1) "try" else "tries"} left; after that the key blocks its PIN and only resetting it clears that."
+        else -> "Wrong PIN. $retries tries left."
     }
 
     private fun onOutcome(outcome: ScanOutcome) {

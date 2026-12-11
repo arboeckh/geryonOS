@@ -89,9 +89,11 @@ Hold the phone to the unlock tag, turn down to the circle where an app is held, 
 
 ### The hardware key (optional)
 
-Under **Wards → Tags → Hardware key** you can set a security key that speaks FIDO U2F over NFC, such as a YubiKey 5 NFC. Once it is set, the unlock tag no longer opens the way down: only the key does, held to the phone while geryon is open. The requirement can't be switched off from the app: **Release** asks for the same key again, and nothing else will do. Setting a key while one is set is refused too, so the requirement can't be moved to another key.
+Under **Wards → Tags → Hardware key** you can set a FIDO2 security key with NFC and a PIN, such as a YubiKey 5 NFC. Once it is set, the unlock tag no longer opens the way down. Only the key does, and only with its PIN: hold the key to the phone while geryon is open, type its PIN, and hold it there again. Someone who has the key but not the PIN gets nowhere, and after eight wrong PINs the key blocks itself. The requirement can't be switched off from the app: **Release** asks for the same key and its PIN again, and nothing else will do. Setting a key while one is set is refused too, so the requirement can't be moved to another key.
 
-It is checked by challenge and signature, not by the key's NFC id, which anything can copy (`key/U2f.kt`). Setting the key makes a U2F credential on it; each tap after that sends a fresh random challenge, and the key signs it with that credential's private key, which never leaves the key. The phone keeps only the key handle and public key, in the app's own files (`key/HardwareKeyStore.kt`). Clearing geryon's data or uninstalling it forgets the key, as it forgets everything else.
+The key needs a PIN before it can be set. Give it one in the Yubico Authenticator app (or `ykman fido access change-pin`).
+
+It is checked by challenge and signature, not by the key's NFC id, which anything can copy (`key/Fido.kt`, CTAP2 over NFC). Setting the key makes a FIDO credential on it. Each time after that the PIN typed is sealed and sent to the key, which checks it itself. Then the key signs a fresh random challenge with the credential's private key, which never leaves the key, and marks the signed data to say it checked the PIN. geryon accepts nothing without that mark. The phone keeps only the credential id and public key, in the app's own files (`key/HardwareKeyStore.kt`), and never keeps the PIN. Clearing geryon's data or uninstalling it forgets the key, as it forgets everything else.
 
 The key's own NFC record opens Yubico's website, not geryon, so with geryon closed a tap of the key goes to the browser. Open geryon (or press Home, when it is the home screen) and tap the key there.
 

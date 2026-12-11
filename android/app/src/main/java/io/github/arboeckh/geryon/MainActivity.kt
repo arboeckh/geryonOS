@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
      * While the write screen is open the tag is given that screen's id, whatever it held before
      * (the tag is only connected during this callback, so the write has to happen here). The same
      * goes for talking to a hardware key: making it the key on the set-key screen, and, while one
-     * is set, asking anything that isn't a geryon tag to prove it is that key.
+     * is set, asking anything that isn't a geryon tag to prove it is that key, with the PIN typed.
      */
     override fun onTagDiscovered(tag: Tag) {
         val id = model.writing
@@ -108,12 +108,17 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                 runOnUiThread { model.onTagWritten(result) }
             }
             model.settingKey -> {
-                val result = enrollKey(tag)
-                runOnUiThread { model.onKeySet(result, keys) }
+                val pin = model.keyPin
+                if (model.pinProblem() != null) {
+                    runOnUiThread { model.onKeyWithoutPin() }
+                } else {
+                    val result = enrollKey(tag, pin)
+                    runOnUiThread { model.onKeySet(result, keys) }
+                }
             }
             else -> {
                 val scan = readTag(tag)
-                val proof = if (key != null && scan.geryonId == null) proveKey(tag, key) else KeyProof.NotAKey
+                val proof = if (key != null && scan.geryonId == null) proveKey(tag, key, model.pinForKey) else KeyProof.NotAKey
                 runOnUiThread {
                     if (proof == KeyProof.NotAKey) model.onTagRead(scan, geryon.blocks, keys.isSet)
                     else model.onKeyProof(proof, keys, geryon.blocks)
