@@ -153,6 +153,13 @@ class AppModel : ViewModel() {
     private val onKeyScreen: Boolean
         get() = nav.top.let { it == Screen.SetKey || it == Screen.ReleaseKey || it == Screen.OpenWithKey }
 
+    /**
+     * On the set-key screen: the credential the key made on the first tap, not kept until a second
+     * tap shows the key answering for it with its PIN.
+     */
+    var madeKey by mutableStateOf<HardwareKey?>(null)
+        private set
+
     /** Whether the next thing held to the phone should be made the hardware key. */
     val settingKey: Boolean get() = nav.top == Screen.SetKey && !keyDone
 
@@ -220,6 +227,7 @@ class AppModel : ViewModel() {
         keyDone = false
         keyError = null
         keyPin = ""
+        madeKey = null
         nav.push(screen)
     }
 
@@ -297,18 +305,42 @@ class AppModel : ViewModel() {
     }
 
     /** A hardware key was held to the phone on the set-key screen, and made the one needed (or not). Main thread. */
-    fun onKeySet(result: Result<HardwareKey>, keys: HardwareKeyStore) {
-        if (nav.top != Screen.SetKey || keyDone) return
-        keyPin = ""
-        result.mapCatching { keys.set(it) }.onSuccess {
+    fun onKeyMade(result: Result<HardwareKey>) {
+        if (nav.top != Screen.SetKey || keyDone || madeKey != null) return
+        result.onSuccess {
+            // The PIN stays typed for the second tap.
+            madeKey = it
             keyError = null
-            keyDone = true
         }.onFailure {
+            keyPin = ""
             keyError = when (it) {
                 is WrongPinException -> wrongPin(it.retries)
                 is NotAKeyException, is KeyException -> it.message
                 else -> "Couldn't set the key (${it.message ?: it.javaClass.simpleName}). Hold it still and try again."
             }
+        }
+    }
+
+    /** The key was held to the phone again on the set-key screen, and answered [proof] for the credential it made. Main thread. */
+    fun onMadeKeyProof(proof: KeyProof, keys: HardwareKeyStore) {
+        val made = madeKey
+        if (nav.top != Screen.SetKey || keyDone || made == null) return
+        when (proof) {
+            KeyProof.Verified -> {
+                keyPin = ""
+                runCatching { keys.set(made) }.onSuccess {
+                    keyError = null
+                    keyDone = true
+                }.onFailure {
+                    keyError = "Couldn't set the key: ${it.message}"
+                }
+            }
+            KeyProof.WrongKey -> keyError = "That is another key. Hold the one you just set up."
+            is KeyProof.WrongPin -> {
+                keyPin = ""
+                keyError = wrongPin(proof.retries)
+            }
+            else -> keyError = proof.complaint()
         }
     }
 

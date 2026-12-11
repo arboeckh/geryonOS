@@ -11,7 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.content.IntentCompat
 import io.github.arboeckh.geryon.key.KeyProof
-import io.github.arboeckh.geryon.key.enrollKey
+import io.github.arboeckh.geryon.key.createKey
 import io.github.arboeckh.geryon.key.proveKey
 import io.github.arboeckh.geryon.nfc.TagScan
 import io.github.arboeckh.geryon.nfc.firstUri
@@ -108,12 +108,19 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                 runOnUiThread { model.onTagWritten(result) }
             }
             model.settingKey -> {
+                // First tap: make the credential. Second tap: see the key answer for it with its PIN.
                 val pin = model.keyPin
-                if (model.pinProblem() != null) {
-                    runOnUiThread { model.onKeyWithoutPin() }
-                } else {
-                    val result = enrollKey(tag, pin)
-                    runOnUiThread { model.onKeySet(result, keys) }
+                val made = model.madeKey
+                when {
+                    model.pinProblem() != null -> runOnUiThread { model.onKeyWithoutPin() }
+                    made == null -> {
+                        val result = createKey(tag, pin)
+                        runOnUiThread { model.onKeyMade(result) }
+                    }
+                    else -> {
+                        val proof = proveKey(tag, made, pin)
+                        runOnUiThread { model.onMadeKeyProof(proof, keys) }
+                    }
                 }
             }
             else -> {

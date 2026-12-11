@@ -78,9 +78,9 @@ private fun <T> withIsoDep(tag: Tag, block: (ApduChannel) -> T): T? {
     }
 }
 
-/** Makes a credential, behind [pin], on the security key held to the phone. Binder thread. */
-fun enrollKey(tag: Tag, pin: String, now: Long = System.currentTimeMillis()): Result<HardwareKey> =
-    runCatching { withIsoDep(tag) { Fido.enroll(it, pin, now) } ?: Result.failure(NotAKeyException()) }
+/** Makes a credential, behind [pin], on the security key held to the phone; not to be kept until it is proven. Binder thread. */
+fun createKey(tag: Tag, pin: String, now: Long = System.currentTimeMillis()): Result<HardwareKey> =
+    runCatching { withIsoDep(tag) { Fido.create(it, pin, now) } ?: Result.failure(NotAKeyException()) }
         .getOrElse { Result.failure(it) }
 
 /** Asks whatever was held to the phone to prove, with [pin], that it is [key]. Binder thread. */

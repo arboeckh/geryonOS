@@ -18,7 +18,9 @@ import org.junit.Test
  * A FIDO2 security key in software that speaks CTAP2 over ISO 7816 the way a YubiKey does over NFC:
  * it takes long commands in chained pieces, answers in 256-byte pieces (61xx then GET RESPONSE),
  * checks its own PIN (counting tries down), cancels a PIN token once it has been used for a command,
- * as FIDO 2.1 keys do, and only signs for credentials it made.
+ * as FIDO 2.1 keys do, counts a tap as presence for one operation only (0x34 for a second, as a
+ * YubiKey 5 does over NFC; selecting the applet stands for a new tap), and only signs for
+ * credentials it made.
  */
 private class SoftKey(
     var pin: String? = "123456",
@@ -40,6 +42,7 @@ private class SoftKey(
     private var pending = ByteArray(0)
     private var chained = ByteArrayOutputStream()
     private var selected = false
+    private var present = false
     private var counter = 0
 
     override fun transceive(apdu: ByteArray): ByteArray {
@@ -49,6 +52,7 @@ private class SoftKey(
         return when (ins) {
             0xA4 -> {
                 selected = apdu.copyOfRange(5, 5 + apdu[4]).contentEquals(FIDO_AID)
+                present = true
                 if (selected) "FIDO_2_0".encodeToByteArray() + sw(0x9000) else sw(0x6A82)
             }
             0xC0 -> next()
@@ -124,7 +128,11 @@ private class SoftKey(
         return given.contentEquals(if (protocol == 1) mac.copyOf(16) else mac)
     }
 
+    /** Uses up the tap's presence; false if it already was. */
+    private fun presence(): Boolean = present.also { present = false }
+
     private fun makeCredential(params: Map<*, *>): ByteArray {
+        if (!presence()) return byteArrayOf(Fido.ERR_PIN_AUTH_BLOCKED.toByte())
         val clientData = params[1L] as ByteArray
         if (!pinAuthOk(params, clientData, 8L, 9L)) return byteArrayOf(Fido.ERR_PIN_AUTH_INVALID.toByte())
         val rpId = (params[2L] as Map<*, *>)["id"] as String
@@ -140,6 +148,7 @@ private class SoftKey(
     }
 
     private fun getAssertion(params: Map<*, *>): ByteArray {
+        if (!presence()) return byteArrayOf(Fido.ERR_PIN_AUTH_BLOCKED.toByte())
         val rpId = params[1L] as String
         val clientData = params[2L] as ByteArray
         if (!pinAuthOk(params, clientData, 6L, 7L)) return byteArrayOf(Fido.ERR_PIN_AUTH_INVALID.toByte())
@@ -193,7 +202,7 @@ class FidoTest {
     @Test
     fun theKeyThatWasSetOpensWithItsPin() {
         val yubikey = SoftKey()
-        val key = Fido.enroll(yubikey, pin, now = 1L).getOrThrow()
+        val key = Fido.create(yubikey, pin, now = 1L).getOrThrow()
         assertEquals(1L, key.setAt)
         assertEquals(KeyProof.Verified, Fido.prove(yubikey, key, pin))
         assertEquals(KeyProof.Verified, Fido.prove(yubikey, key, pin))
@@ -202,7 +211,7 @@ class FidoTest {
     @Test
     fun theKeyAloneIsNotEnough() {
         val yubikey = SoftKey()
-        val key = Fido.enroll(yubikey, pin, now = 0).getOrThrow()
+        val key = Fido.create(yubikey, pin, now = 0).getOrThrow()
         assertEquals(KeyProof.PinNeeded, Fido.prove(yubikey, key, null))
         assertEquals(KeyProof.PinNeeded, Fido.prove(yubikey, key, ""))
     }
@@ -210,7 +219,7 @@ class FidoTest {
     @Test
     fun aWrongPinIsTurnedDownAndCounted() {
         val yubikey = SoftKey()
-        val key = Fido.enroll(yubikey, pin, now = 0).getOrThrow()
+        val key = Fido.create(yubikey, pin, now = 0).getOrThrow()
         assertEquals(KeyProof.WrongPin(7), Fido.prove(yubikey, key, "654321"))
         assertEquals(KeyProof.WrongPin(6), Fido.prove(yubikey, key, "000000"))
         assertEquals(KeyProof.Verified, Fido.prove(yubikey, key, pin))
@@ -221,25 +230,25 @@ class FidoTest {
     fun anAnswerWithoutThePinCheckedIsRefused() {
         // Even a correctly signed answer counts for nothing unless the key says it checked the PIN.
         val yubikey = SoftKey()
-        val key = Fido.enroll(yubikey, pin, now = 0).getOrThrow()
+        val key = Fido.create(yubikey, pin, now = 0).getOrThrow()
         yubikey.skipVerification = true
         assertEquals(KeyProof.WrongKey, Fido.prove(yubikey, key, pin))
     }
 
     @Test
     fun aKeyWithoutAPinCantBeSet() {
-        val result = Fido.enroll(SoftKey(pin = null), pin, now = 0)
+        val result = Fido.create(SoftKey(pin = null), pin, now = 0)
         assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("no PIN"))
     }
 
     @Test
     fun aU2fOnlyKeyCantBeSet() {
-        assertTrue(Fido.enroll(SoftKey(fido2 = false), pin, now = 0).isFailure)
+        assertTrue(Fido.create(SoftKey(fido2 = false), pin, now = 0).isFailure)
     }
 
     @Test
     fun settingNeedsTheRightPin() {
-        val result = Fido.enroll(SoftKey(), "999999", now = 0)
+        val result = Fido.create(SoftKey(), "999999", now = 0)
         assertEquals(7, (result.exceptionOrNull() as WrongPinException).retries)
     }
 
@@ -247,54 +256,52 @@ class FidoTest {
     fun bothPinProtocolsWork() {
         for (protocols in listOf(listOf(1), listOf(2))) {
             val yubikey = SoftKey(pinProtocols = protocols)
-            val key = Fido.enroll(yubikey, pin, now = 0).getOrThrow()
+            val key = Fido.create(yubikey, pin, now = 0).getOrThrow()
             assertEquals(KeyProof.Verified, Fido.prove(yubikey, key, pin))
         }
     }
 
     @Test
     fun anotherKeyDoesNot() {
-        val key = Fido.enroll(SoftKey(), pin, now = 0).getOrThrow()
+        val key = Fido.create(SoftKey(), pin, now = 0).getOrThrow()
         assertEquals(KeyProof.WrongKey, Fido.prove(SoftKey(), key, pin))
     }
 
     @Test
     fun anotherKeyCantAnswerWithItsOwnCredential() {
         // The credential id of one key with the public key of another: the signature gives it away.
-        val mine = Fido.enroll(SoftKey(), pin, now = 0).getOrThrow()
+        val mine = Fido.create(SoftKey(), pin, now = 0).getOrThrow()
         val otherKey = SoftKey()
-        val theirs = Fido.enroll(otherKey, pin, now = 0).getOrThrow()
+        val theirs = Fido.create(otherKey, pin, now = 0).getOrThrow()
         assertEquals(KeyProof.WrongKey, Fido.prove(otherKey, mine.copy(keyHandle = theirs.keyHandle), pin))
     }
 
     @Test
     fun aBadSignatureIsRefused() {
         val yubikey = SoftKey()
-        val key = Fido.enroll(yubikey, pin, now = 0).getOrThrow()
+        val key = Fido.create(yubikey, pin, now = 0).getOrThrow()
         yubikey.tamper = true
         assertEquals(KeyProof.WrongKey, Fido.prove(yubikey, key, pin))
-        // Nor can such a key be set: enrolling checks it answers for its credential.
-        assertTrue(Fido.enroll(SoftKey().apply { tamper = true }, pin, now = 0).isFailure)
     }
 
     @Test
     fun aTagIsNotAKey() {
-        val key = Fido.enroll(SoftKey(), pin, now = 0).getOrThrow()
+        val key = Fido.create(SoftKey(), pin, now = 0).getOrThrow()
         assertEquals(KeyProof.NotAKey, Fido.prove(NotAKey, key, pin))
         assertEquals(KeyProof.NotAKey, Fido.prove(NotAKey, key, null))
-        assertTrue(Fido.enroll(NotAKey, pin, now = 0).exceptionOrNull() is NotAKeyException)
+        assertTrue(Fido.create(NotAKey, pin, now = 0).exceptionOrNull() is NotAKeyException)
     }
 
     @Test
     fun longAnswersAreGathered() {
         val yubikey = SoftKey()
-        Fido.enroll(yubikey, pin, now = 0).getOrThrow()
+        Fido.create(yubikey, pin, now = 0).getOrThrow()
         assertTrue(0xC0 in yubikey.commands)
     }
 
     @Test
     fun aBrokenExchangeFailsRatherThanPasses() {
-        val key = Fido.enroll(SoftKey(), pin, now = 0).getOrThrow()
+        val key = Fido.create(SoftKey(), pin, now = 0).getOrThrow()
         val gone = ApduChannel { throw java.io.IOException("Tag was lost.") }
         assertTrue(Fido.prove(gone, key, pin) is KeyProof.Failed)
     }

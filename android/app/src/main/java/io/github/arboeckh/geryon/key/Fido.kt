@@ -111,11 +111,16 @@ object Fido {
 
     private val random = SecureRandom()
 
+    /** Where to say what is sent to the key and what it answers (never the PIN or any secret). */
+    @Volatile
+    var trace: ((String) -> Unit)? = null
+
     /**
-     * Makes a credential on the key held to the phone, behind its PIN, and checks the key answers
-     * for it with that PIN before it is kept.
+     * Makes a credential on the key held to the phone, behind its PIN. Don't keep it until [prove] has
+     * seen the key answer for it, on another tap: over NFC a YubiKey counts a tap as someone being
+     * there for one operation only, and refuses a second in the same tap (0x34).
      */
-    fun enroll(channel: ApduChannel, pin: String, now: Long): Result<HardwareKey> = runCatching {
+    fun create(channel: ApduChannel, pin: String, now: Long): Result<HardwareKey> = runCatching {
         if (!select(channel)) throw NotAKeyException()
         val session = pinSession(channel, pin)
         val clientData = randomBytes(32)
@@ -132,13 +137,7 @@ object Fido {
             ),
         )
         val credential = parseAttestedCredential(reply[2L] as? ByteArray ?: throw KeyException("The key's credential was malformed."))
-        val key = HardwareKey(credential.id.b64(), credential.publicKey.b64(), now)
-        // A PIN token is good for one command: FIDO 2.1 keys, such as a YubiKey 5, cancel it once it is
-        // used. So the check gets a token of its own.
-        if (assert(channel, key, pinSession(channel, pin)) != KeyProof.Verified) {
-            throw KeyException("The key made a credential but couldn't answer for it.")
-        }
-        key
+        HardwareKey(credential.id.b64(), credential.publicKey.b64(), now)
     }
 
     /** Asks the key held to the phone to prove, with its PIN, that it is [key]. No [pin] yet: [KeyProof.PinNeeded]. */
@@ -154,7 +153,11 @@ object Fido {
         } catch (e: KeyException) {
             KeyProof.Failed(e.message.orEmpty())
         } catch (e: CtapError) {
-            if (e.code == ERR_NO_CREDENTIALS) KeyProof.WrongKey else KeyProof.Failed(e.message.orEmpty())
+            when (e.code) {
+                ERR_NO_CREDENTIALS -> KeyProof.WrongKey
+                ERR_PIN_AUTH_BLOCKED -> KeyProof.Failed("Take the key away, then hold it to the phone again.")
+                else -> KeyProof.Failed(e.message.orEmpty())
+            }
         } catch (e: Exception) {
             KeyProof.Failed("Couldn't read the key (${e.message ?: e.javaClass.simpleName}). Hold it still and try again.")
         }
@@ -317,9 +320,13 @@ object Fido {
         if (r.sw != 0x9000) throw KeyException("The key didn't answer (%04X).".format(r.sw))
         if (r.body.isEmpty()) throw KeyException("The key's answer was empty.")
         val status = r.body[0].toInt() and 0xFF
+        val sub = (params?.get(2) as? Int)?.takeIf { command == CLIENT_PIN }?.let { "/$it" }.orEmpty()
+        trace?.invoke("ctap 0x%02X%s (%d bytes) -> status 0x%02X".format(command, sub, payload.size, status))
         if (status != 0) throw CtapError(status)
         if (r.body.size == 1) return emptyMap<Any, Any>()
-        return Cbor.decode(r.body, 1) as? Map<*, *> ?: throw KeyException("The key's answer was malformed.")
+        val answer = Cbor.decode(r.body, 1) as? Map<*, *> ?: throw KeyException("The key's answer was malformed.")
+        if (command == GET_INFO) trace?.invoke("getInfo versions=${answer[1L]} options=${answer[4L]} pinProtocols=${answer[6L]}")
+        return answer
     }
 
     /** Sends [apdu] and gathers an answer the key gives in pieces (61xx, then GET RESPONSE). */

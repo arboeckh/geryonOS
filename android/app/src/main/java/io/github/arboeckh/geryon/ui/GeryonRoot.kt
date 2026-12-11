@@ -106,6 +106,7 @@ fun GeryonRoot(model: AppModel) {
                         Screen.OpenWithKey -> KeyPurpose.Open
                         else -> KeyPurpose.Set
                     },
+                    confirming = top == Screen.SetKey && model.madeKey != null,
                     pin = model.keyPin,
                     onPin = { model.keyPin = it },
                     nfcStatus = model.nfcStatus,

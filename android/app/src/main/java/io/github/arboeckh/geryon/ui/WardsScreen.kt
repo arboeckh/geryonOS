@@ -264,6 +264,8 @@ enum class KeyPurpose { Set, Release, Open }
 @Composable
 fun HardwareKeyScreen(
     purpose: KeyPurpose,
+    /** Setting: the first tap made the credential, and the key is to be held once more to check it. */
+    confirming: Boolean,
     pin: String,
     onPin: (String) -> Unit,
     nfcStatus: NfcStatus,
@@ -275,10 +277,15 @@ fun HardwareKeyScreen(
 ) {
     HoldToPhoneScreen(
         title = "Hardware key",
-        prompt = if (purpose == KeyPurpose.Open) "Hold the key to the phone again" else "Hold the key to the back of the phone",
+        prompt = when {
+            confirming -> "Hold the key to the phone once more"
+            purpose == KeyPurpose.Open -> "Hold the key to the phone again"
+            else -> "Hold the key to the back of the phone"
+        },
         doneHeading = if (purpose == KeyPurpose.Release) "The key is released." else "The key is set.",
         about = when (purpose) {
             KeyPurpose.Set -> if (done) "Only this key, with its PIN, opens the way down now."
+            else if (confirming) "To see it answer with its PIN. Only then is it set."
             else "Type its PIN first. From then on only this key, with its PIN, opens the way down, not the unlock tag, and only it can undo that."
             KeyPurpose.Release -> if (done) "The unlock tag opens the way down again."
             else "Type its PIN first. Only the key that was set, with its PIN, can stop it being needed."
@@ -290,7 +297,8 @@ fun HardwareKeyScreen(
         onOpenNfcSettings = onOpenNfcSettings,
         onBack = onBack,
         modifier = modifier,
-        below = if (done) null else ({ PinField(pin, onPin) }),
+        // While checking, the PIN typed for the first tap is still there; ask again only if it was spent.
+        below = if (done || (confirming && pin.isNotEmpty())) null else ({ PinField(pin, onPin) }),
     )
 }
 
@@ -434,6 +442,6 @@ private fun WriteTagPreview() {
 @Composable
 private fun HardwareKeyPreview() {
     DaybreakTheme {
-        HardwareKeyScreen(KeyPurpose.Set, pin = "", onPin = {}, NfcStatus.Ready, done = false, error = null, onOpenNfcSettings = {}, onBack = {})
+        HardwareKeyScreen(KeyPurpose.Set, confirming = false, pin = "", onPin = {}, NfcStatus.Ready, done = false, error = null, onOpenNfcSettings = {}, onBack = {})
     }
 }
