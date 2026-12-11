@@ -87,4 +87,12 @@ Credits: [IM Fell English](https://github.com/google/fonts/tree/main/ofl/imfelle
 
 Hold the phone to the unlock tag, turn down to the circle where an app is held, tap it, say the Jesus Prayer aloud, and it opens for the chosen time. Tapping a risen icon there locks it again. The second tier opens with no tag: draw a cross at its threshold, down and then across.
 
+### The hardware key (optional)
+
+Under **Wards → Tags → Hardware key** you can set a security key that speaks FIDO U2F over NFC, such as a YubiKey 5 NFC. Once it is set, the unlock tag no longer opens the way down: only the key does, held to the phone while geryon is open. The requirement can't be switched off from the app: **Release** asks for the same key again, and nothing else will do. Setting a key while one is set is refused too, so the requirement can't be moved to another key.
+
+It is checked by challenge and signature, not by the key's NFC id, which anything can copy (`key/U2f.kt`). Setting the key makes a U2F credential on it; each tap after that sends a fresh random challenge, and the key signs it with that credential's private key, which never leaves the key. The phone keeps only the key handle and public key, in the app's own files (`key/HardwareKeyStore.kt`). Clearing geryon's data or uninstalling it forgets the key, as it forgets everything else.
+
+The key's own NFC record opens Yubico's website, not geryon, so with geryon closed a tap of the key goes to the browser. Open geryon (or press Home, when it is the home screen) and tap the key there.
+
 Speech is recognised on the phone by [Vosk](https://alphacephei.com/vosk/) (`prayer/`), so it works offline, also on GrapheneOS without Google services. The first build downloads the model (`vosk-model-small-en-us-0.15`, 41 MB, Apache 2.0, checksum-pinned in `app/build.gradle.kts`) and bundles it in the APK.

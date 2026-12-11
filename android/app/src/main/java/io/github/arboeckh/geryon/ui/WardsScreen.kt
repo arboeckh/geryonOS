@@ -73,6 +73,9 @@ fun WardsScreen(
     onOpenNfcSettings: () -> Unit,
     onResume: () -> Unit,
     onWrite: (String) -> Unit,
+    keySet: Boolean,
+    onSetKey: () -> Unit,
+    onReleaseKey: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -135,6 +138,23 @@ fun WardsScreen(
         Card {
             Entry("Unlock tag", "Opens the way down, to raise one app by the prayer.", standing = null, action = "Write", onAction = { onWrite(Defaults.GRANT_TAG_ID) })
             Entry("Restore tag", "Casts everything down and locks it again.", standing = null, action = "Write", onAction = { onWrite(Defaults.RESTORE_TAG_ID) })
+            if (keySet) {
+                Entry(
+                    "Hardware key",
+                    "Set. Only it opens the way down, not the unlock tag, and only it can stop being needed.",
+                    standing = true,
+                    action = "Release",
+                    onAction = onReleaseKey,
+                )
+            } else {
+                Entry(
+                    "Hardware key",
+                    "Optional. A security key such as a YubiKey that, once set, opens the way down in place of the unlock tag.",
+                    standing = null,
+                    action = "Set",
+                    onAction = onSetKey,
+                )
+            }
         }
         Text(
             "Any NFC tag will do. Writing one replaces whatever it held.",
@@ -204,12 +224,76 @@ fun WriteTagScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    HoldToPhoneScreen(
+        title = tagName.replaceFirstChar { it.uppercase() },
+        prompt = "Hold a tag to the back of the phone",
+        doneHeading = "It is written.",
+        about = if (written) "This is now the $tagName." else "It becomes the $tagName. Whatever it held is replaced.",
+        nfcStatus = nfcStatus,
+        done = written,
+        error = error,
+        onOpenNfcSettings = onOpenNfcSettings,
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Waiting for a hardware key to be held to the phone: to make it the one needed ([releasing] false),
+ * or, once it is, to stop needing it. Only the key that was set can do the second.
+ */
+@Composable
+fun HardwareKeyScreen(
+    releasing: Boolean,
+    nfcStatus: NfcStatus,
+    done: Boolean,
+    error: String?,
+    onOpenNfcSettings: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    HoldToPhoneScreen(
+        title = "Hardware key",
+        prompt = "Hold the key to the back of the phone",
+        doneHeading = if (releasing) "The key is released." else "The key is set.",
+        about = when {
+            releasing && done -> "The unlock tag opens the way down again."
+            releasing -> "Only the key that was set can stop it being needed."
+            done -> "Only this key opens the way down now."
+            else -> "From then on only this key opens the way down, not the unlock tag. Only this key can undo that, so keep it safe."
+        },
+        nfcStatus = nfcStatus,
+        done = done,
+        error = error,
+        onOpenNfcSettings = onOpenNfcSettings,
+        onBack = onBack,
+        modifier = modifier,
+    )
+}
+
+/**
+ * Waiting for something to be held to the phone, with rings going out from it; once it is [done]
+ * the cross lights and the page goes back by itself.
+ */
+@Composable
+private fun HoldToPhoneScreen(
+    title: String,
+    prompt: String,
+    doneHeading: String,
+    about: String,
+    nfcStatus: NfcStatus,
+    done: Boolean,
+    error: String?,
+    onOpenNfcSettings: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val type = MaterialTheme.typography
     val view = LocalView.current
     val elapsed by rememberElapsed()
-    val lit by animateFloatAsState(if (written) 1f else 0f, tween(600), label = "lit")
-    LaunchedEffect(written) {
-        if (!written) return@LaunchedEffect
+    val lit by animateFloatAsState(if (done) 1f else 0f, tween(600), label = "lit")
+    LaunchedEffect(done) {
+        if (!done) return@LaunchedEffect
         view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
         delay(1_700)
         onBack()
@@ -219,7 +303,7 @@ fun WriteTagScreen(
         modifier.fillMaxSize().background(Daybreak.Morning).safeDrawingPadding().padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        PageHead(tagName.replaceFirstChar { it.uppercase() }, onBack)
+        PageHead(title, onBack)
         Spacer(Modifier.weight(1f))
         Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
@@ -240,8 +324,8 @@ fun WriteTagScreen(
         Spacer(Modifier.height(28.dp))
         Text(
             when {
-                written -> "It is written."
-                nfcStatus == NfcStatus.Ready -> "Hold a tag to the back of the phone"
+                done -> doneHeading
+                nfcStatus == NfcStatus.Ready -> prompt
                 nfcStatus == NfcStatus.Off -> "NFC is turned off"
                 else -> "This phone has no NFC"
             },
@@ -251,7 +335,7 @@ fun WriteTagScreen(
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            error ?: if (written) "This is now the $tagName." else "It becomes the $tagName. Whatever it held is replaced.",
+            error ?: about,
             style = type.bodyMedium,
             color = if (error != null) Daybreak.Alarm else Daybreak.Muted,
             textAlign = TextAlign.Center,
@@ -273,7 +357,9 @@ private fun WardsPreview() {
             paused = false,
             isHome = false,
             lockScreenSet = false,
-            onMakeHome = {}, onSetLockScreen = {}, onSetUp = {}, onFix = {}, onOpenNfcSettings = {}, onResume = {}, onWrite = {}, onBack = {},
+            keySet = false,
+            onMakeHome = {}, onSetLockScreen = {}, onSetUp = {}, onFix = {}, onOpenNfcSettings = {}, onResume = {}, onWrite = {},
+            onSetKey = {}, onReleaseKey = {}, onBack = {},
         )
     }
 }
@@ -282,4 +368,10 @@ private fun WardsPreview() {
 @Composable
 private fun WriteTagPreview() {
     DaybreakTheme { WriteTagScreen("unlock tag", NfcStatus.Ready, written = false, error = null, onOpenNfcSettings = {}, onBack = {}) }
+}
+
+@Preview(heightDp = 760)
+@Composable
+private fun HardwareKeyPreview() {
+    DaybreakTheme { HardwareKeyScreen(releasing = false, NfcStatus.Ready, done = false, error = null, onOpenNfcSettings = {}, onBack = {}) }
 }

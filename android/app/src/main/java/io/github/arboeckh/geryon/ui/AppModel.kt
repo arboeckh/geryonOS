@@ -8,8 +8,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import io.github.arboeckh.geryon.block.BlockRepository
+import io.github.arboeckh.geryon.block.Defaults
 import io.github.arboeckh.geryon.block.ScanOutcome
 import io.github.arboeckh.geryon.block.TagAction
+import io.github.arboeckh.geryon.key.HardwareKey
+import io.github.arboeckh.geryon.key.HardwareKeyStore
+import io.github.arboeckh.geryon.key.KeyProof
+import io.github.arboeckh.geryon.key.NotAKeyException
 import io.github.arboeckh.geryon.nfc.TagScan
 
 enum class NfcStatus { Unavailable, Off, Ready }
@@ -30,6 +35,12 @@ sealed interface Screen {
 
     /** Waiting for a tag to be held to the phone, to make it the tag with id [tagId]. */
     data class WriteTag(val tagId: String) : Screen
+
+    /** Waiting for a hardware key to be held to the phone, to make it the one that is needed. */
+    data object SetKey : Screen
+
+    /** Waiting for the hardware key that was set to be held to the phone, to stop needing it. */
+    data object ReleaseKey : Screen
 }
 
 class Navigator {
@@ -119,6 +130,17 @@ class AppModel : ViewModel() {
     /** The id the next tag held to the phone should be given, while the write screen is up. */
     val writing: String? get() = (nav.top as? Screen.WriteTag)?.tagId?.takeUnless { written }
 
+    /** On a hardware key screen: the key was set, or released. */
+    var keyDone by mutableStateOf(false)
+        private set
+
+    /** On a hardware key screen: why the last try failed. */
+    var keyError by mutableStateOf<String?>(null)
+        private set
+
+    /** Whether the next thing held to the phone should be made the hardware key. */
+    val settingKey: Boolean get() = nav.top == Screen.SetKey && !keyDone
+
     fun onResumed() {
         resumeCount++
     }
@@ -171,14 +193,83 @@ class AppModel : ViewModel() {
         nav.push(Screen.WriteTag(tagId))
     }
 
-    /** A tag was read, either in the foreground or because it launched the app. Main thread. */
-    fun onTagRead(scan: TagScan, blocks: BlockRepository) {
+    fun startSettingKey() = openKeyScreen(Screen.SetKey)
+
+    fun startReleasingKey() = openKeyScreen(Screen.ReleaseKey)
+
+    private fun openKeyScreen(screen: Screen) {
+        keyDone = false
+        keyError = null
+        nav.push(screen)
+    }
+
+    /**
+     * A tag was read, either in the foreground or because it launched the app. While a hardware key
+     * is set ([keyRequired]) the unlock tag doesn't open the way down. Main thread.
+     */
+    fun onTagRead(scan: TagScan, blocks: BlockRepository, keyRequired: Boolean) {
+        if (nav.top == Screen.ReleaseKey && !keyDone) {
+            keyError = "That is not the hardware key."
+            return
+        }
         val id = scan.geryonId
         if (id == null) {
             report("That is not a geryon tag.")
             return
         }
-        when (val outcome = blocks.onTagScanned(id)) {
+        val outcome = blocks.onTagScanned(id)
+        if (outcome is ScanOutcome.PickGrant && keyRequired) {
+            report("The unlock tag is not enough now. Hold the hardware key to the phone.")
+            return
+        }
+        onOutcome(outcome)
+    }
+
+    /**
+     * Something that may be a security key was held to the phone while one is set, and answered
+     * [proof]. The key opens the way down as the unlock tag would, or, on the release screen, stops
+     * being needed. Main thread.
+     */
+    fun onKeyProof(proof: KeyProof, keys: HardwareKeyStore, blocks: BlockRepository) {
+        if (nav.top == Screen.ReleaseKey) {
+            if (keyDone) return
+            when (proof) {
+                KeyProof.Verified -> {
+                    keys.release(proof)
+                    keyError = null
+                    keyDone = true
+                }
+                else -> keyError = proof.complaint()
+            }
+            return
+        }
+        when (proof) {
+            KeyProof.Verified -> onOutcome(blocks.onTagScanned(Defaults.GRANT_TAG_ID))
+            else -> report(proof.complaint())
+        }
+    }
+
+    /** A hardware key was held to the phone on the set-key screen, and made the one needed (or not). Main thread. */
+    fun onKeySet(result: Result<HardwareKey>, keys: HardwareKeyStore) {
+        if (nav.top != Screen.SetKey || keyDone) return
+        result.mapCatching { keys.set(it) }.onSuccess {
+            keyError = null
+            keyDone = true
+        }.onFailure {
+            keyError = if (it is NotAKeyException) it.message
+            else "Couldn't set the key: ${it.message ?: it.javaClass.simpleName} Hold it still and try again."
+        }
+    }
+
+    private fun KeyProof.complaint(): String = when (this) {
+        KeyProof.Verified -> ""
+        KeyProof.WrongKey -> "That is not the hardware key that was set."
+        KeyProof.NotAKey -> "That is not the hardware key."
+        is KeyProof.Failed -> "Couldn't read the key: $reason Hold it still and try again."
+    }
+
+    private fun onOutcome(outcome: ScanOutcome) {
+        when (outcome) {
             is ScanOutcome.Unbound -> report("That tag does nothing yet. Write it again under Wards & tags.")
             is ScanOutcome.Applied -> {
                 // Restoring the block also puts away an unlock tag's offer.

@@ -97,6 +97,16 @@ fun GeryonRoot(model: AppModel) {
                     onBack = { nav.back() },
                 )
             }
+            Screen.SetKey, Screen.ReleaseKey -> DaybreakTheme {
+                HardwareKeyScreen(
+                    releasing = top == Screen.ReleaseKey,
+                    nfcStatus = model.nfcStatus,
+                    done = model.keyDone,
+                    error = model.keyError,
+                    onOpenNfcSettings = { openNfcSettings(context) },
+                    onBack = { nav.back() },
+                )
+            }
         }
     }
 
@@ -252,6 +262,7 @@ private fun WardsRoute(model: AppModel) {
     val blocks = context.geryon.blocks
     val state by blocks.state.collectAsState()
     val config by blocks.config.collectAsState()
+    val key by context.geryon.hardwareKey.key.collectAsState()
     val enforcers = context.geryon.enforcers
     val askForHome = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         model.isHomeApp = isHomeApp(context)
@@ -280,6 +291,9 @@ private fun WardsRoute(model: AppModel) {
             Defaults.presetBindings.firstOrNull { it.tagId == tagId }?.let(blocks::bindTag)
             model.startWriting(tagId)
         },
+        keySet = key != null,
+        onSetKey = model::startSettingKey,
+        onReleaseKey = model::startReleasingKey,
         onBack = { model.nav.back() },
     )
 }
