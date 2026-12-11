@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One of geryon's own symbols: fine lines on a grid of 24, tinted wherever it is used.
+/// One of geryon's own symbols: simple fine lines on a grid of 24, tinted wherever it is used.
 struct Glyph {
     let path: Path
 
@@ -12,7 +12,7 @@ struct Glyph {
     }
 }
 
-/// A glyph stroked at `size` points, as Android draws them: round ends, a line of 1.35 in 24.
+/// A glyph stroked at `size` points, as Android draws them: round ends, a line of 1.5 in 24.
 struct GlyphView: View {
     var glyph: Glyph
     var size: CGFloat
@@ -22,7 +22,7 @@ struct GlyphView: View {
         Canvas { context, _ in
             var c = context
             c.scaleBy(x: size / 24, y: size / 24)
-            c.stroke(glyph.path, with: .color(color), style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round))
+            c.stroke(glyph.path, with: .color(color), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
@@ -30,54 +30,26 @@ struct GlyphView: View {
 }
 
 enum Glyphs {
-    // What a phone is for.
-    static let phone = Glyph("M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2")
-    static let messages = Glyph("M4 5h16v11H9l-5 4z", "M8 9h8M8 12h5")
-    static let calendar = Glyph("M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", "M4 10h16M8 3v4M16 3v4")
-    static let camera = Glyph("M4 8h3l2-3h6l2 3h3v11H4z", circle(12, 13, 3.5))
-    static let photos = Glyph("M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", "M4 17l5-5 4 4 3-3 4 4", circle(15, 9, 1.5))
-    static let maps = Glyph("M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z", circle(12, 9.5, 2.5))
-    static let contacts = Glyph(circle(9, 8, 3.5), "M3 20c0-4 2.5-6 6-6s6 2 6 6M16 5a3.5 3.5 0 0 1 0 7M18 15c2 1 3 2.5 3 5")
-    static let clock = Glyph(circle(12, 12, 8.5), "M12 7v5l3.5 2")
-    static let calculator = Glyph("M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z", "M8 7h8M8.5 12h.1M12 12h.1M15.5 12h.1M8.5 16h.1M12 16h.1M15.5 16h.1")
-    static let settings = Glyph(circle(12, 12, 3), "M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1")
-
-    // Errands.
-    static let mail = Glyph("M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M3 7l9 7 9-7")
-    static let store = Glyph("M5 8h14l-1 12H6z", "M9 8a3 3 0 0 1 6 0M10.5 11.5l4 2.5-4 2.5z")
-    static let browser = Glyph(circle(12, 12, 8.5), "M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17")
-    // iPhone's other errands, cut to match.
-    static let notes = Glyph("M6 3h12v18H6z", "M9 8h6M9 12h6M9 16h3.5")
-    static let music = Glyph("M9 18V6l11-2v12", circle(6.5, 18, 2.5), circle(17.5, 16, 2.5))
-    static let files = Glyph("M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z")
-
-    // The three at home.
-    static let candle = Glyph("M9 11h6v10H9zM7 21h10", "M12 8c-2 0-2.5-2.2 0-6 2.5 3.8 2 6 0 6z")
-    static let father = Glyph(dotted(12, 9, 7, 12), circle(12, 9, 3.2), "M6 21c0-4.5 2.5-7 6-7s6 2.5 6 7", "M9.8 11c.4 3 1.4 4.5 2.2 5 .8-.5 1.8-2 2.2-5")
-    static let bible = Glyph("M6 3h13v18H7a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1zM5 19a2 2 0 0 1 2-2h12", "M12 6v8M9 9h6")
+    // The three places at home.
+    static let candle = Glyph("M10 11h4v8.5h-4z", "M12 8.6c-1.3 0-1.7-1.4 0-4 1.7 2.6 1.3 4 0 4zM8 19.5h8")
+    static let father = Glyph(circle(12, 8.8, 2.4), circle(12, 8.6, 4.7), "M6.5 19.5c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5")
+    static let bible = Glyph("M6.5 5.5A1.5 1.5 0 0 1 8 4h10v14H8a1.5 1.5 0 0 0-1.5 1.5z", "M6.5 19.5A1.5 1.5 0 0 0 8 21h10M12 7.5v6M9.8 9.6h4.4")
 
     // The page's own.
-    static let down = Glyph("M6 9l6 6 6-6")
-    static let close = Glyph("M6 6l12 12M18 6L6 18")
-    static let back = Glyph("M20 12H5M11 6l-6 6 6 6")
-    static let search = Glyph(circle(10.5, 10.5, 6), "M15 15l5 5")
-    static let wards = Glyph("M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z")
-    static let microphone = Glyph("M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z", "M5 11a7 7 0 0 0 14 0M12 18v3")
+    static let down = Glyph("M8 10.5l4 4 4-4")
+    static let close = Glyph("M7 7l10 10M17 7L7 17")
+    static let back = Glyph("M19 12H5.5M11 6.5L5.5 12l5.5 5.5")
+    static let search = Glyph(circle(11, 11, 6), "M15.5 15.5l4 4")
+    static let wards = Glyph("M12 4l6 2.5V11c0 4.2-2.6 7.2-6 8.5-3.4-1.3-6-4.3-6-8.5V6.5z")
+    static let microphone = Glyph("M12 4a2.5 2.5 0 0 1 2.5 2.5V11a2.5 2.5 0 0 1-5 0V6.5A2.5 2.5 0 0 1 12 4z", "M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20")
     /// A tag giving off its signal: the iPhone only reads one when asked.
     static let tag = Glyph(circle(6, 12, 1.2), "M10 8.5a5 5 0 0 1 0 7M13 6a8.5 8.5 0 0 1 0 12M16 3.5a12 12 0 0 1 0 17")
+    /// A key: the hardware key that, once set, opens the way down in place of the unlock tag.
+    static let key = Glyph(circle(8, 12, 3.5), "M11.5 12H20M17 12v3M20 12v2.5")
 }
 
 private func circle(_ x: Double, _ y: Double, _ r: Double) -> String {
     "M\(x - r) \(y)a\(r) \(r) 0 1 0 \(r * 2) 0a\(r) \(r) 0 1 0 \(-r * 2) 0z"
-}
-
-/// A circle broken into `dashes` short strokes: a halo.
-private func dotted(_ x: Double, _ y: Double, _ r: Double, _ dashes: Int) -> String {
-    (0..<dashes).map { i in
-        let step = 2 * Double.pi / Double(dashes)
-        let a = Double(i) * step, b = a + step * 0.22
-        return "M\(x + r * cos(a)) \(y + r * sin(a))A\(r) \(r) 0 0 1 \(x + r * cos(b)) \(y + r * sin(b))"
-    }.joined()
 }
 
 /// Just enough of SVG's path syntax for the glyphs: M L H V C S A Z, absolute and relative.

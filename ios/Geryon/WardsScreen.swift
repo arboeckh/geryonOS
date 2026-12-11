@@ -48,6 +48,10 @@ struct WardsScreen: View {
                     TagRow(name: "Restore tag", about: "Casts everything down again", written: model.writtenTags.contains(Defaults.restoreTagId)) {
                         model.startWriting(Defaults.restoreTagId)
                     }
+                    Divider().padding(.leading, 18)
+                    KeyRow(set: model.keySet) {
+                        if model.keySet { model.startReleasingKey() } else { model.startSettingKey() }
+                    }
                 }
                 Note(text: model.nfcAvailable
                     ? "Any NFC tag will do. Writing one replaces whatever it held, and the same tag works on Android."
@@ -78,6 +82,10 @@ struct WardsScreen: View {
                     ) { Task { await model.raiseDNS() } }
                 }
 
+                Heading(text: "Lock screen")
+                DayCard { LockScreenEntry() }
+                Note(text: "iOS doesn't let an app set the wallpaper. Save the picture, then open it in Photos and choose Share › Use as Wallpaper.")
+
                 QuietDayButton(title: "Go through setup again") { model.setUpAgain() }
                     .padding(.top, 18)
                     .padding(.bottom, 24)
@@ -85,6 +93,45 @@ struct WardsScreen: View {
             .padding(.horizontal, 20)
         }
         .background(Daybreak.morning.ignoresSafeArea())
+    }
+}
+
+/// The hardware key's line in the tags card, shaped like a tag's: optional until set, then only
+/// the key itself can release it.
+private struct KeyRow: View {
+    var set: Bool
+    var onAction: () -> Void
+
+    var body: some View {
+        Button(action: onAction) {
+            HStack(spacing: 14) {
+                GlyphView(glyph: Glyphs.key, size: 24, color: Daybreak.bronze)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Hardware key").font(DayType.title).foregroundStyle(Daybreak.ink)
+                    Text(set
+                        ? "Set. Only it, with its PIN, opens the way down, not the unlock tag, and only it can stop being needed."
+                        : "Optional. A security key with a PIN, such as a YubiKey, that once set opens the way down in place of the unlock tag.")
+                        .font(DayType.small).foregroundStyle(Daybreak.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if set {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(Daybreak.gold)
+                            Text("Set").font(DayType.label).foregroundStyle(Daybreak.muted)
+                        }
+                        Text("Release").font(DayType.label).foregroundStyle(Daybreak.bronze)
+                    }
+                } else {
+                    Text("Set").font(DayType.label).foregroundStyle(Daybreak.bronze)
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 14)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(set ? "Set. Release it with the key" : "Set a key")
     }
 }
 
@@ -154,6 +201,49 @@ private struct Entry: View {
     }
 }
 
+/// The stone and the cross for the lock screen: a small copy of the picture, and a way to save it.
+private struct LockScreenEntry: View {
+    @State private var picture: UIImage?
+
+    var body: some View {
+        Group {
+            if let picture {
+                let image = Image(uiImage: picture)
+                ShareLink(item: image, preview: SharePreview("The stone and the cross", image: image)) {
+                    row(thumbnail: image)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Save the picture")
+            } else {
+                row(thumbnail: nil)
+            }
+        }
+        .task { if picture == nil { picture = LockScreenPicture.render() } }
+    }
+
+    private func row(thumbnail: Image?) -> some View {
+        HStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Daybreak.page)
+                thumbnail?.resizable().scaledToFit()
+            }
+            .frame(width: 38, height: 82)
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Daybreak.hairline, lineWidth: 1))
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Stone and the cross").font(DayType.title).foregroundStyle(Daybreak.ink)
+                Text("As at home, the size of this screen.").font(DayType.small).foregroundStyle(Daybreak.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text("Save").font(DayType.label).foregroundStyle(Daybreak.bronze)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
+    }
+}
+
 /// What is held below, worst last: the order is the way down, so dragging one lower puts it in
 /// a deeper circle, and the wheel has further to turn to reach it. Picking is done in Screen
 /// Time's own list, all at once.
@@ -185,7 +275,7 @@ struct HeldScreen: View {
                         }
                     }
                     .padding(.vertical, 4)
-                    .listRowBackground(Color.white)
+                    .listRowBackground(Daybreak.card)
                 }
                 .onMove { model.reorder(from: $0, to: $1) }
             }
@@ -253,7 +343,7 @@ struct WriteTagScreen: View {
                         }
                     }
                 }
-                SunCross(disc: 84 + 36 * lit, light: .day)
+                Cross(disc: 84 + 36 * lit)
             }
             .frame(width: 260, height: 260)
             Spacer().frame(height: 28)
