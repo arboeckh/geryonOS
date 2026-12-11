@@ -87,4 +87,14 @@ Credits: [IM Fell English](https://github.com/google/fonts/tree/main/ofl/imfelle
 
 Hold the phone to the unlock tag, turn down to the circle where an app is held, tap it, say the Jesus Prayer aloud, and it opens for the chosen time. Tapping a risen icon there locks it again. The second tier opens with no tag: draw a cross at its threshold, down and then across.
 
+### The hardware key (optional)
+
+Under **Wards → Tags → Hardware key** you can set a FIDO2 security key with NFC and a PIN, such as a YubiKey 5 NFC. Once it is set, the unlock tag no longer opens the way down. Only the key does, and only with its PIN: hold the key to the phone while geryon is open, type its PIN, and hold it there again. Someone who has the key but not the PIN gets nowhere, and after eight wrong PINs the key blocks itself. The requirement can't be switched off from the app: **Release** asks for the same key and its PIN again, and nothing else will do. Setting a key while one is set is refused too, so the requirement can't be moved to another key.
+
+The key needs a PIN before it can be set. Give it one in the Yubico Authenticator app (or `ykman fido access change-pin`). Setting it takes two taps: the first makes the credential, the second checks the key answers for it with its PIN, and only then is it kept. Over NFC a YubiKey counts a tap as someone being there for one operation only.
+
+It is checked by challenge and signature, not by the key's NFC id, which anything can copy (`key/Fido.kt`, CTAP2 over NFC). Setting the key makes a FIDO credential on it. Each time after that the PIN typed is sealed and sent to the key, which checks it itself. Then the key signs a fresh random challenge with the credential's private key, which never leaves the key, and marks the signed data to say it checked the PIN. geryon accepts nothing without that mark. The phone keeps only the credential id and public key, in the app's own files (`key/HardwareKeyStore.kt`), and never keeps the PIN. Clearing geryon's data or uninstalling it forgets the key, as it forgets everything else.
+
+The key's own NFC record opens Yubico's website, not geryon, so with geryon closed a tap of the key goes to the browser. Open geryon (or press Home, when it is the home screen) and tap the key there.
+
 Speech is recognised on the phone by [Vosk](https://alphacephei.com/vosk/) (`prayer/`), so it works offline, also on GrapheneOS without Google services. The first build downloads the model (`vosk-model-small-en-us-0.15`, 41 MB, Apache 2.0, checksum-pinned in `app/build.gradle.kts`) and bundles it in the APK.

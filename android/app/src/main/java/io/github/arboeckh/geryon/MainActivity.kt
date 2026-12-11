@@ -10,6 +10,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.content.IntentCompat
+import io.github.arboeckh.geryon.key.KeyProof
+import io.github.arboeckh.geryon.key.createKey
+import io.github.arboeckh.geryon.key.proveKey
 import io.github.arboeckh.geryon.nfc.TagScan
 import io.github.arboeckh.geryon.nfc.firstUri
 import io.github.arboeckh.geryon.nfc.geryonIdFrom
@@ -85,22 +88,49 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
             uri = uri?.toString(),
             source = TagScan.Source.LaunchedApp,
         )
-        model.onTagRead(scan, geryon.blocks)
+        model.onTagRead(scan, geryon.blocks, geryon.hardwareKey.isSet)
     }
 
     /**
      * Called on a binder thread for every tag tapped while the app is in the foreground.
      * While the write screen is open the tag is given that screen's id, whatever it held before
-     * (the tag is only connected during this callback, so the write has to happen here).
+     * (the tag is only connected during this callback, so the write has to happen here). The same
+     * goes for talking to a hardware key: making it the key on the set-key screen, and, while one
+     * is set, asking anything that isn't a geryon tag to prove it is that key, with the PIN typed.
      */
     override fun onTagDiscovered(tag: Tag) {
         val id = model.writing
-        if (id != null) {
-            val result = writeGeryonTag(tag, packageName, id)
-            runOnUiThread { model.onTagWritten(result) }
-        } else {
-            val scan = readTag(tag)
-            runOnUiThread { model.onTagRead(scan, geryon.blocks) }
+        val keys = geryon.hardwareKey
+        val key = keys.key.value
+        when {
+            id != null -> {
+                val result = writeGeryonTag(tag, packageName, id)
+                runOnUiThread { model.onTagWritten(result) }
+            }
+            model.settingKey -> {
+                // First tap: make the credential. Second tap: see the key answer for it with its PIN.
+                val pin = model.keyPin
+                val made = model.madeKey
+                when {
+                    model.pinProblem() != null -> runOnUiThread { model.onKeyWithoutPin() }
+                    made == null -> {
+                        val result = createKey(tag, pin)
+                        runOnUiThread { model.onKeyMade(result) }
+                    }
+                    else -> {
+                        val proof = proveKey(tag, made, pin)
+                        runOnUiThread { model.onMadeKeyProof(proof, keys) }
+                    }
+                }
+            }
+            else -> {
+                val scan = readTag(tag)
+                val proof = if (key != null && scan.geryonId == null) proveKey(tag, key, model.pinForKey) else KeyProof.NotAKey
+                runOnUiThread {
+                    if (proof == KeyProof.NotAKey) model.onTagRead(scan, geryon.blocks, keys.isSet)
+                    else model.onKeyProof(proof, keys, geryon.blocks)
+                }
+            }
         }
     }
 

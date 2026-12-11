@@ -17,6 +17,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -93,6 +94,24 @@ fun GeryonRoot(model: AppModel) {
                     nfcStatus = model.nfcStatus,
                     written = model.written,
                     error = model.writeError,
+                    onOpenNfcSettings = { openNfcSettings(context) },
+                    onBack = { nav.back() },
+                )
+            }
+            Screen.SetKey, Screen.ReleaseKey, Screen.OpenWithKey -> DaybreakTheme {
+                DisposableEffect(Unit) { onDispose { model.leftKeyScreen() } }
+                HardwareKeyScreen(
+                    purpose = when (top) {
+                        Screen.ReleaseKey -> KeyPurpose.Release
+                        Screen.OpenWithKey -> KeyPurpose.Open
+                        else -> KeyPurpose.Set
+                    },
+                    confirming = top == Screen.SetKey && model.madeKey != null,
+                    pin = model.keyPin,
+                    onPin = { model.keyPin = it },
+                    nfcStatus = model.nfcStatus,
+                    done = model.keyDone,
+                    error = model.keyError,
                     onOpenNfcSettings = { openNfcSettings(context) },
                     onBack = { nav.back() },
                 )
@@ -252,6 +271,7 @@ private fun WardsRoute(model: AppModel) {
     val blocks = context.geryon.blocks
     val state by blocks.state.collectAsState()
     val config by blocks.config.collectAsState()
+    val key by context.geryon.hardwareKey.key.collectAsState()
     val enforcers = context.geryon.enforcers
     val askForHome = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         model.isHomeApp = isHomeApp(context)
@@ -280,6 +300,9 @@ private fun WardsRoute(model: AppModel) {
             Defaults.presetBindings.firstOrNull { it.tagId == tagId }?.let(blocks::bindTag)
             model.startWriting(tagId)
         },
+        keySet = key != null,
+        onSetKey = model::startSettingKey,
+        onReleaseKey = model::startReleasingKey,
         onBack = { model.nav.back() },
     )
 }
