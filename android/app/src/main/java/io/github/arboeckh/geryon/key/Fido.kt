@@ -133,7 +133,11 @@ object Fido {
         )
         val credential = parseAttestedCredential(reply[2L] as? ByteArray ?: throw KeyException("The key's credential was malformed."))
         val key = HardwareKey(credential.id.b64(), credential.publicKey.b64(), now)
-        if (assert(channel, key, session) != KeyProof.Verified) throw KeyException("The key made a credential but couldn't answer for it.")
+        // A PIN token is good for one command: FIDO 2.1 keys, such as a YubiKey 5, cancel it once it is
+        // used. So the check gets a token of its own.
+        if (assert(channel, key, pinSession(channel, pin)) != KeyProof.Verified) {
+            throw KeyException("The key made a credential but couldn't answer for it.")
+        }
         key
     }
 

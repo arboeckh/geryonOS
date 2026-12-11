@@ -17,7 +17,8 @@ import org.junit.Test
 /**
  * A FIDO2 security key in software that speaks CTAP2 over ISO 7816 the way a YubiKey does over NFC:
  * it takes long commands in chained pieces, answers in 256-byte pieces (61xx then GET RESPONSE),
- * checks its own PIN (counting tries down) and only signs for credentials it made.
+ * checks its own PIN (counting tries down), cancels a PIN token once it has been used for a command,
+ * as FIDO 2.1 keys do, and only signs for credentials it made.
  */
 private class SoftKey(
     var pin: String? = "123456",
@@ -34,7 +35,8 @@ private class SoftKey(
 
     private val credentials = mutableMapOf<String, KeyPair>()
     private val agreement = generate()
-    private var token = ByteArray(32).also(SecureRandom()::nextBytes)
+    /** The PIN token handed out last, until a command uses it up. */
+    private var token: ByteArray? = null
     private var pending = ByteArray(0)
     private var chained = ByteArrayOutputStream()
     private var selected = false
@@ -103,7 +105,8 @@ private class SoftKey(
                     return byteArrayOf((if (retries == 0) Fido.ERR_PIN_BLOCKED else Fido.ERR_PIN_INVALID).toByte())
                 }
                 retries = 8
-                token = ByteArray(32).also(SecureRandom()::nextBytes)
+                val token = ByteArray(32).also(SecureRandom()::nextBytes)
+                this.token = token
                 val tokenEnc = if (protocol == 1) Fido.aes(Cipher.ENCRYPT_MODE, shared, ByteArray(16), token)
                 else ByteArray(16).let { iv -> iv + Fido.aes(Cipher.ENCRYPT_MODE, shared.copyOfRange(32, 64), iv, token) }
                 ok(mapOf(2 to tokenEnc))
@@ -115,6 +118,8 @@ private class SoftKey(
     private fun pinAuthOk(params: Map<*, *>, clientData: ByteArray, authKey: Long, protocolKey: Long): Boolean {
         val given = params[authKey] as? ByteArray ?: return false
         val protocol = (params[protocolKey] as Long).toInt()
+        val token = token ?: return false
+        this.token = null
         val mac = Fido.hmac(token, clientData)
         return given.contentEquals(if (protocol == 1) mac.copyOf(16) else mac)
     }
