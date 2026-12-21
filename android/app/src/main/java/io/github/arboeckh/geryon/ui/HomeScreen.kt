@@ -58,6 +58,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -105,6 +106,7 @@ import androidx.compose.ui.unit.sp
 import io.github.arboeckh.geryon.block.Decision
 import io.github.arboeckh.geryon.block.Layer
 import io.github.arboeckh.geryon.block.Target
+import io.github.arboeckh.geryon.vigil.Stage
 import io.github.arboeckh.geryon.vigil.Vigil
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -159,6 +161,8 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     /** The prayer being kept, if any. */
     vigil: Vigil? = null,
+    onSkipSong: () -> Unit = {},
+    onEndPrayer: () -> Unit = {},
     /** Something in the wards wants looking at. */
     wardsAttention: Boolean = false,
     /** What the last tag did, shown for a moment. */
@@ -193,9 +197,10 @@ fun HomeScreen(
                     .statusBarsPadding()
                     .navigationBarsPadding(),
             ) {
-                if (page != SecondTier) HeartOfCross(page, onPrayer)
+                // While one is kept the cross in the light only shows it; what can be done stands under it.
+                if (page == FirstTier || (page == AtLight && vigil == null)) HeartOfCross(page, onPrayer)
                 when (page) {
-                    AtLight -> LightPage(now, notice, wardsAttention, onWards, onDown = { goTo(FirstTier) })
+                    AtLight -> LightPage(now, notice, wardsAttention, onWards, onDown = { goTo(FirstTier) }, vigil, onSkipSong, onEndPrayer)
                     FirstTier -> FirstPage(first, risen, now, onOpen, onAppInfo, onMove, onOpenRisen, onDown = { goTo(SecondTier) })
                     else -> Crossfade(secondOpen, animationSpec = tween(700), label = "second") { open ->
                         if (open) {
@@ -298,22 +303,46 @@ private fun Descending(pager: PagerState, opened: () -> Float, crossSeen: () -> 
         val gate = Stand(108.dp.toPx(), 136.dp.toPx(), Light.Dusk)
         val second = Stand(100.dp.toPx(), 124.dp.toPx(), Light.Evening)
         val stand = if (at <= 1f) between(home, first, at) else between(first, between(gate, second, opened()), at - 1f)
-        val middle = Offset(center.x, top.toPx() + stand.y)
-        drawCross(middle, stand.disc, stand.light, cross)
-        if (left != null) {
-            val round = stand.disc * 0.39f
-            drawArc(
-                stand.light.ring, -90f, 360f * left, useCenter = false,
-                topLeft = middle - Offset(round, round), size = Size(round * 2, round * 2),
-                style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
+        drawCross(Offset(center.x, top.toPx() + stand.y), stand.disc, stand.light, cross, left)
+    }
+}
+
+private val PlacesHeight = 104.dp
+
+/** Under the cross while a prayer is kept: the song that is sung, and what can be done. No time is told but by the ring. */
+@Composable
+private fun Keeping(vigil: Vigil, onSkipSong: () -> Unit, onEnd: () -> Unit) {
+    val type = MaterialTheme.typography
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+        val song = vigil.song.takeIf { vigil.stage != Stage.Silence }
+        if (song != null) {
+            Text(song.title, style = type.titleMedium, color = Daybreak.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (vigil.holdScreen) "Leave the screen on until it is over" else song.by,
+                style = type.bodySmall, color = Daybreak.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
+        }
+        Row {
+            if (song != null && vigil.stage == Stage.Opening) {
+                TextButton(onClick = onSkipSong, modifier = Modifier.height(52.dp)) { Text("Begin the silence", style = type.labelLarge) }
+            }
+            TextButton(onClick = onEnd, modifier = Modifier.height(52.dp)) { Text("End", style = type.labelLarge) }
         }
     }
 }
 
-/** The light: the hour above the cross, the three below it. */
+/** The light: the hour above the cross; below it the three places, or the prayer while one is kept. */
 @Composable
-private fun LightPage(now: Long, notice: String?, wardsAttention: Boolean, onWards: () -> Unit, onDown: () -> Unit) {
+private fun LightPage(
+    now: Long,
+    notice: String?,
+    wardsAttention: Boolean,
+    onWards: () -> Unit,
+    onDown: () -> Unit,
+    vigil: Vigil?,
+    onSkipSong: () -> Unit,
+    onEndPrayer: () -> Unit,
+) {
     val context = LocalContext.current
     val type = MaterialTheme.typography
     val zoned = remember(now / 1_000) { Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()) }
@@ -341,8 +370,15 @@ private fun LightPage(now: Long, notice: String?, wardsAttention: Boolean, onWar
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                 )
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Places.All.forEach { Sacred(it) }
+            // As high as the places are, so that nothing moves when a prayer begins or ends.
+            Crossfade(vigil, Modifier.fillMaxWidth().height(PlacesHeight), tween(500), label = "prayer") { kept ->
+                if (kept != null) {
+                    Keeping(kept, onSkipSong, onEndPrayer)
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Places.All.forEach { Sacred(it) }
+                    }
+                }
             }
             Spacer(Modifier.height(12.dp))
             RoundButton(Glyphs.Down, "Go down", onDown, tint = Daybreak.Muted)
@@ -357,7 +393,7 @@ private fun LightPage(now: Long, notice: String?, wardsAttention: Boolean, onWar
     }
 }
 
-/** The middle of the cross, on the light and on the first tier: a tap there begins the centering prayer, or shows the one being kept. */
+/** The middle of the cross, on the light and on the first tier: a tap there begins the centering prayer. */
 @Composable
 private fun HeartOfCross(page: Int, onPrayer: () -> Unit) {
     val view = LocalView.current

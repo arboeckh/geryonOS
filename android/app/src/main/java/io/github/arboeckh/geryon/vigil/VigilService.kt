@@ -302,14 +302,12 @@ class VigilService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_hourglass)
             .setContentTitle(getString(R.string.vigil_title))
-            .setContentText(vigil.song?.title)
+            .setContentText(vigil.song?.title.takeIf { vigil.stage != Stage.Silence })
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setShowWhen(vigil.stage == Stage.Silence)
-            .setWhen(vigil.endsAt)
-            .setUsesChronometer(vigil.stage == Stage.Silence)
-            .setChronometerCountDown(true)
+            // The time left is shown only by the ring round the cross, never in numbers.
+            .setShowWhen(false)
             .addAction(Notification.Action.Builder(null, getString(R.string.vigil_stop), stop).build())
             .build()
     }
@@ -352,6 +350,9 @@ class VigilService : Service() {
 
         /** Why a song of the last prayer didn't play. */
         val trouble: StateFlow<String?> = _trouble.asStateFlow()
+
+        /** The same, once: it is forgotten when it has been read. */
+        fun takeTrouble(): String? = _trouble.value.also { _trouble.value = null }
 
         /**
          * Begins a prayer as it is set, or only plays its closing song, to [hear] how it comes in.

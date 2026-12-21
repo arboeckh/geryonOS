@@ -64,7 +64,7 @@ class Spotify(private val context: Context) {
 
     /** Opens a track in Spotify, which starts playing it. */
     fun open(uri: String) {
-        context.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()).setPackage(PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri()).setPackage(PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
     }
 
     companion object {

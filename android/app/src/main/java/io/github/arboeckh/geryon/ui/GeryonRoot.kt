@@ -88,7 +88,6 @@ fun GeryonRoot(model: AppModel) {
             Screen.Home -> DaybreakTheme { HomeRoute(model, now, notice) }
             Screen.Descent -> DescentRoute(model, now)
             is Screen.Pray -> PrayerRoute(model, top)
-            Screen.Vigil -> DaybreakTheme { VigilRoute(model, now) }
             Screen.VigilRule -> DaybreakTheme { VigilRuleRoute(model) }
             Screen.Wards -> DaybreakTheme { WardsRoute(model) }
             is Screen.WriteTag -> DaybreakTheme {
@@ -183,6 +182,16 @@ private fun HomeRoute(model: AppModel, now: Long, notice: String?) {
     // Until the choice is known nothing is shown: an app of the second tier mustn't appear in the first.
     val tiers = chosen?.let { first -> apps?.let { all -> splitTiers(all, first) { it.packageName } } }
 
+    val vigil by VigilService.vigil.collectAsState()
+    val view = LocalView.current
+    val hold = vigil?.holdScreen == true
+    DisposableEffect(view, hold) {
+        view.keepScreenOn = hold
+        onDispose { view.keepScreenOn = false }
+    }
+    val trouble by VigilService.trouble.collectAsState()
+    LaunchedEffect(trouble) { VigilService.takeTrouble()?.let(model::report) }
+
     HomeScreen(
         first = tiers?.first,
         second = tiers?.second.orEmpty(),
@@ -203,7 +212,9 @@ private fun HomeRoute(model: AppModel, now: Long, notice: String?) {
         onOpenRisen = { openTarget(context, it) },
         onWards = { model.nav.push(Screen.Wards) },
         onPrayer = { beginVigil(context, model) },
-        vigil = VigilService.vigil.collectAsState().value,
+        vigil = vigil,
+        onSkipSong = VigilService::skipSong,
+        onEndPrayer = { VigilService.stop(context) },
         wardsAttention = !model.isHomeApp,
         notice = notice,
     )

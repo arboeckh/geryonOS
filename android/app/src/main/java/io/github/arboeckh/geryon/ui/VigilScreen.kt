@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +31,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,16 +38,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -66,39 +58,24 @@ import kotlin.math.roundToInt
 
 private const val LONGEST = 180
 
-/** How much of the silence is left, 1 at its start to 0; whole while a song is sung. */
-internal fun vigilLeft(vigil: Vigil, now: Long): Float =
-    if (vigil.stage != Stage.Silence) 1f
-    else ((vigil.endsAt - now).toFloat() / (vigil.endsAt - vigil.startedAt).coerceAtLeast(1)).coerceIn(0f, 1f)
-
-/** The middle of the cross was tapped: begins the prayer as it is set, or shows the one being kept. */
-internal fun beginVigil(context: Context, model: AppModel) {
-    val book = context.geryon.songs.book.value
-    val spotify = Spotify(context.applicationContext)
-    val wantsSpotify = book.opening?.onSpotify == true || book.closing?.onSpotify == true
-    when {
-        VigilService.vigil.value != null -> model.openVigil()
-        // Nothing to begin with yet: it has to be set first.
-        book.songs.isEmpty() || (wantsSpotify && !spotify.allowed) -> model.openVigilRule()
-        else -> {
-            VigilService.start(context)
-            model.openVigil()
-        }
-    }
+/** How much of the ring stands: all of it until the silence, then what is left of that, then none. */
+internal fun vigilLeft(vigil: Vigil, now: Long): Float = when (vigil.stage) {
+    Stage.Opening -> 1f
+    Stage.Silence -> ((vigil.endsAt - now).toFloat() / (vigil.endsAt - vigil.startedAt).coerceAtLeast(1)).coerceIn(0f, 1f)
+    Stage.Closing -> 0f
 }
 
-@Composable
-internal fun VigilRoute(model: AppModel, now: Long) {
-    val context = LocalContext.current
-    val vigil by VigilService.vigil.collectAsState()
-    val kept = vigil
-    LaunchedEffect(kept == null) {
-        if (kept == null) {
-            VigilService.trouble.value?.let(model::report)
-            if (model.nav.top == Screen.Vigil) model.nav.back()
-        }
+/** The middle of the cross was tapped: begins the prayer as it is set, and shows it in the light. */
+internal fun beginVigil(context: Context, model: AppModel) {
+    val book = context.geryon.songs.book.value
+    val wantsSpotify = book.opening?.onSpotify == true || book.closing?.onSpotify == true
+    // Nothing to begin with yet: it has to be set first.
+    if (book.songs.isEmpty() || (wantsSpotify && !Spotify(context.applicationContext).allowed)) {
+        model.openVigilRule()
+        return
     }
-    if (kept != null) KeepingScreen(kept, now, onStop = { VigilService.stop(context) }, onBack = { model.nav.back() })
+    if (VigilService.vigil.value == null) VigilService.start(context)
+    if (model.layer != AtLight) model.goHome()
 }
 
 @Composable
@@ -114,7 +91,7 @@ internal fun VigilRuleRoute(model: AppModel) {
     val allowed = remember(model.resumeCount) { spotify.allowed }
     val current = remember(model.resumeCount, vigil) { if (allowed) spotify.current() else null }
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(songs::keepFile) }
-    // Only for the time left on the lock screen: the prayer is kept whatever the answer.
+    // Only for ending it from the lock screen: the prayer is kept whatever the answer.
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) { if (mayNotNotify(context)) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }
 
@@ -132,9 +109,9 @@ internal fun VigilRuleRoute(model: AppModel) {
         onGiveAccess = { runCatching { context.startActivity(spotify.askAccess()) } },
         onFindInSpotify = { openApp(context, Spotify.PACKAGE) },
         onPickFile = { runCatching { pickFile.launch(arrayOf("audio/*")) } },
+        hearing = vigil != null,
         onHear = {
-            if (vigil == null) VigilService.start(context, hear = true)
-            model.openVigil()
+            if (vigil == null) VigilService.start(context, hear = true) else VigilService.stop(context)
         },
         trouble = trouble,
         onBack = { model.nav.back() },
@@ -162,7 +139,9 @@ fun VigilRuleScreen(
     onGiveAccess: () -> Unit,
     onFindInSpotify: () -> Unit,
     onPickFile: () -> Unit,
-    /** Plays the closing song now, as it would come in at the end of a prayer. */
+    /** A song is being played, or a prayer kept. */
+    hearing: Boolean,
+    /** Plays the closing song now, as it would come in at the end of a prayer; or stops it. */
     onHear: () -> Unit,
     trouble: String?,
     onBack: () -> Unit,
@@ -232,7 +211,7 @@ fun VigilRuleScreen(
 
         Row(verticalAlignment = Alignment.Bottom) {
             Box(Modifier.weight(1f)) { Heading("Sound") }
-            TextButton(onClick = onHear, enabled = book.closing != null || book.opening != null) { Text("Hear it", style = type.labelLarge) }
+            TextButton(onClick = onHear, enabled = book.closing != null || book.opening != null) { Text(if (hearing) "Stop" else "Hear it", style = type.labelLarge) }
         }
         Setting("Opening song fades out over", seconds(swell.outSeconds), swell.outSeconds, 60, 5) { onRule(rule.copy(swell = swell.copy(outSeconds = it))) }
         Setting("Closing song begins at", if (swell.from == 0) "silence" else "${swell.from}% of full", swell.from, 100, 5) { onRule(rule.copy(swell = swell.copy(from = it))) }
@@ -302,58 +281,6 @@ private fun Chip(name: String, on: Boolean, onToggle: () -> Unit) {
     ) { Text(name, style = MaterialTheme.typography.labelLarge, color = if (on) Daybreak.Ink else Daybreak.Muted) }
 }
 
-/** While a prayer is kept: the cross, ringed by the silence that is left, or the song that is sung. */
-@Composable
-private fun KeepingScreen(vigil: Vigil, now: Long, onStop: () -> Unit, onBack: () -> Unit) {
-    val type = MaterialTheme.typography
-    val view = LocalView.current
-    if (vigil.holdScreen) {
-        DisposableEffect(view) {
-            view.keepScreenOn = true
-            onDispose { view.keepScreenOn = false }
-        }
-    }
-    Column(
-        Modifier.fillMaxSize().background(Daybreak.Morning).safeDrawingPadding().padding(horizontal = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        PageHead("Centering Prayer", onBack)
-        Spacer(Modifier.weight(1f))
-        Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val wide = 3.dp.toPx()
-                drawCircle(Daybreak.Hairline, size.minDimension / 2 - wide / 2, style = Stroke(1.dp.toPx()))
-                drawArc(
-                    Daybreak.Gold, -90f, 360f * vigilLeft(vigil, now), useCenter = false,
-                    topLeft = Offset(wide / 2, wide / 2),
-                    size = Size(size.width - wide, size.height - wide),
-                    style = Stroke(wide, cap = StrokeCap.Round),
-                )
-            }
-            Cross(disc = 190.dp, modifier = Modifier.fillMaxSize())
-        }
-        Spacer(Modifier.height(32.dp))
-        if (vigil.stage == Stage.Silence) {
-            Text(formatRemaining(vigil.endsAt - now), style = type.displayMedium, color = Daybreak.Ink)
-        } else {
-            Text(vigil.song?.title.orEmpty(), style = type.headlineSmall, color = Daybreak.Ink, textAlign = TextAlign.Center)
-            Text(vigil.song?.by.orEmpty(), style = type.bodyMedium, color = Daybreak.Muted, textAlign = TextAlign.Center)
-            if (vigil.holdScreen) {
-                Text(
-                    "Leave the screen on until this song is over.",
-                    Modifier.padding(top = 12.dp), style = type.bodyMedium, color = Daybreak.Bronze, textAlign = TextAlign.Center,
-                )
-            }
-        }
-        Spacer(Modifier.weight(1.3f))
-        if (vigil.stage == Stage.Opening && vigil.song != null) {
-            TextButton(onClick = VigilService::skipSong, modifier = Modifier.height(56.dp)) { Text("Begin the silence", style = type.labelLarge) }
-        }
-        TextButton(onClick = onStop, modifier = Modifier.height(56.dp)) { Text("End the prayer", style = type.labelLarge) }
-        Spacer(Modifier.height(12.dp))
-    }
-}
-
 @Preview(heightDp = 1200, widthDp = 390)
 @Composable
 private fun VigilRulePreview() {
@@ -362,7 +289,7 @@ private fun VigilRulePreview() {
         VigilRuleScreen(
             rule = Rule(), onRule = {}, book = SongBook().with(song).with(Song("content://a", "Salve Regina")),
             onOpenWith = {}, onCloseWith = {}, onRemove = {}, current = null, onKeep = {}, spotifyInstalled = true,
-            needsAccess = false, onGiveAccess = {}, onFindInSpotify = {}, onPickFile = {}, onHear = {}, trouble = null, onBack = {},
+            needsAccess = false, onGiveAccess = {}, onFindInSpotify = {}, onPickFile = {}, hearing = false, onHear = {}, trouble = null, onBack = {},
         )
     }
 }
