@@ -78,6 +78,10 @@ val MediaController.artist: String? get() = metadata?.getString(MediaMetadata.ME
 val MediaController.length: Long get() = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0
 val MediaController.playing: Boolean get() = playbackState?.state == PlaybackState.STATE_PLAYING
 
+/** Paused or stopped, rather than waiting for the network. */
+val MediaController.still: Boolean
+    get() = playbackState?.state.let { it == PlaybackState.STATE_PAUSED || it == PlaybackState.STATE_STOPPED }
+
 /** Where in the track it is now, in ms: a session only says where it was when it last changed. */
 val MediaController.at: Long
     get() {

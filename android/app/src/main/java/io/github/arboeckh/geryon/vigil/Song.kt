@@ -57,19 +57,22 @@ data class Rule(
     val swell: Swell = Swell(),
 )
 
-/** How a song comes in and dies away. */
+/** How the songs lead into the silence and out of it: the opening one dies away, the closing one swells. */
 @Serializable
 data class Swell(
-    /** How loud it begins, in percent of its full volume. */
+    /** How loud the closing song begins, in percent of its full volume. */
     val from: Int = 35,
     /** How long it takes to come up to its full volume. */
     val seconds: Int = 30,
-    /** How long it takes to die away, when it is cut short of its own end. */
+    /** How long the opening song takes to die away; the closing one too, if it is cut short. */
     val outSeconds: Int = 10,
-    /** Its full volume, in percent of the loudest the phone goes; 0 is whatever the phone is set to. */
+    /** Their full volume, in percent of the loudest the phone goes; 0 is whatever the phone is set to. */
     val full: Int = 0,
 ) {
-    /** How far up it is, 0 to 1, [elapsed] ms into a song that is cut short at [cut], if it is. */
+    /** For the opening song: at its full volume from the start. */
+    val opening: Swell get() = copy(from = 100)
+
+    /** How far up it is, 0 to 1, [elapsed] ms into a song that dies away by [cut], if it does. */
     fun at(elapsed: Long, cut: Long? = null): Float {
         val start = from / 100f
         val along = if (seconds <= 0) 1f else (elapsed / (seconds * 1000f)).coerceIn(0f, 1f)

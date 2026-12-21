@@ -90,15 +90,6 @@
                 android:value="Local DNS filter (VpnService) that blocks domains the user chose; no traffic leaves the device through it." />
         </service>
 
-        <!-- Stands over Spotify while it is given a song. -->
-        <activity
-            android:name=".vigil.VeilActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:launchMode="singleTask"
-            android:taskAffinity="io.github.arboeckh.geryon.veil"
-            android:theme="@style/Theme.Geryon.Translucent" />
-
         <!-- Keeps a centering prayer: a song, silence, a song. -->
         <service
             android:name=".vigil.VigilService"

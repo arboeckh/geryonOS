@@ -234,9 +234,9 @@ fun VigilRuleScreen(
             Box(Modifier.weight(1f)) { Heading("Sound") }
             TextButton(onClick = onHear, enabled = book.closing != null || book.opening != null) { Text("Hear it", style = type.labelLarge) }
         }
-        Setting("Begins at", if (swell.from == 0) "silence" else "${swell.from}% of full", swell.from, 100, 5) { onRule(rule.copy(swell = swell.copy(from = it))) }
-        Setting("Fades in over", seconds(swell.seconds), swell.seconds, 180, 5) { onRule(rule.copy(swell = swell.copy(seconds = it))) }
-        Setting("Fades out over, if cut short", seconds(swell.outSeconds), swell.outSeconds, 60, 5) { onRule(rule.copy(swell = swell.copy(outSeconds = it))) }
+        Setting("Opening song fades out over", seconds(swell.outSeconds), swell.outSeconds, 60, 5) { onRule(rule.copy(swell = swell.copy(outSeconds = it))) }
+        Setting("Closing song begins at", if (swell.from == 0) "silence" else "${swell.from}% of full", swell.from, 100, 5) { onRule(rule.copy(swell = swell.copy(from = it))) }
+        Setting("Closing song fades in over", seconds(swell.seconds), swell.seconds, 180, 5) { onRule(rule.copy(swell = swell.copy(seconds = it))) }
         Setting("Full volume", if (swell.full == 0) "as the phone is set" else "${swell.full}% of the loudest", swell.full, 100, 5) { onRule(rule.copy(swell = swell.copy(full = it))) }
         Spacer(Modifier.height(24.dp))
     }
@@ -346,6 +346,9 @@ private fun KeepingScreen(vigil: Vigil, now: Long, onStop: () -> Unit, onBack: (
             }
         }
         Spacer(Modifier.weight(1.3f))
+        if (vigil.stage == Stage.Opening && vigil.song != null) {
+            TextButton(onClick = VigilService::skipSong, modifier = Modifier.height(56.dp)) { Text("Begin the silence", style = type.labelLarge) }
+        }
         TextButton(onClick = onStop, modifier = Modifier.height(56.dp)) { Text("End the prayer", style = type.labelLarge) }
         Spacer(Modifier.height(12.dp))
     }

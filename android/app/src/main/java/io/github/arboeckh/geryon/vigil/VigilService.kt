@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
 
 enum class Stage { Opening, Silence, Closing }
 
@@ -97,7 +98,7 @@ class VigilService : Service() {
                     book.opening?.let { song ->
                         val another = book.closing?.let { it.onSpotify && it.uri != song.uri } == true
                         tell(Vigil(Stage.Opening, song, holdScreen = another))
-                        trying { sing(song, rule.openingSeconds, rule.swell) }
+                        trying { sing(song, rule.openingSeconds, rule.swell.opening, diesAway = true) }
                     }
                     keep(book, rule, System.currentTimeMillis() + rule.minutes * 60_000L)
                 }
@@ -142,8 +143,11 @@ class VigilService : Service() {
         false
     }
 
-    private suspend fun sing(song: Song, seconds: Int, swell: Swell) =
-        if (song.onSpotify) singOnSpotify(song, seconds, swell) else singFile(song, seconds, swell)
+    /** Plays [song], or [seconds] of it. If it [diesAway] it does so even when it is played to its end. */
+    private suspend fun sing(song: Song, seconds: Int, swell: Swell, diesAway: Boolean = false) {
+        skipped = false
+        if (song.onSpotify) singOnSpotify(song, seconds, swell, diesAway) else singFile(song, seconds, swell, diesAway)
+    }
 
     private fun tell(vigil: Vigil, first: Boolean = false) {
         _vigil.value = vigil
@@ -175,7 +179,7 @@ class VigilService : Service() {
     /** Whether Spotify is at [song], perhaps under another id it goes by. */
     private fun loaded(song: Song): Boolean = spotify.player()?.trackUri.let { it != null && (it == song.uri || it == aliases[song.uri]) }
 
-    /** Puts the song on in Spotify and pauses it at once, unheard, with [VeilActivity] over it. */
+    /** Puts the song on in Spotify and pauses it at once, unheard, and comes back to geryon. */
     private suspend fun load(song: Song) {
         if (!spotify.allowed) throw Trouble(NO_ACCESS)
         if (loaded(song) && spotify.player()?.playing == false) return
@@ -185,11 +189,8 @@ class VigilService : Service() {
         fun there() = spotify.player()?.let { it.playing && it.trackUri != null && (it.trackUri == song.uri || it.trackUri != was) } == true
         try {
             setVolume(0)
-            _loading.value = true
-            runCatching {
-                spotify.open(song.uri)
-                startActivity(Intent(this, VeilActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
-            }.onFailure { throw Trouble("Spotify couldn't be opened.") }
+            // Not to be covered while it loads: Spotify only heeds the link once it has the screen to itself.
+            runCatching { spotify.open(song.uri) }.onFailure { throw Trouble("Spotify couldn't be opened.") }
             if (!until(LOAD_MS, ::there)) throw Trouble("Spotify didn't load the song. Is it online and signed in?")
             spotify.player()?.let { player ->
                 player.trackUri?.let { aliases[song.uri] = it }
@@ -199,17 +200,17 @@ class VigilService : Service() {
             until(2_000) { spotify.player()?.playing != true }
         } finally {
             setVolume(before)
-            _loading.value = false
+            // Only the home app may do this from behind another; if geryon isn't that, Spotify stays up.
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
 
-    private suspend fun singOnSpotify(song: Song, seconds: Int, swell: Swell) {
+    private suspend fun singOnSpotify(song: Song, seconds: Int, swell: Swell, diesAway: Boolean) {
         if (!spotify.allowed) throw Trouble(NO_ACCESS)
         if (!loaded(song) && MainActivity.onScreen) load(song)
-        val before = volume()
-        val full = fullVolume(swell)
+        var before = volume()
+        var full = fullVolume(swell)
         var set = 0
-        var hands = false
         try {
             setVolume(0)
             spotify.wake()
@@ -224,34 +225,36 @@ class VigilService : Service() {
                 val player = spotify.player() ?: break
                 if (!loaded(song)) break
                 val at = player.at
-                val cut = cutAt(player.length, seconds)
-                if (at >= (cut ?: (player.length - TAIL_MS).takeIf { player.length > 0 } ?: Long.MAX_VALUE)) break
-                // Paused by someone for good, rather than for a moment.
-                stillFor = if (player.playing) 0 else stillFor + TICK_MS
+                val end = (player.length - TAIL_MS).takeIf { player.length > 0 }
+                val cut = cutAt(player.length, seconds) ?: end.takeIf { diesAway }
+                if (skipped || at >= (cut ?: end ?: Long.MAX_VALUE)) break
+                // Pausing it, from wherever, is to have done with it.
+                stillFor = if (player.still) stillFor + TICK_MS else 0
                 if (stillFor > PAUSED_MS) break
-                // A hand on the volume keys has the last word.
-                if (volume() != set) hands = true
-                if (!hands) {
-                    val step = swell.stepAt(at, full, cut)
-                    if (step != set) {
-                        setVolume(step)
-                        set = step
-                    }
+                // A hand on the volume keys: the rest goes on from there, and the phone stays at that.
+                val now = volume()
+                if (now != set) {
+                    full = (now / swell.at(at, cut).coerceAtLeast(0.1f)).roundToInt().coerceIn(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC))
+                    before = full
+                    set = now
+                }
+                val step = swell.stepAt(at, full, cut)
+                if (step != set) {
+                    setVolume(step)
+                    set = step
                 }
                 delay(TICK_MS)
             }
         } finally {
             // Without this Spotify goes on to a song of its own choosing.
             spotify.player()?.transportControls?.pause()
-            if (!hands && volume() == set) {
-                // It takes a moment to fall silent: loud again only after that.
-                withContext(NonCancellable) { until(1_000) { spotify.player()?.playing != true } }
-                setVolume(before)
-            }
+            // It takes a moment to fall silent: loud again only after that.
+            withContext(NonCancellable) { until(1_000) { spotify.player()?.playing != true } }
+            setVolume(before)
         }
     }
 
-    private suspend fun singFile(song: Song, seconds: Int, swell: Swell) {
+    private suspend fun singFile(song: Song, seconds: Int, swell: Swell, diesAway: Boolean) {
         val before = volume()
         val full = fullVolume(swell)
         val sound = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
@@ -270,10 +273,10 @@ class VigilService : Service() {
             audio.requestAudioFocus(focus)
             if (full != before) setVolume(full)
             player.start()
-            val cut = cutAt(player.duration.toLong(), seconds)
+            val cut = cutAt(player.duration.toLong(), seconds) ?: player.duration.toLong().takeIf { diesAway }
             while (!over) {
                 val at = player.currentPosition.toLong()
-                if (cut != null && at >= cut) break
+                if (skipped || (cut != null && at >= cut)) break
                 swell.gainAt(at, cut).let { player.setVolume(it, it) }
                 delay(100)
             }
@@ -333,7 +336,7 @@ class VigilService : Service() {
         private const val TICK_MS = 200L
         /** Stopping this much before the end keeps Spotify's next song from being heard. */
         private const val TAIL_MS = 600L
-        private const val PAUSED_MS = 60_000L
+        private const val PAUSED_MS = 1_500L
         private const val LONGEST_SONG_MS = 60 * 60_000L
 
         /** The ids Spotify gave tracks it loaded, by the ones they were asked for by. */
@@ -343,11 +346,6 @@ class VigilService : Service() {
 
         /** The prayer being kept, if any. */
         val vigil: StateFlow<Vigil?> = _vigil.asStateFlow()
-
-        private val _loading = MutableStateFlow(false)
-
-        /** While Spotify is being given the song, behind [VeilActivity]. */
-        internal val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
         private val _trouble = MutableStateFlow<String?>(null)
 
@@ -361,6 +359,13 @@ class VigilService : Service() {
         fun start(context: Context, hear: Boolean = false) {
             ContextCompat.startForegroundService(context, Intent(context, VigilService::class.java).putExtra(HEAR, hear))
             _vigil.value = Vigil(if (hear) Stage.Closing else Stage.Opening, null)
+        }
+
+        private var skipped = false
+
+        /** Has done with the song being sung, and goes on to what comes after it. */
+        fun skipSong() {
+            skipped = true
         }
 
         fun stop(context: Context) {

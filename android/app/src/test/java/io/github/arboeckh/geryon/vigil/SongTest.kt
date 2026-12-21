@@ -48,6 +48,13 @@ class SongTest {
         assertEquals(1f, swell.at(60_000, cut = null), 0.001f)
     }
 
+    @Test fun `the opening song is at full from the start and gone at its end`() {
+        val swell = Swell(from = 35, seconds = 30, outSeconds = 10).opening
+        assertEquals(18, swell.stepAt(0, 18, cut = 60_000))
+        assertEquals(18, swell.stepAt(49_000, 18, cut = 60_000))
+        assertEquals(0, swell.stepAt(60_000, 18, cut = 60_000))
+    }
+
     @Test fun `a song is cut only where it would have gone on`() {
         assertEquals(60_000L, cutAt(length = 200_000, seconds = 60))
         assertNull(cutAt(length = 200_000, seconds = 0))
