@@ -24,6 +24,7 @@ import io.github.arboeckh.geryon.ui.GeryonRoot
 import io.github.arboeckh.geryon.ui.GeryonTheme
 import io.github.arboeckh.geryon.ui.NfcStatus
 import io.github.arboeckh.geryon.ui.isHomeApp
+import io.github.arboeckh.geryon.vigil.spotifyTrackIn
 
 class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
 
@@ -35,7 +36,10 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
         enableEdgeToEdge()
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)
         // Only on a fresh launch: after rotation the same intent would run the tag action twice.
-        if (savedInstanceState == null) handleTagIntent(intent)
+        if (savedInstanceState == null) {
+            handleTagIntent(intent)
+            handleShared(intent)
+        }
 
         setContent {
             GeryonTheme { GeryonRoot(model) }
@@ -51,6 +55,7 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
             else -> NfcStatus.Ready
         }
         model.isHomeApp = isHomeApp(this)
+        onScreen = true
         model.onResumed()
         // While geryon is in the foreground it reads every tag itself instead of
         // letting Android dispatch intents to other apps.
@@ -59,6 +64,7 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
 
     override fun onPause() {
         super.onPause()
+        onScreen = false
         nfcAdapter?.disableReaderMode(this)
     }
 
@@ -73,6 +79,19 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
         // The Home button, when geryon is the home screen.
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) model.goHome()
         handleTagIntent(intent)
+        handleShared(intent)
+    }
+
+    /** A song was shared to geryon from Spotify: keep it for the prayer. */
+    private fun handleShared(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val track = intent.getStringExtra(Intent.EXTRA_TEXT)?.let(::spotifyTrackIn)
+        if (track == null) {
+            model.report("That is not a song from Spotify.")
+            return
+        }
+        geryon.songs.keepTrack(track)
+        model.openVigilRule()
     }
 
     /** The app was launched (or brought forward) by tapping a geryon tag. */
@@ -135,6 +154,10 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
     }
 
     companion object {
+        /** Whether geryon is what is being looked at. */
+        var onScreen = false
+            private set
+
         private const val READER_FLAGS = NfcAdapter.FLAG_READER_NFC_A or
             NfcAdapter.FLAG_READER_NFC_B or
             NfcAdapter.FLAG_READER_NFC_F or

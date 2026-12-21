@@ -39,6 +39,7 @@ import io.github.arboeckh.geryon.block.Defaults
 import io.github.arboeckh.geryon.enforce.Enforcer
 import io.github.arboeckh.geryon.enforce.EnforcerStatus
 import io.github.arboeckh.geryon.geryon
+import io.github.arboeckh.geryon.vigil.VigilService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -87,6 +88,8 @@ fun GeryonRoot(model: AppModel) {
             Screen.Home -> DaybreakTheme { HomeRoute(model, now, notice) }
             Screen.Descent -> DescentRoute(model, now)
             is Screen.Pray -> PrayerRoute(model, top)
+            Screen.Vigil -> DaybreakTheme { VigilRoute(model, now) }
+            Screen.VigilRule -> DaybreakTheme { VigilRuleRoute(model) }
             Screen.Wards -> DaybreakTheme { WardsRoute(model) }
             is Screen.WriteTag -> DaybreakTheme {
                 WriteTagScreen(
@@ -199,6 +202,8 @@ private fun HomeRoute(model: AppModel, now: Long, notice: String?) {
         },
         onOpenRisen = { openTarget(context, it) },
         onWards = { model.nav.push(Screen.Wards) },
+        onPrayer = { beginVigil(context, model) },
+        vigil = VigilService.vigil.collectAsState().value,
         wardsAttention = !model.isHomeApp,
         notice = notice,
     )
@@ -303,6 +308,7 @@ private fun WardsRoute(model: AppModel) {
         keySet = key != null,
         onSetKey = model::startSettingKey,
         onReleaseKey = model::startReleasingKey,
+        onPrayer = model::openVigilRule,
         onBack = { model.nav.back() },
     )
 }

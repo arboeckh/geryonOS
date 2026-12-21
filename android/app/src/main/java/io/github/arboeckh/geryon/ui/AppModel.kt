@@ -33,6 +33,12 @@ sealed interface Screen {
     /** Say the prayer to open [targetId] for [minutes]. */
     data class Pray(val targetId: String, val minutes: Int) : Screen
 
+    /** The centering prayer being kept. */
+    data object Vigil : Screen
+
+    /** Everything about it that can be set. */
+    data object VigilRule : Screen
+
     /** What guards the phone, and the two tags. */
     data object Wards : Screen
 
@@ -201,6 +207,14 @@ class AppModel : ViewModel() {
         nav.closeDescent()
         tagGrant = null
         toTheLight()
+    }
+
+    fun openVigil() {
+        if (nav.top != Screen.Vigil) nav.push(Screen.Vigil)
+    }
+
+    fun openVigilRule() {
+        if (nav.top != Screen.VigilRule) nav.push(Screen.VigilRule)
     }
 
     fun report(text: String) {
