@@ -18,6 +18,8 @@ object Glyphs {
     // The page's own.
     val Down by line("M8 10.5l4 4 4-4")
     val Close by line("M7 7l10 10M17 7L7 17")
+    val Less by line("M6.5 12h11")
+    val More by line("M6.5 12h11M12 6.5v11")
     val Back by line("M19 12H5.5M11 6.5L5.5 12l5.5 5.5")
     val Search by line(circle(11f, 11f, 6f), "M15.5 15.5l4 4")
     val Wards by line("M12 4l6 2.5V11c0 4.2-2.6 7.2-6 8.5-3.4-1.3-6-4.3-6-8.5V6.5z")

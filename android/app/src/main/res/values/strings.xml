@@ -7,4 +7,8 @@
     <string name="dns_vpn_notification_text">Filtering DNS on this phone. Nothing leaves the device through this VPN.</string>
     <string name="dns_vpn_consent_denied">Website blocker needs the VPN permission to run.</string>
     <string name="dns_vpn_unsupported">This device doesn\'t support VPN apps.</string>
+    <string name="vigil_channel">Centering Prayer</string>
+    <string name="vigil_title">Centering Prayer</string>
+    <string name="vigil_stop">Stop</string>
+    <string name="vigil_share">Centering Prayer song</string>
 </resources>

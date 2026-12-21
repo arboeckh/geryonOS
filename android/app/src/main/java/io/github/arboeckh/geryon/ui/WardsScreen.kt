@@ -92,6 +92,7 @@ fun WardsScreen(
     keySet: Boolean,
     onSetKey: () -> Unit,
     onReleaseKey: () -> Unit,
+    onPrayer: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -101,6 +102,13 @@ fun WardsScreen(
     ) {
         PageHead("Wards", onBack)
 
+        Card {
+            Entry(
+                "Centering Prayer", "Its length, its songs and how they sound. A tap on the middle of the cross begins it.",
+                standing = null, action = "Set", onAction = onPrayer,
+            )
+        }
+        Spacer(Modifier.height(24.dp))
         Card {
             if (paused) {
                 Entry("The block is paused", "Only what is always locked is held.", standing = false, action = "Resume", onAction = onResume)
@@ -183,7 +191,7 @@ fun WardsScreen(
 }
 
 @Composable
-private fun PageHead(title: String, onBack: () -> Unit) {
+internal fun PageHead(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundButton(Glyphs.Back, "Back", onBack)
         Text(title, style = MaterialTheme.typography.headlineSmall, color = Daybreak.Ink, modifier = Modifier.padding(start = 6.dp))
@@ -427,7 +435,7 @@ private fun WardsPreview() {
             lockScreenSet = false,
             keySet = false,
             onMakeHome = {}, onSetLockScreen = {}, onSetUp = {}, onFix = {}, onOpenNfcSettings = {}, onResume = {}, onWrite = {},
-            onSetKey = {}, onReleaseKey = {}, onBack = {},
+            onSetKey = {}, onReleaseKey = {}, onPrayer = {}, onBack = {},
         )
     }
 }

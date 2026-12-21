@@ -20,6 +20,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -56,6 +58,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -103,6 +106,8 @@ import androidx.compose.ui.unit.sp
 import io.github.arboeckh.geryon.block.Decision
 import io.github.arboeckh.geryon.block.Layer
 import io.github.arboeckh.geryon.block.Target
+import io.github.arboeckh.geryon.vigil.Stage
+import io.github.arboeckh.geryon.vigil.Vigil
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -152,7 +157,12 @@ fun HomeScreen(
     onMove: (HomeApp, up: Boolean) -> Unit,
     onOpenRisen: (Target) -> Unit,
     onWards: () -> Unit,
+    onPrayer: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The prayer being kept, if any. */
+    vigil: Vigil? = null,
+    onSkipSong: () -> Unit = {},
+    onEndPrayer: () -> Unit = {},
     /** Something in the wards wants looking at. */
     wardsAttention: Boolean = false,
     /** What the last tag did, shown for a moment. */
@@ -173,7 +183,7 @@ fun HomeScreen(
 
     Box(modifier.fillMaxSize()) {
         // One sky and one cross behind every page: they change as the page is drawn down.
-        Descending(pager, { opened }, { crossSeen })
+        Descending(pager, { opened }, { crossSeen }, vigil?.let { vigilLeft(it, now) })
 
         VerticalPager(state = pager, modifier = Modifier.fillMaxSize(), pageNestedScrollConnection = carrySwipes(pager)) { page ->
             Box(
@@ -187,8 +197,10 @@ fun HomeScreen(
                     .statusBarsPadding()
                     .navigationBarsPadding(),
             ) {
+                // While one is kept the cross in the light only shows it; what can be done stands under it.
+                if (page == FirstTier || (page == AtLight && vigil == null)) HeartOfCross(page, onPrayer)
                 when (page) {
-                    AtLight -> LightPage(now, notice, wardsAttention, onWards, onDown = { goTo(FirstTier) })
+                    AtLight -> LightPage(now, notice, wardsAttention, onWards, onDown = { goTo(FirstTier) }, vigil, onSkipSong, onEndPrayer)
                     FirstTier -> FirstPage(first, risen, now, onOpen, onAppInfo, onMove, onOpenRisen, onDown = { goTo(SecondTier) })
                     else -> Crossfade(secondOpen, animationSpec = tween(700), label = "second") { open ->
                         if (open) {
@@ -254,9 +266,18 @@ private class Stand(val y: Float, val disc: Float, val light: Light)
 
 private fun between(a: Stand, b: Stand, f: Float) = Stand(mix(a.y, b.y, f), mix(a.disc, b.disc, f), Light.between(a.light, b.light, f))
 
-/** The page itself and the cross on it, wherever between the layers the pager has got to. */
+/** Where the cross stands in the light, in a page [room] high and [width] wide, a dp being [dp]: between the hour and the three places. */
+private fun homeStand(room: Float, width: Float, dp: Float): Stand {
+    val free = room - 112 * dp - 184 * dp
+    return Stand(112 * dp + free * 0.46f, minOf(240 * dp, free * 0.62f, width * 0.6f), Light.Day)
+}
+
+/** Where it stands over the first tier. */
+private fun firstStand(dp: Float) = Stand(100 * dp, 140 * dp, Light.Day)
+
+/** The page itself and the cross on it, ringed by how much of a prayer is [left] while one is kept, wherever between the layers the pager has got to. */
 @Composable
-private fun Descending(pager: PagerState, opened: () -> Float, crossSeen: () -> Float) {
+private fun Descending(pager: PagerState, opened: () -> Float, crossSeen: () -> Float, left: Float?) {
     val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val foot = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val cross = remember { crossPath() }
@@ -277,20 +298,51 @@ private fun Descending(pager: PagerState, opened: () -> Float, crossSeen: () -> 
     ) {
         val at = place()
         val room = size.height - top.toPx() - foot.toPx()
-        // At home it has the room between the hour and the three apps.
-        val free = room - 112.dp.toPx() - 184.dp.toPx()
-        val home = Stand(112.dp.toPx() + free * 0.46f, minOf(240.dp.toPx(), free * 0.62f, size.width * 0.6f), Light.Day)
-        val first = Stand(100.dp.toPx(), 140.dp.toPx(), Light.Day)
+        val home = homeStand(room, size.width, density)
+        val first = firstStand(density)
         val gate = Stand(108.dp.toPx(), 136.dp.toPx(), Light.Dusk)
         val second = Stand(100.dp.toPx(), 124.dp.toPx(), Light.Evening)
         val stand = if (at <= 1f) between(home, first, at) else between(first, between(gate, second, opened()), at - 1f)
-        drawCross(Offset(center.x, top.toPx() + stand.y), stand.disc, stand.light, cross)
+        drawCross(Offset(center.x, top.toPx() + stand.y), stand.disc, stand.light, cross, left)
     }
 }
 
-/** The light: the hour above the cross, the three below it. */
+private val PlacesHeight = 104.dp
+
+/** Under the cross while a prayer is kept: the song that is sung, and what can be done. No time is told but by the ring. */
 @Composable
-private fun LightPage(now: Long, notice: String?, wardsAttention: Boolean, onWards: () -> Unit, onDown: () -> Unit) {
+private fun Keeping(vigil: Vigil, onSkipSong: () -> Unit, onEnd: () -> Unit) {
+    val type = MaterialTheme.typography
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+        val song = vigil.song.takeIf { vigil.stage != Stage.Silence }
+        if (song != null) {
+            Text(song.title, style = type.titleMedium, color = Daybreak.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (vigil.holdScreen) "Leave the screen on until it is over" else song.by,
+                style = type.bodySmall, color = Daybreak.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row {
+            if (song != null && vigil.stage == Stage.Opening) {
+                TextButton(onClick = onSkipSong, modifier = Modifier.height(52.dp)) { Text("Begin the silence", style = type.labelLarge) }
+            }
+            TextButton(onClick = onEnd, modifier = Modifier.height(52.dp)) { Text("End", style = type.labelLarge) }
+        }
+    }
+}
+
+/** The light: the hour above the cross; below it the three places, or the prayer while one is kept. */
+@Composable
+private fun LightPage(
+    now: Long,
+    notice: String?,
+    wardsAttention: Boolean,
+    onWards: () -> Unit,
+    onDown: () -> Unit,
+    vigil: Vigil?,
+    onSkipSong: () -> Unit,
+    onEndPrayer: () -> Unit,
+) {
     val context = LocalContext.current
     val type = MaterialTheme.typography
     val zoned = remember(now / 1_000) { Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()) }
@@ -318,8 +370,15 @@ private fun LightPage(now: Long, notice: String?, wardsAttention: Boolean, onWar
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                 )
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Places.All.forEach { Sacred(it) }
+            // As high as the places are, so that nothing moves when a prayer begins or ends.
+            Crossfade(vigil, Modifier.fillMaxWidth().height(PlacesHeight), tween(500), label = "prayer") { kept ->
+                if (kept != null) {
+                    Keeping(kept, onSkipSong, onEndPrayer)
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Places.All.forEach { Sacred(it) }
+                    }
+                }
             }
             Spacer(Modifier.height(12.dp))
             RoundButton(Glyphs.Down, "Go down", onDown, tint = Daybreak.Muted)
@@ -331,6 +390,28 @@ private fun LightPage(now: Long, notice: String?, wardsAttention: Boolean, onWar
                 Box(Modifier.align(Alignment.TopEnd).padding(12.dp).size(8.dp).background(Daybreak.Alarm, CircleShape))
             }
         }
+    }
+}
+
+/** The middle of the cross, on the light and on the first tier: a tap there begins the centering prayer. */
+@Composable
+private fun HeartOfCross(page: Int, onPrayer: () -> Unit) {
+    val view = LocalView.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val stand = if (page == AtLight) homeStand(maxHeight.value, maxWidth.value, 1f) else firstStand(1f)
+        val reach = maxOf(64f, stand.disc * 0.4f)
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (stand.y - reach / 2).dp)
+                .size(reach.dp)
+                .clip(CircleShape)
+                .semantics { contentDescription = "Centering Prayer" }
+                .clickable(role = Role.Button, onClickLabel = "Begin") {
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    onPrayer()
+                },
+        )
     }
 }
 
@@ -622,7 +703,7 @@ private fun HomePreview() {
                 LockTile(SampleData.catalog.targets[0], Decision(false, Layer.Grant, "youtube", "YouTube", SampleData.NOW + 300_000), SampleData.NOW - 300_000),
             ),
             now = SampleData.NOW,
-            onOpen = {}, onAppInfo = {}, onMove = { _, _ -> }, onOpenRisen = {}, onWards = {},
+            onOpen = {}, onAppInfo = {}, onMove = { _, _ -> }, onOpenRisen = {}, onWards = {}, onPrayer = {},
         )
     }
 }

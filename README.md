@@ -30,6 +30,7 @@ Nothing to configure: what is blocked, and what the two tags do, is fixed in `bl
 The home screen goes down in layers, one swipe at a time, with the same cross pattée in its double gold ring over all of them (`ui/HomeScreen.kt`, `ui/Cross.kt`). The stone grows darker the further down it is.
 
 - **The light**: the hour, the cross, and three places: Daily Prayer, Church Fathers and Bible (`ui/Places.kt`). Each opens the first of its Catholic apps on the phone (Universalis, iBreviary, Divine Office, Laudate, Hallow; Catena, Magisterium AI, Verbum; RSV-CE, Verbum, YouVersion), else a website (universalis.com, New Advent's Fathers, the USCCB Bible).
+- **Centering Prayer** (`vigil/`, `ui/VigilScreen.kt`): a tap on the middle of the cross, on the light or the first tier, begins it: an opening song, silence, a closing song. It is kept on the light itself: the song and what can be done stand under the cross, and a gold border round the cross goes away as the silence does. No time is told in numbers. Everything about it is set under **Wards → Centering Prayer**: the silence, the songs (the same, two, or none), how much of each is played, how the opening one fades out into the silence and the closing one fades in out of it, and how loud they get. See [Songs from Spotify](#songs-from-spotify).
 - **The first tier**: what a phone is for. It starts with the phone's basics (telephone, messages, calendar, camera and the like) and the messengers installed, never mail, a browser or a store (`ui/Tiers.kt`, `ui/HomeApps.kt`). Holding an app moves it a tier.
 - **The second tier**: everything else that isn't held, the store included, with a search by name. It opens to the sign of the cross drawn on the screen, a stroke down and then one across from left to right (`ui/CrossGate.kt`, read by `ui/CrossSign.kt`), and stays open until home is returned to the light or geryon is left. This is friction in the launcher only: those apps are not blocked, so a notification or the recent apps still reach them.
 - **The third tier** is what the catalogue holds. It is nowhere on the home screen and no swipe reaches it: only an unlock tag opens **the way down** (`ui/DescentScreen.kt`, drawn by `ui/DescentArt.kt`). From the dark wood you look down the mouth of hell and turn the wheel (clockwise) to go down it, three quarters of a turn to a circle. Each of Dante's nine circles comes up round you with what is held there standing on it; `ui/Circles.kt` says which app is held where, the worse the deeper. Tap one and say the prayer (`ui/PrayerScreen.kt`, `ui/Risen.kt`) to let it up for 5 to 30 minutes; tap a risen one to cast it down again. While it is up it also stands on the first tier, ringed by its time. Leaving the app, or pressing Home, closes the way down.
@@ -74,6 +75,18 @@ Getting around the filter is closed off too:
 What it can't stop is the phone's own settings: turning the VPN off, choosing another VPN app, or uninstalling geryon.
 
 Tag actions: start a profile on a timer, toggle a profile, grant (pick one target to unlock for N minutes), and lockdown (clear grants and resume the base profile). The app only writes two tags, a grant and a lockdown; the engine still understands the rest.
+
+## Songs from Spotify
+
+A song of the centering prayer is a sound file on the phone or a Spotify track: share one from Spotify to geryon, or play it there and add it from the settings page. There is no Spotify developer key in this, so it goes only as far as Spotify lets any app go (`vigil/Spotify.kt`):
+
+- Its media session answers play, pause and seek, which needs Android's notification access. geryon asks the system to send it no notifications (`vigil/SpotifyAccess.kt`).
+- It ignores being asked for a particular track. Only opening the track's link loads one, and only with the screen on. So the closing song is loaded before the silence, unheard, and only played after it. Spotify comes up for a second or two while it loads; geryon can put itself back in front only when it is the phone's home app. With two different Spotify songs the screen has to stay on until the opening one is over; if it doesn't, the opening one closes the prayer too.
+- Its loudness can only be changed by the phone's own media volume, so that is what fades, in the phone's steps, and it is put back afterwards. The volume keys still work: the fade goes on from where they put it. A file is played by geryon itself: it fades smoothly, and nothing else ever comes up on the screen.
+
+Pausing a song, from the notification or a headset, goes on to what comes after it.
+
+If no song can be played at the end, the phone's notification sound is, at the alarm volume.
 
 ## Look
 
