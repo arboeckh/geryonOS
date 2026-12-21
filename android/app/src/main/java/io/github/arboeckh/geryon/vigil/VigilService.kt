@@ -195,10 +195,11 @@ class VigilService : Service() {
             spotify.player()?.let { player ->
                 player.trackUri?.let { aliases[song.uri] = it }
                 player.title?.let { geryon.songs.name(song.uri, it, player.artist.orEmpty()) }
-                player.transportControls.pause()
             }
-            until(2_000) { spotify.player()?.playing != true }
         } finally {
+            // Whatever it came to, nothing is to be heard yet.
+            spotify.player()?.transportControls?.pause()
+            withContext(NonCancellable) { until(2_000) { spotify.player()?.playing != true } }
             setVolume(before)
             // Only the home app may do this from behind another; if geryon isn't that, Spotify stays up.
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
